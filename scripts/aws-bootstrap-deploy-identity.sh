@@ -14,16 +14,36 @@
 #
 # Idempotent: re-running after a successful run reports each object already
 # exists and changes nothing.
+#
+# 2026-12-12 root-cause note: the trust policy files
+# (deploy-identity-trust-policy.json, audit-identity-trust-policy.json)
+# used to carry a `Condition: {"NumericLessThan": {"sts:DurationSeconds":
+# "3601"}}` on the Allow statement, intended to cap session length. That
+# condition key is not populated in the request context for a same-account
+# IAM-user-to-role AssumeRole call, so the condition could never evaluate
+# true — the Allow statement silently never matched, producing a bare
+# AccessDenied with no hint why. IAM's own policy simulator did not catch
+# this (it reported "allowed" even with the condition present), so the
+# fix had to come from checking the AWS Service Authorization Reference
+# against the live behavior, not from the simulator. Session length is
+# capped at role-creation time instead, via `--max-session-duration 3600`
+# below (already present) — that is enforced by STS regardless of what the
+# caller requests with `--duration-seconds`, with no trust-policy condition
+# needed. Do not add an `sts:DurationSeconds` condition back to either
+# trust policy file.
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 POLICY_FILE="$REPO_ROOT/infrastructure/aws/deploy-identity-policy.json"
 TRUST_FILE="$REPO_ROOT/infrastructure/aws/deploy-identity-trust-policy.json"
+AUDIT_TRUST_FILE="$REPO_ROOT/infrastructure/aws/audit-identity-trust-policy.json"
 
 USER_NAME="jtt-deploy-operator"
 ROLE_NAME="jtt-terraform-deploy"
 POLICY_NAME="jtt-terraform-deploy-policy"
+AUDIT_ROLE_NAME="jtt-billing-auditor"
+AUDIT_POLICY_ARN="arn:aws:iam::aws:policy/job-function/ViewOnlyAccess"
 ASSUME_POLICY_NAME="jtt-deploy-operator-assume-role"
 
 log() { printf '%s aws-bootstrap: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
@@ -83,12 +103,35 @@ aws iam put-role-policy \
   --policy-document "file://$POLICY_FILE"
 log "attached/updated inline policy $POLICY_NAME on $ROLE_NAME"
 
-# --- 3. The user's only permission: assume that role, nothing else --------
+# --- 2b. The read-only audit role, for the cost/resource audit ------------
+# Separate from jtt-terraform-deploy on purpose: that role can create the
+# approved infra but has no broad read access (EKS/RDS/ECS/ECR/logs/etc.)
+# needed for a cross-service audit. ViewOnlyAccess cannot modify, create,
+# or delete anything.
+if aws iam get-role --role-name "$AUDIT_ROLE_NAME" >/dev/null 2>&1; then
+  log "role $AUDIT_ROLE_NAME already exists — updating its trust policy to the current file (covers a fix like the DurationSeconds removal) and skipping creation"
+  aws iam update-assume-role-policy --role-name "$AUDIT_ROLE_NAME" --policy-document "file://$AUDIT_TRUST_FILE"
+else
+  aws iam create-role \
+    --role-name "$AUDIT_ROLE_NAME" \
+    --assume-role-policy-document "file://$AUDIT_TRUST_FILE" \
+    --description "Read-only cross-region cost and resource audit - ViewOnlyAccess, cannot modify anything" \
+    --max-session-duration 3600 \
+    >/dev/null
+  log "created role $AUDIT_ROLE_NAME"
+fi
+aws iam attach-role-policy --role-name "$AUDIT_ROLE_NAME" --policy-arn "$AUDIT_POLICY_ARN"
+log "attached/confirmed AWS-managed ViewOnlyAccess on $AUDIT_ROLE_NAME"
+
+# --- 3. The user's only permission: assume either role, nothing else ------
 cat > /tmp/jtt-assume-policy.$$.json <<JSON
 {
   "Version": "2012-10-17",
   "Statement": [
-    { "Effect": "Allow", "Action": "sts:AssumeRole", "Resource": "arn:aws:iam::${ACCOUNT_ID}:role/${ROLE_NAME}" }
+    { "Effect": "Allow", "Action": "sts:AssumeRole", "Resource": [
+        "arn:aws:iam::${ACCOUNT_ID}:role/${ROLE_NAME}",
+        "arn:aws:iam::${ACCOUNT_ID}:role/${AUDIT_ROLE_NAME}"
+      ] }
   ]
 }
 JSON
