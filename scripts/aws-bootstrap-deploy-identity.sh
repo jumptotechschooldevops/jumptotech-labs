@@ -31,13 +31,48 @@
 # caller requests with `--duration-seconds`, with no trust-policy condition
 # needed. Do not add an `sts:DurationSeconds` condition back to either
 # trust policy file.
+#
+# 2026-12-12, later the same day — privilege-escalation hardening. The fix
+# above was applied by letting jtt-terraform-deploy update its own and
+# jtt-billing-auditor's trust policy (iam:UpdateAssumeRolePolicy, scoped to
+# role/jtt-*). That convenience was itself a live escalation path: the same
+# wildcard also let the role attach AdministratorAccess to itself or its
+# sibling (iam:AttachRolePolicy, no iam:PolicyARN condition), rewrite its
+# own permissions (iam:PutRolePolicy, unconstrained document content), or
+# create an arbitrarily-named new jtt-* role with its own trust and
+# permissions (iam:CreateRole, same wildcard). All three were confirmed
+# live and denied after this fix, not just reasoned about.
+#
+# The fix, reflected in deploy-identity-policy.json: every IAM-mutating
+# action is now scoped to the exact ARNs role/jtt-private-beta-host and
+# instance-profile/jtt-private-beta-host only — never a role/jtt-* wildcard,
+# never jtt-terraform-deploy or jtt-billing-auditor by name. AttachRolePolicy
+# additionally requires iam:PolicyARN to be exactly AmazonSSMManagedInstanceCore.
+# iam:UpdateAssumeRolePolicy is removed entirely — the EC2 host role's trust
+# never needs to change after creation, and no self-service trust-policy
+# capability is worth reopening this vector for. A future fix *does* need
+# root again, same as before this convenience was added; that is the
+# intended trade-off, not an oversight.
+#
+# A permissions boundary (deploy-identity-boundary-policy.json) is the
+# second, independent layer: it structurally never grants
+# iam:PutRolePermissionsBoundary, iam:DeleteRolePermissionsBoundary, or any
+# mutating IAM action against jtt-terraform-deploy/jtt-billing-auditor by
+# name — so even if deploy-identity-policy.json is accidentally widened
+# back to a wildcard later, the boundary's intersection still blocks
+# self-escalation. Setting a role's own boundary requires a principal that
+# is not itself constrained by that boundary (root, here) — this script
+# does that step only when run as root; see the printed instructions if run
+# any other way.
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 POLICY_FILE="$REPO_ROOT/infrastructure/aws/deploy-identity-policy.json"
+BOUNDARY_FILE="$REPO_ROOT/infrastructure/aws/deploy-identity-boundary-policy.json"
 TRUST_FILE="$REPO_ROOT/infrastructure/aws/deploy-identity-trust-policy.json"
 AUDIT_TRUST_FILE="$REPO_ROOT/infrastructure/aws/audit-identity-trust-policy.json"
+BOUNDARY_POLICY_NAME="jtt-terraform-deploy-boundary"
 
 USER_NAME="jtt-deploy-operator"
 ROLE_NAME="jtt-terraform-deploy"
@@ -97,6 +132,27 @@ else
   log "created role $ROLE_NAME"
 fi
 
+# --- 2a. The permissions boundary: a second, independent ceiling ----------
+# Requires a caller not itself bound by this boundary — root, by design.
+# If this runs as jtt-terraform-deploy (or any other non-privileged
+# caller), these two calls fail with AccessDenied and are reported, not
+# fatal to the rest of the script — see the printed instructions at the
+# end for the exact commands to run as root instead.
+if [[ "$CALLER_ARN" == *":root" ]]; then
+  BOUNDARY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/${BOUNDARY_POLICY_NAME}"
+  if aws iam get-policy --policy-arn "$BOUNDARY_ARN" >/dev/null 2>&1; then
+    aws iam create-policy-version --policy-arn "$BOUNDARY_ARN" --policy-document "file://$BOUNDARY_FILE" --set-as-default >/dev/null
+    log "updated existing boundary policy $BOUNDARY_ARN to the current file"
+  else
+    aws iam create-policy --policy-name "$BOUNDARY_POLICY_NAME" --policy-document "file://$BOUNDARY_FILE" >/dev/null
+    log "created boundary policy $BOUNDARY_ARN"
+  fi
+  aws iam put-role-permissions-boundary --role-name "$ROLE_NAME" --permissions-boundary "$BOUNDARY_ARN"
+  log "set $ROLE_NAME's permissions boundary to $BOUNDARY_ARN"
+else
+  log "WARNING: not running as root — skipping the permissions boundary (requires a caller not itself bound by it). Run this script as root once to set it, or see the deployment report for the exact standalone commands."
+fi
+
 aws iam put-role-policy \
   --role-name "$ROLE_NAME" \
   --policy-name "$POLICY_NAME" \
@@ -109,7 +165,7 @@ log "attached/updated inline policy $POLICY_NAME on $ROLE_NAME"
 # needed for a cross-service audit. ViewOnlyAccess cannot modify, create,
 # or delete anything.
 if aws iam get-role --role-name "$AUDIT_ROLE_NAME" >/dev/null 2>&1; then
-  log "role $AUDIT_ROLE_NAME already exists — updating its trust policy to the current file (covers a fix like the DurationSeconds removal) and skipping creation"
+  log "role $AUDIT_ROLE_NAME already exists — updating its trust policy to the current file (requires root; jtt-terraform-deploy no longer has iam:UpdateAssumeRolePolicy at all, by design) and skipping creation"
   aws iam update-assume-role-policy --role-name "$AUDIT_ROLE_NAME" --policy-document "file://$AUDIT_TRUST_FILE"
 else
   aws iam create-role \
