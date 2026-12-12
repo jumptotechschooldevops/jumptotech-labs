@@ -124,7 +124,12 @@ services:
       # `--privileged` flag and every resource ceiling below are read from this
       # environment and cannot be named by any caller. See
       # services/sandboxd/src/docker-ops.ts.
-      DOCKER_TRACK_ENABLED: ${DOCKER_TRACK_ENABLED:-true}
+      # Default false for the private beta (infra audit, 2026-12-11): the
+      # inner daemon is --privileged by design, equivalent to host root for
+      # a Docker-track student. Accepted only once isolation for this track
+      # is independently validated — set DOCKER_TRACK_ENABLED=true in .env
+      # explicitly to turn it back on.
+      DOCKER_TRACK_ENABLED: ${DOCKER_TRACK_ENABLED:-false}
       DOCKER_SANDBOX_IMAGE: ${DOCKER_SANDBOX_IMAGE:-docker:27-dind}
       DOCKER_SANDBOX_PRIVILEGED: ${DOCKER_SANDBOX_PRIVILEGED:-true}
       DOCKER_SANDBOX_MEMORY: ${DOCKER_SANDBOX_MEMORY:-2g}
@@ -188,7 +193,12 @@ services:
       # SANDBOX_BROKER_URL set, `buildDockerEngines` hands the provider a
       # `BrokerDockerEngines`, whose every method is either a named broker
       # operation or a hard refusal.
-      DOCKER_TRACK_ENABLED: ${DOCKER_TRACK_ENABLED:-true}
+      # Default false for the private beta (infra audit, 2026-12-11): the
+      # inner daemon is --privileged by design, equivalent to host root for
+      # a Docker-track student. Accepted only once isolation for this track
+      # is independently validated — set DOCKER_TRACK_ENABLED=true in .env
+      # explicitly to turn it back on.
+      DOCKER_TRACK_ENABLED: ${DOCKER_TRACK_ENABLED:-false}
       # Reported to the student as the ceilings their session runs under. The
       # values that are actually applied are sandboxd's, above; these are set
       # from the same variables so the two cannot disagree.
