@@ -12,8 +12,7 @@
         "ec2:CreateRouteTable", "ec2:CreateRoute", "ec2:DeleteRoute", "ec2:AssociateRouteTable", "ec2:DisassociateRouteTable",
         "ec2:CreateSecurityGroup", "ec2:AuthorizeSecurityGroupIngress", "ec2:AuthorizeSecurityGroupEgress", "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress",
         "ec2:ModifyInstanceAttribute",
-        "ec2:AllocateAddress", "ec2:AssociateAddress", "ec2:DisassociateAddress",
-        "ec2:CreateTags", "ec2:DeleteTags"
+        "ec2:AllocateAddress", "ec2:AssociateAddress", "ec2:DisassociateAddress"
       ],
       "Resource": "*",
       "Condition": {
@@ -21,15 +20,49 @@
       }
     },
     {
-      "Sid": "MaximumRunInstancesOnlyTaggedForThisProject",
+      "Sid": "MaximumTagOrUntagOnlyResourcesAlreadyMarkedThisProject",
       "Effect": "Allow",
-      "Action": "ec2:RunInstances",
+      "Action": ["ec2:CreateTags", "ec2:DeleteTags"],
       "Resource": "*",
       "Condition": {
         "StringEquals": {
           "aws:RequestedRegion": "us-east-1",
-          "aws:RequestTag/Project": "jumptotech-labs"
+          "aws:ResourceTag/Project": "jumptotech-labs"
         }
+      }
+    },
+    {
+      "Sid": "MaximumRunInstancesOnlyTheApprovedAmiOwner",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:us-east-1::image/*",
+      "Condition": {
+        "StringEquals": { "ec2:Owner": "099720109477" }
+      }
+    },
+    {
+      "Sid": "MaximumRunInstancesOnlyIntoThisProjectsOwnTaggedNetwork",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:us-east-1:668484272259:subnet/*",
+        "arn:aws:ec2:us-east-1:668484272259:security-group/*"
+      ],
+      "Condition": {
+        "StringEquals": { "aws:ResourceTag/Project": "jumptotech-labs" }
+      }
+    },
+    {
+      "Sid": "MaximumRunInstancesOnlyCreatingTaggedComputeResources",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:us-east-1:668484272259:instance/*",
+        "arn:aws:ec2:us-east-1:668484272259:volume/*",
+        "arn:aws:ec2:us-east-1:668484272259:network-interface/*"
+      ],
+      "Condition": {
+        "StringEquals": { "aws:RequestTag/Project": "jumptotech-labs" }
       }
     },
     {
