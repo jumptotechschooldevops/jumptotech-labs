@@ -1,14 +1,22 @@
 # Alertmanager — PLATFORM-003, BETA-P0-018.
 #
-# Where alerts actually go — PagerDuty, Opsgenie, a chat webhook, a mail relay —
-# is a deployment decision and deliberately not made here (DECISION REQUIRED,
-# docs/runbooks/private-beta-operations.md §8). This file never holds the
-# destination: a webhook URL is usually a credential. It is read from
-# `secrets/webhook-url` (git-ignored, mounted read-only into this container
-# only), so an operator finishes the wiring without editing committed config.
+# The destination is Telegram (D6, decided 2026-12-12) via Alertmanager's
+# native `telegram_configs`, kept alongside the original generic
+# `webhook_configs` rather than replacing it — either or both can be live.
+# Every credential (webhook URL, Telegram bot token) is read from a file
+# under `secrets/` (git-ignored, mounted read-only into this container only),
+# so none of them appear in this file, in `docker compose config`, or in a
+# container's environment listing. See `secrets/README.md` for how to
+# install each one.
 #
-# Until that file exists, notifications fail and are logged by Alertmanager,
-# and alerts are visible only in Grafana and in `amtool alert query`.
+# Until a given destination's secret file exists (or, for Telegram, until
+# chat_id below is changed from its -1 placeholder), that destination's
+# notifications fail and are logged by Alertmanager; alerts stay visible in
+# Grafana and `amtool alert query` regardless. chat_id specifically must
+# never be 0 — Alertmanager treats that as "unset" and refuses to load this
+# *entire* file, taking every receiver down, not just Telegram's (confirmed
+# empirically: scripts/validate-alert-delivery.sh step 4a). -1 is not a real
+# chat id either, but it loads fine and only that one receiver's sends fail.
 
 global:
   resolve_timeout: 5m
@@ -45,12 +53,32 @@ receivers:
       # its credential in the same secrets directory.
       - url_file: /etc/alertmanager/secrets/webhook-url
         send_resolved: true
+    # Telegram (D6, decided 2026-12-12). The bot token is a credential and is
+    # never committed — same discipline as webhook-url, one layer down: Alertmanager
+    # reads it from a file (bot_token_file), so it never appears in this
+    # repository, in `docker compose config`, or in a container's environment
+    # listing. chat_id is not a secret in the same sense (knowing it lets
+    # nobody read anything without the token too), so it is a literal here —
+    # -1 until an operator sets the real one. Not 0: Alertmanager treats 0 as
+    # "unset" and refuses to load this whole file (see the header comment).
+    telegram_configs:
+      # No `message` or `parse_mode` override: Alertmanager's own built-in
+      # default formatting is used, deliberately — a custom HTML template
+      # that is wrong in one escaping edge case fails the *send*, silently,
+      # per alert. The default is plain text and cannot do that.
+      - bot_token_file: /etc/alertmanager/secrets/telegram-bot-token
+        chat_id: -1 # DECISION REQUIRED: operator sets the real chat id before go-live
+        send_resolved: true
   # The check-in URL of the external heartbeat service (DECISION REQUIRED,
   # D6/D12). Like webhook-url, read from the secrets directory and never
   # committed; until it exists the Watchdog's notifications fail and are logged.
   - name: heartbeat
     webhook_configs:
       - url_file: /etc/alertmanager/secrets/heartbeat-url
+        send_resolved: false
+    telegram_configs:
+      - bot_token_file: /etc/alertmanager/secrets/telegram-bot-token
+        chat_id: -1 # DECISION REQUIRED: same chat id as above, or a separate one — operator's call
         send_resolved: false
 
 # One root cause, one page.
