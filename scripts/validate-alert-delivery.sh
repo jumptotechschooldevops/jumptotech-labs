@@ -2,8 +2,13 @@
 # ---------------------------------------------------------------------------
 # Prove alert delivery end to end, against a local throwaway sink, using the
 # real alertmanager.yml and the real receiver/route/inhibit rules — without
-# needing the real destination (webhook-url/heartbeat-url, DECISION
-# REQUIRED D6) and without starting the rest of the platform.
+# needing the real destination (webhook-url/heartbeat-url, or a real
+# Telegram bot token/chat id) and without starting the rest of the platform.
+#
+# The webhook/heartbeat routes get a full delivery drill (a real POST lands
+# at a local sink). The Telegram receiver gets a structural-only check — the
+# config schema is proven valid by a successful startup, but no alert is
+# ever sent through it here, deliberately: see step 4a.
 #
 #   scripts/validate-alert-delivery.sh
 #
@@ -75,7 +80,11 @@ echo "--- 2. writing temporary secrets (not the real secrets dir) ---"
 mkdir -p "${WORKDIR}/secrets"
 printf '%s' "http://host.docker.internal:${SINK_PORT}/webhook" > "${WORKDIR}/secrets/webhook-url"
 printf '%s' "http://host.docker.internal:${SINK_PORT}/heartbeat" > "${WORKDIR}/secrets/heartbeat-url"
-chmod 644 "${WORKDIR}/secrets/webhook-url" "${WORKDIR}/secrets/heartbeat-url"
+# Obviously-fake, never a real bot token. This proves the telegram_configs
+# schema is accepted (Alertmanager refuses to start on an invalid config) —
+# it does not and must not attempt a real send; see step 4a.
+printf '%s' "0000000000:FAKE-TOKEN-FOR-STRUCTURAL-VALIDATION-ONLY" > "${WORKDIR}/secrets/telegram-bot-token"
+chmod 644 "${WORKDIR}/secrets/webhook-url" "${WORKDIR}/secrets/heartbeat-url" "${WORKDIR}/secrets/telegram-bot-token"
 
 echo "--- 3. starting one throwaway alertmanager container, real config ---"
 docker run -d --name "${CONTAINER_NAME}" \
@@ -99,7 +108,24 @@ for i in $(seq 1 20); do
   sleep 1
 done
 
-echo "--- 4. posting synthetic alerts ---"
+echo "--- 4a. structural check: telegram_configs schema accepted ---"
+# Startup succeeding at all proves this, since Alertmanager refuses to start
+# on an invalid config — but confirm explicitly and loudly, since this is
+# the one receiver this drill deliberately never fires an alert through
+# (chat_id: 0 is still the real config's placeholder, and the token above is
+# fake; actually sending would either no-op against chat 0 or hit the real
+# Telegram API with a fake credential for no reason).
+if curl -sf "http://127.0.0.1:${AM_PORT}/-/healthy" >/dev/null 2>&1; then
+  echo "RESULT: PASS — alertmanager.yml's telegram_configs blocks parsed and the service is healthy."
+  echo "Not tested here: an actual Telegram delivery. Once a real bot token and chat id are"
+  echo "installed (infrastructure/observability/alertmanager/secrets/README.md), prove that"
+  echo "separately against a disposable test chat you control — never with this script's fake token."
+else
+  echo "RESULT: FAIL — alertmanager did not become healthy; check 'docker logs ${CONTAINER_NAME}' for a config error."
+  exit 1
+fi
+
+echo "--- 4b. posting synthetic alerts (webhook + heartbeat routes only) ---"
 NOW="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
 
 echo "posting Watchdog (heartbeat route, group_wait 0s)..."
