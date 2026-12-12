@@ -35,13 +35,17 @@ data "aws_iam_policy_document" "backup_bucket" {
   statement {
     sid       = "ListOwnBucket"
     actions   = ["s3:ListBucket"]
-    resources = ["arn:aws:s3:::${var.backup_bucket_name}"]
+    resources = ["arn:aws:s3:::${local.backup_bucket_name}"]
   }
 
   statement {
-    sid       = "ReadWriteOwnBucketObjectsOnly"
+    sid = "ReadWriteOwnBucketObjectsOnly"
+    # No s3:DeleteObject, deliberately (see this file's header comment):
+    # the instance that writes backups should not also be able to erase
+    # them if it is ever compromised. Expiry is the bucket's own lifecycle
+    # rule (s3.tf), which this role has no say over.
     actions   = ["s3:PutObject", "s3:GetObject"]
-    resources = ["arn:aws:s3:::${var.backup_bucket_name}/*"]
+    resources = ["arn:aws:s3:::${local.backup_bucket_name}/*"]
   }
 }
 

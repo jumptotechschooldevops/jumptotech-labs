@@ -57,21 +57,35 @@ variable "ssh_access_enabled" {
 
 variable "backup_bucket_enabled" {
   description = <<-EOT
-    False until the owner decides the off-host backup destination
-    (release-checklist.md D7). When true, iam.tf scopes the instance role
-    to put/get objects in exactly one bucket named by
-    `backup_bucket_name` — never broader S3 access. Creating the bucket
-    itself is a provisioning step, out of scope for this plan (`terraform
-    plan`/`apply` are not run here at all).
+    True: the owner decided the off-host backup destination is S3
+    (release-checklist.md D7, decided 2026-12-12). iam.tf scopes the
+    instance role to put/get/list on exactly one bucket (s3.tf) — no
+    delete, so a compromised host can write junk but cannot erase prior
+    backups; the lifecycle rule in s3.tf ages objects out instead.
+    Creating the bucket itself is still a provisioning step this plan
+    does not take (`terraform plan`/`apply` are not run here at all).
   EOT
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "backup_bucket_name" {
-  description = "S3 bucket name for off-host backups, once backup_bucket_enabled is true and the owner has named one."
+  description = "S3 bucket name for off-host backups. Empty (default) computes one from the account id (s3.tf locals.backup_bucket_name) so nobody has to pick a globally-unique name by hand."
   type        = string
   default     = ""
+}
+
+variable "backup_retention_days" {
+  description = <<-EOT
+    How long a backup (and each prior version of it) stays in S3 before
+    expiring. 90 days default — generous for a 5-student beta's backup
+    volume (daily archives, each tens of MB going by the certification
+    drill's measurements) at negligible S3 cost; not a statement about
+    the recovery-point objective itself, which is the backup *schedule*
+    (still DECISION REQUIRED on the host — see release-checklist.md D7).
+  EOT
+  type        = number
+  default     = 90
 }
 
 variable "allowed_http_cidrs" {
