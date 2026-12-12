@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "MaximumSessionManagerOnly",
+      "Effect": "Allow",
+      "Action": ["ssm:*", "ssmmessages:*", "ec2messages:*"],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:RequestedRegion": "us-east-1" }
+      }
+    },
+    {
+      "Sid": "MaximumBackupBucketReadWriteNoDelete",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::jtt-private-beta-backups-*",
+        "arn:aws:s3:::jtt-private-beta-backups-*/*"
+      ]
+    }
+  ]
+}

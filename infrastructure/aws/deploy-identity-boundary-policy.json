@@ -6,18 +6,46 @@
       "Effect": "Allow",
       "Action": [
         "ec2:Describe*",
-        "ec2:CreateVpc", "ec2:DeleteVpc", "ec2:ModifyVpcAttribute",
-        "ec2:CreateSubnet", "ec2:DeleteSubnet",
-        "ec2:CreateInternetGateway", "ec2:DeleteInternetGateway", "ec2:AttachInternetGateway", "ec2:DetachInternetGateway",
-        "ec2:CreateRouteTable", "ec2:DeleteRouteTable", "ec2:CreateRoute", "ec2:DeleteRoute", "ec2:AssociateRouteTable", "ec2:DisassociateRouteTable",
-        "ec2:CreateSecurityGroup", "ec2:DeleteSecurityGroup", "ec2:AuthorizeSecurityGroupIngress", "ec2:AuthorizeSecurityGroupEgress", "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress",
-        "ec2:RunInstances", "ec2:TerminateInstances", "ec2:ModifyInstanceAttribute",
-        "ec2:AllocateAddress", "ec2:ReleaseAddress", "ec2:AssociateAddress", "ec2:DisassociateAddress",
+        "ec2:CreateVpc", "ec2:ModifyVpcAttribute",
+        "ec2:CreateSubnet",
+        "ec2:CreateInternetGateway", "ec2:AttachInternetGateway", "ec2:DetachInternetGateway",
+        "ec2:CreateRouteTable", "ec2:CreateRoute", "ec2:DeleteRoute", "ec2:AssociateRouteTable", "ec2:DisassociateRouteTable",
+        "ec2:CreateSecurityGroup", "ec2:AuthorizeSecurityGroupIngress", "ec2:AuthorizeSecurityGroupEgress", "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress",
+        "ec2:ModifyInstanceAttribute",
+        "ec2:AllocateAddress", "ec2:AssociateAddress", "ec2:DisassociateAddress",
         "ec2:CreateTags", "ec2:DeleteTags"
       ],
       "Resource": "*",
       "Condition": {
         "StringEquals": { "aws:RequestedRegion": "us-east-1" }
+      }
+    },
+    {
+      "Sid": "MaximumRunInstancesOnlyTaggedForThisProject",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1",
+          "aws:RequestTag/Project": "jumptotech-labs"
+        }
+      }
+    },
+    {
+      "Sid": "MaximumEc2DeleteOnlyThisProjectsOwnTaggedResources",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DeleteVpc", "ec2:DeleteSubnet", "ec2:DeleteInternetGateway",
+        "ec2:DeleteRouteTable", "ec2:DeleteSecurityGroup",
+        "ec2:TerminateInstances", "ec2:ReleaseAddress"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1",
+          "aws:ResourceTag/Project": "jumptotech-labs"
+        }
       }
     },
     {
@@ -36,10 +64,21 @@
       ]
     },
     {
+      "Sid": "MaximumCreateTheEc2HostRoleOnlyWithItsRequiredBoundary",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::668484272259:role/jtt-private-beta-host",
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::668484272259:policy/jtt-ec2-host-role-boundary"
+        }
+      }
+    },
+    {
       "Sid": "MaximumIamMutateOnlyTheEc2HostRole",
       "Effect": "Allow",
       "Action": [
-        "iam:CreateRole", "iam:DeleteRole", "iam:TagRole", "iam:UntagRole",
+        "iam:DeleteRole", "iam:TagRole", "iam:UntagRole",
         "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:DetachRolePolicy",
         "iam:CreateInstanceProfile", "iam:DeleteInstanceProfile", "iam:TagInstanceProfile", "iam:UntagInstanceProfile",
         "iam:AddRoleToInstanceProfile", "iam:RemoveRoleFromInstanceProfile"

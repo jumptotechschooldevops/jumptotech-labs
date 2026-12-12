@@ -70,9 +70,11 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 POLICY_FILE="$REPO_ROOT/infrastructure/aws/deploy-identity-policy.json"
 BOUNDARY_FILE="$REPO_ROOT/infrastructure/aws/deploy-identity-boundary-policy.json"
+EC2_HOST_BOUNDARY_FILE="$REPO_ROOT/infrastructure/aws/ec2-host-role-boundary-policy.json"
 TRUST_FILE="$REPO_ROOT/infrastructure/aws/deploy-identity-trust-policy.json"
 AUDIT_TRUST_FILE="$REPO_ROOT/infrastructure/aws/audit-identity-trust-policy.json"
 BOUNDARY_POLICY_NAME="jtt-terraform-deploy-boundary"
+EC2_HOST_BOUNDARY_POLICY_NAME="jtt-ec2-host-role-boundary"
 
 USER_NAME="jtt-deploy-operator"
 ROLE_NAME="jtt-terraform-deploy"
@@ -92,9 +94,6 @@ command -v aws >/dev/null 2>&1 || { log "ERROR: aws CLI required"; exit 1; }
 
 CALLER_ARN=$(aws sts get-caller-identity --query Arn --output text)
 log "running as: $CALLER_ARN"
-if [[ "$CALLER_ARN" != *":root" ]]; then
-  log "WARNING: not running as root. That's fine if you're re-running this as jtt-deploy-operator itself (it cannot create IAM objects for itself — expect AccessDenied below) or as some other already-scoped identity. The intended one-time caller is root."
-fi
 
 ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 log "account: $ACCOUNT_ID"
@@ -104,6 +103,17 @@ if $DRY_RUN; then
   log "policy document: $POLICY_FILE"
   log "trust document: $TRUST_FILE"
   exit 0
+fi
+
+# 2026-12-12, privilege-escalation hardening: every write below now
+# requires root. jtt-terraform-deploy's own policy no longer grants it
+# any IAM action against itself or jtt-billing-auditor (by design — see
+# the root-cause note above), so there is no longer a non-root identity
+# that can usefully run this script at all. Failing fast and cleanly here
+# beats letting `set -e` abort mid-script on the first AccessDenied.
+if [[ "$CALLER_ARN" != *":root" ]]; then
+  log "This script's writes all require root now (see the 2026-12-12 hardening note above). Nothing was changed. Run it again as root, or use the standalone commands in the deployment report."
+  exit 1
 fi
 
 # --- 1. The user who may only assume the role below, nothing else ---------
@@ -132,25 +142,34 @@ else
   log "created role $ROLE_NAME"
 fi
 
-# --- 2a. The permissions boundary: a second, independent ceiling ----------
-# Requires a caller not itself bound by this boundary — root, by design.
-# If this runs as jtt-terraform-deploy (or any other non-privileged
-# caller), these two calls fail with AccessDenied and are reported, not
-# fatal to the rest of the script — see the printed instructions at the
-# end for the exact commands to run as root instead.
-if [[ "$CALLER_ARN" == *":root" ]]; then
-  BOUNDARY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/${BOUNDARY_POLICY_NAME}"
-  if aws iam get-policy --policy-arn "$BOUNDARY_ARN" >/dev/null 2>&1; then
-    aws iam create-policy-version --policy-arn "$BOUNDARY_ARN" --policy-document "file://$BOUNDARY_FILE" --set-as-default >/dev/null
-    log "updated existing boundary policy $BOUNDARY_ARN to the current file"
-  else
-    aws iam create-policy --policy-name "$BOUNDARY_POLICY_NAME" --policy-document "file://$BOUNDARY_FILE" >/dev/null
-    log "created boundary policy $BOUNDARY_ARN"
-  fi
-  aws iam put-role-permissions-boundary --role-name "$ROLE_NAME" --permissions-boundary "$BOUNDARY_ARN"
-  log "set $ROLE_NAME's permissions boundary to $BOUNDARY_ARN"
+# --- 2a. The deploy role's own permissions boundary: a second, ----------
+# --- independent ceiling, set by this script only because we already ---
+# --- know (the check above) that the caller is root. --------------------
+BOUNDARY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/${BOUNDARY_POLICY_NAME}"
+if aws iam get-policy --policy-arn "$BOUNDARY_ARN" >/dev/null 2>&1; then
+  aws iam create-policy-version --policy-arn "$BOUNDARY_ARN" --policy-document "file://$BOUNDARY_FILE" --set-as-default >/dev/null
+  log "updated existing boundary policy $BOUNDARY_ARN to the current file"
 else
-  log "WARNING: not running as root — skipping the permissions boundary (requires a caller not itself bound by it). Run this script as root once to set it, or see the deployment report for the exact standalone commands."
+  aws iam create-policy --policy-name "$BOUNDARY_POLICY_NAME" --policy-document "file://$BOUNDARY_FILE" >/dev/null
+  log "created boundary policy $BOUNDARY_ARN"
+fi
+aws iam put-role-permissions-boundary --role-name "$ROLE_NAME" --permissions-boundary "$BOUNDARY_ARN"
+log "set $ROLE_NAME's permissions boundary to $BOUNDARY_ARN"
+
+# The EC2 host role's own boundary — a separate policy object, created
+# here only so it exists before Terraform's first `apply` tries to
+# reference it in aws_iam_role.host's `permissions_boundary` argument.
+# This script never attaches it to the host role itself; that happens
+# once, implicitly, when Terraform creates jtt-private-beta-host with
+# this argument set — the point is this policy object must already exist,
+# and only an administrator can create it.
+EC2_HOST_BOUNDARY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/${EC2_HOST_BOUNDARY_POLICY_NAME}"
+if aws iam get-policy --policy-arn "$EC2_HOST_BOUNDARY_ARN" >/dev/null 2>&1; then
+  aws iam create-policy-version --policy-arn "$EC2_HOST_BOUNDARY_ARN" --policy-document "file://$EC2_HOST_BOUNDARY_FILE" --set-as-default >/dev/null
+  log "updated existing boundary policy $EC2_HOST_BOUNDARY_ARN to the current file"
+else
+  aws iam create-policy --policy-name "$EC2_HOST_BOUNDARY_POLICY_NAME" --policy-document "file://$EC2_HOST_BOUNDARY_FILE" >/dev/null
+  log "created boundary policy $EC2_HOST_BOUNDARY_ARN (Terraform will attach it to jtt-private-beta-host at creation)"
 fi
 
 aws iam put-role-policy \
