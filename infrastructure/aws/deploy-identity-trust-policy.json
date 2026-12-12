@@ -1,0 +1,16 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "OnlyTheDeployOperatorUserMayAssumeThis",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::668484272259:user/jtt-deploy-operator"
+      },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "NumericLessThan": { "sts:DurationSeconds": "3601" }
+      }
+    }
+  ]
+}
