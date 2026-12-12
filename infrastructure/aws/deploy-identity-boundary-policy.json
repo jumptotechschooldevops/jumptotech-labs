@@ -1,0 +1,164 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "MaximumEc2NetworkAndCompute",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:Describe*",
+        "ec2:CreateVpc", "ec2:ModifyVpcAttribute",
+        "ec2:CreateSubnet",
+        "ec2:CreateInternetGateway", "ec2:AttachInternetGateway", "ec2:DetachInternetGateway",
+        "ec2:CreateRouteTable", "ec2:CreateRoute", "ec2:DeleteRoute", "ec2:AssociateRouteTable", "ec2:DisassociateRouteTable",
+        "ec2:CreateSecurityGroup", "ec2:AuthorizeSecurityGroupIngress", "ec2:AuthorizeSecurityGroupEgress", "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress",
+        "ec2:ModifyInstanceAttribute",
+        "ec2:AllocateAddress", "ec2:AssociateAddress", "ec2:DisassociateAddress"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:RequestedRegion": "us-east-1" }
+      }
+    },
+    {
+      "Sid": "MaximumTagOrUntagOnlyResourcesAlreadyMarkedThisProject",
+      "Effect": "Allow",
+      "Action": ["ec2:CreateTags", "ec2:DeleteTags"],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1",
+          "aws:ResourceTag/Project": "jumptotech-labs"
+        }
+      }
+    },
+    {
+      "Sid": "MaximumRunInstancesOnlyTheApprovedAmiOwner",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:us-east-1::image/*",
+      "Condition": {
+        "StringEquals": { "ec2:Owner": "099720109477" }
+      }
+    },
+    {
+      "Sid": "MaximumRunInstancesOnlyIntoThisProjectsOwnTaggedNetwork",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:us-east-1:668484272259:subnet/*",
+        "arn:aws:ec2:us-east-1:668484272259:security-group/*"
+      ],
+      "Condition": {
+        "StringEquals": { "aws:ResourceTag/Project": "jumptotech-labs" }
+      }
+    },
+    {
+      "Sid": "MaximumRunInstancesOnlyCreatingTaggedComputeResources",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": [
+        "arn:aws:ec2:us-east-1:668484272259:instance/*",
+        "arn:aws:ec2:us-east-1:668484272259:volume/*",
+        "arn:aws:ec2:us-east-1:668484272259:network-interface/*"
+      ],
+      "Condition": {
+        "StringEquals": { "aws:RequestTag/Project": "jumptotech-labs" }
+      }
+    },
+    {
+      "Sid": "MaximumEc2DeleteOnlyThisProjectsOwnTaggedResources",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DeleteVpc", "ec2:DeleteSubnet", "ec2:DeleteInternetGateway",
+        "ec2:DeleteRouteTable", "ec2:DeleteSecurityGroup",
+        "ec2:TerminateInstances", "ec2:ReleaseAddress"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1",
+          "aws:ResourceTag/Project": "jumptotech-labs"
+        }
+      }
+    },
+    {
+      "Sid": "MaximumSsmReadPublicAmiParameterOnly",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:us-east-1::parameter/aws/service/canonical/*"
+    },
+    {
+      "Sid": "MaximumIamReadOnly",
+      "Effect": "Allow",
+      "Action": ["iam:Get*", "iam:List*"],
+      "Resource": [
+        "arn:aws:iam::668484272259:role/jtt-*",
+        "arn:aws:iam::668484272259:instance-profile/jtt-*"
+      ]
+    },
+    {
+      "Sid": "MaximumCreateTheEc2HostRoleOnlyWithItsRequiredBoundary",
+      "Effect": "Allow",
+      "Action": "iam:CreateRole",
+      "Resource": "arn:aws:iam::668484272259:role/jtt-private-beta-host",
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::668484272259:policy/jtt-ec2-host-role-boundary"
+        }
+      }
+    },
+    {
+      "Sid": "MaximumIamMutateOnlyTheEc2HostRole",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteRole", "iam:TagRole", "iam:UntagRole",
+        "iam:PutRolePolicy", "iam:DeleteRolePolicy", "iam:DetachRolePolicy",
+        "iam:CreateInstanceProfile", "iam:DeleteInstanceProfile", "iam:TagInstanceProfile", "iam:UntagInstanceProfile",
+        "iam:AddRoleToInstanceProfile", "iam:RemoveRoleFromInstanceProfile"
+      ],
+      "Resource": [
+        "arn:aws:iam::668484272259:role/jtt-private-beta-host",
+        "arn:aws:iam::668484272259:instance-profile/jtt-private-beta-host"
+      ]
+    },
+    {
+      "Sid": "MaximumAttachOnlySsmCoreToTheEc2HostRole",
+      "Effect": "Allow",
+      "Action": "iam:AttachRolePolicy",
+      "Resource": "arn:aws:iam::668484272259:role/jtt-private-beta-host",
+      "Condition": {
+        "StringEquals": { "iam:PolicyARN": "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore" }
+      }
+    },
+    {
+      "Sid": "MaximumPassOnlyTheEc2HostRoleToEc2",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::668484272259:role/jtt-private-beta-host",
+      "Condition": {
+        "StringEquals": { "iam:PassedToService": "ec2.amazonaws.com" }
+      }
+    },
+    {
+      "Sid": "MaximumS3BackupBucketOnly",
+      "Effect": "Allow",
+      "Action": [
+        "s3:Get*", "s3:List*",
+        "s3:CreateBucket", "s3:DeleteBucket",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutBucketOwnershipControls",
+        "s3:PutEncryptionConfiguration",
+        "s3:PutBucketVersioning",
+        "s3:PutLifecycleConfiguration",
+        "s3:PutBucketTagging"
+      ],
+      "Resource": "arn:aws:s3:::jtt-private-beta-backups-*"
+    },
+    {
+      "Sid": "MaximumBudgets",
+      "Effect": "Allow",
+      "Action": ["budgets:ViewBudget", "budgets:ModifyBudget", "budgets:TagResource", "budgets:Describe*"],
+      "Resource": "*"
+    }
+  ]
+}
