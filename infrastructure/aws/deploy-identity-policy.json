@@ -89,12 +89,17 @@
       "Action": "ec2:RunInstances",
       "Resource": [
         "arn:aws:ec2:us-east-1:668484272259:instance/*",
-        "arn:aws:ec2:us-east-1:668484272259:volume/*",
-        "arn:aws:ec2:us-east-1:668484272259:network-interface/*"
+        "arn:aws:ec2:us-east-1:668484272259:volume/*"
       ],
       "Condition": {
         "StringEquals": { "aws:RequestTag/Project": "jumptotech-labs" }
       }
+    },
+    {
+      "Sid": "RunInstancesOnlyCreatingItsOwnImplicitNetworkInterface",
+      "Effect": "Allow",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:us-east-1:668484272259:network-interface/*"
     },
     {
       "Sid": "Ec2DeleteOnlyThisProjectsOwnTaggedResources",
