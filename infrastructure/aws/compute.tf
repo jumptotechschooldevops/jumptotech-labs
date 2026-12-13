@@ -8,6 +8,11 @@ data "aws_ssm_parameter" "ubuntu_24_04" {
   # Canonical's published parameter for the latest Ubuntu 24.04 LTS amd64
   # AMI in this region. Resolved at plan/apply time, not pinned here, so
   # this file never goes stale against a retired AMI id.
+  #
+  # The deploy role's RunInstancesOnlyTheApprovedAmiExactId statement
+  # (deploy-identity-policy.json, mirrored in the boundary) must name this
+  # exact AMI id via ec2:ImageID — see "Upgrading the approved AMI" in
+  # README.md for the required steps whenever this value changes.
   name = "/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id"
 }
 
