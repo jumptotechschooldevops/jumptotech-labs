@@ -245,7 +245,19 @@ alone: their terminals, Verify, Reset and End keep working.
    refused with `LAB_CAPACITY_REACHED`; as soon as none is live, the next Start
    succeeds. (`MAX_ACTIVE_SESSIONS=0` is refused at startup.) Restore `5` and
    `prod up -d api` afterwards. **Docker track only:** `DOCKER_TRACK_ENABLED=false`
-   the same way; the other tracks still launch.
+   the same way; the other tracks still launch. **First, drain it, not just
+   flip the flag:** the reaper's sweep skips any provider that is `enabled:
+   false` (`services/lab-orchestrator/src/session/reaper.ts`), on the
+   reasoning that a disabled provider never started a sandbox — true only if
+   it was disabled from the very first start. If Docker ran enabled before
+   this change, any Docker sandbox still active when you flip the flag
+   becomes invisible to the reaper from that point on: not reclaimed, not
+   alerted on, not found by anything. Before setting
+   `DOCKER_TRACK_ENABLED=false` on a host that has ever run it `true`: end
+   every live Docker session through the platform first (never by hand —
+   `ops sessions` lists them), then confirm with
+   `docker ps --filter label=jumptotech.io/component=docker-sandbox` that
+   none remain, and only then restart the api with the flag off.
 4. **Take the site down:** `prod stop web`. This is not a launch gate: every
    student loses the site, running labs included (they are reclaimed later by
    idle expiry). Use it only for §3's security rows.

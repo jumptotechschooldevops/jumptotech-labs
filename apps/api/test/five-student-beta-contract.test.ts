@@ -229,6 +229,51 @@ describe('observability and output helpers', () => {
     expect(parsePromtool('')).toEqual([]);
   });
 
+  it('reads every real series shape promtool emits, multi-line and with a decimal value', () => {
+    const output = [
+      'jtt_sessions_active{provider="linux",status="ACTIVE"} => 3 @[1789437003.738]',
+      'jtt:host_memory_available:ratio => 0.42 @[1789437003.738]',
+      'ALERTS{alertname="CapacityExhausted", severity="critical"} => 1 @[1789437003.738]',
+    ].join('\n');
+    expect(parsePromtool(output)).toEqual([
+      { labels: 'jtt_sessions_active{provider="linux",status="ACTIVE"}', value: 3 },
+      { labels: 'jtt:host_memory_available:ratio', value: 0.42 },
+      { labels: 'ALERTS{alertname="CapacityExhausted", severity="critical"}', value: 1 },
+    ]);
+  });
+
+  it('skips malformed lines instead of throwing, and parses the well-formed ones around them', () => {
+    const malformed = [
+      'not a promtool line at all',
+      'labels with no arrow @[1]',
+      '{} => 5 but no timestamp bracket',
+      '   ',
+      '',
+      '=> 5 @[1]', // no labels before the arrow
+      '{} =>  @[1]', // no value between arrow and bracket
+    ];
+    for (const line of malformed) {
+      expect(parsePromtool(line), JSON.stringify(line)).toEqual([]);
+    }
+    // The same malformed lines, interleaved with a real one, lose only themselves.
+    const mixed = [malformed[0], '{} => 5 @[1789437003.738]', malformed[1]].join('\n');
+    expect(parsePromtool(mixed)).toEqual([{ labels: '{}', value: 5 }]);
+  });
+
+  it('returns promptly on a long run of spaces that defeated the regex this replaced (ReDoS)', () => {
+    // CodeQL js/polynomial-redos against the prior implementation
+    // (`/^(.*?)\s+=>\s+(\S+)\s+@\[/`): a long run of spaces with no `@[`
+    // anywhere in the line gave the lazy `(.*?)` exponentially many
+    // equivalent ways to split the run before failing. The deterministic,
+    // indexOf-based parser has no backtracking at all, so this must return
+    // in well under a second regardless of how long the run is.
+    const pathological = `labels${' '.repeat(200_000)}not-a-value-or-bracket`;
+    const startedAt = Date.now();
+    const result = parsePromtool(pathological);
+    expect(Date.now() - startedAt).toBeLessThan(1_000);
+    expect(result).toEqual([]);
+  });
+
   it('allows only the alerts the workload is expected to raise, and never a lifecycle or isolation alert', () => {
     const output = [
       'ALERTS{alertname="CapacityExhausted", alertstate="firing"} => 1 @[1]',
@@ -273,6 +318,29 @@ describe('observability and output helpers', () => {
     expect(firingAlertNames(linux, false)).toEqual(['ProviderUnavailable']);
     // Every other alert passes through exactly as alertNames would report it.
     expect(firingAlertNames(output, false)).toEqual(alertNames(output).filter((n) => n !== 'ProviderUnavailable'));
+  });
+
+  it("the parsePromtool rewrite still hands firingAlertNames each series' exact, unmangled label set", () => {
+    // Regression for the ReDoS fix (js/polynomial-redos): the deterministic
+    // indexOf-based parser must still extract the FULL labels string for a
+    // multi-label series, with provider= and alertname= both intact and in
+    // their original order, so the exemption's two substring tests keep
+    // matching exactly what they matched against the old regex — not a
+    // truncated or reordered label set that happens to pass today's tests
+    // by accident.
+    const series = 'ALERTS{alertname="ProviderUnavailable", implementation="docker-sandbox", sandbox_kind="container", provider="docker", severity="warning", alertstate="firing"} => 1 @[1789437003.738]';
+    expect(parsePromtool(series)).toEqual([
+      {
+        labels: 'ALERTS{alertname="ProviderUnavailable", implementation="docker-sandbox", sandbox_kind="container", provider="docker", severity="warning", alertstate="firing"}',
+        value: 1,
+      },
+    ]);
+    expect(firingAlertNames(series, false)).toEqual([]);
+    expect(firingAlertNames(series, true)).toEqual(['ProviderUnavailable']);
+    // A provider label that merely starts with "docker" is not an exact
+    // match — the exemption must not fire for it.
+    const dockerd = series.replace('provider="docker"', 'provider="dockerd"');
+    expect(firingAlertNames(dockerd, false)).toEqual(['ProviderUnavailable']);
   });
 
   it('excuses deployment-environment alerts even when they ignite after the pre-run snapshot', () => {

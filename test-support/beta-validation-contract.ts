@@ -459,12 +459,31 @@ export function metricSum(text: string, name: string, labels: Record<string, str
  * Parse `promtool query instant` output: one value per series, labels kept
  * verbatim. An aggregate prints `{} => 5`; a recording rule with no labels
  * prints its bare name, `jtt:sessions_headroom:count => 0`.
+ *
+ * Deterministic on purpose: the line format is rigid
+ * (`<labels> => <value> @[<timestamp>]`, exactly one space around `=>` and
+ * before `@[`), so two literal-substring splits (`indexOf`, never a regex)
+ * find the two boundaries in linear time. The regex this replaced —
+ * `/^(.*?)\s+=>\s+(\S+)\s+@\[/` — paired a lazy `(.*?)` with an adjacent
+ * `\s+`, which on a line carrying a long run of spaces and no `@[` (CodeQL
+ * js/polynomial-redos, confirmed exploitable) can backtrack across that run
+ * in exponentially many equivalent ways before giving up.
  */
 export function parsePromtool(output: string): Array<{ labels: string; value: number }> {
   const series: Array<{ labels: string; value: number }> = [];
-  for (const line of output.split('\n')) {
-    const match = /^(.*?)\s+=>\s+(\S+)\s+@\[/.exec(line.trim());
-    if (match) series.push({ labels: match[1]!, value: Number(match[2]) });
+  for (const rawLine of output.split('\n')) {
+    const line = rawLine.trim();
+    if (line.length === 0) continue;
+    const arrowAt = line.indexOf(' => ');
+    if (arrowAt === -1) continue;
+    const labels = line.slice(0, arrowAt);
+    if (labels.length === 0) continue;
+    const afterArrow = line.slice(arrowAt + ' => '.length);
+    const bracketAt = afterArrow.indexOf(' @[');
+    if (bracketAt === -1) continue;
+    const valueText = afterArrow.slice(0, bracketAt);
+    if (valueText.length === 0) continue;
+    series.push({ labels, value: Number(valueText) });
   }
   return series;
 }
