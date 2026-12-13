@@ -118,12 +118,15 @@ trigger/resolve events the way the real API does, is reachable only from
 inside this compose project's own network (no published port, no host
 exposure), makes no outbound network call of any kind, and never reads or
 requires a real routing key — the same obviously-fake value every other
-validation path in this repo uses is sufficient. `GET` its `/events` (via
-`docker compose exec`, same as any other internal-only service) to confirm
-what it actually received:
+validation path in this repo uses is sufficient. `GET` its `/events` (with
+the same `-f` file list as every other command against this stack, same as
+any other internal-only service) to confirm what it actually received:
 
 ```bash
-docker compose exec pagerduty-sink node -e \
+docker compose -f docker-compose.yml -f docker-compose.runtime.yml \
+  -f docker-compose.observability.yml -f docker-compose.production-observability.yml \
+  -f docker-compose.validation-sink.yml \
+  exec pagerduty-sink node -e \
   "fetch('http://127.0.0.1:18091/events').then(r=>r.json()).then(e=>console.log(JSON.stringify(e,null,1)))"
 ```
 
