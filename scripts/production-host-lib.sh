@@ -92,6 +92,11 @@ uid_of() { stat -c '%u' "$1" 2>/dev/null || stat -f '%u' "$1"; }
 other_can_read() { local m; m=$(mode_of "$1") && (((8#$m & 4) != 0)); }
 other_can_enter() { local m; m=$(mode_of "$1") && (((8#$m & 1) != 0)); }
 group_or_other_bits() { local m; m=$(mode_of "$1") && (((8#$m & 8#077) != 0)); }
+# True when the file's group has read permission AND that group's gid is $2 —
+# a tighter alternative to other_can_read for a file one specific non-owner
+# process (identified by gid, e.g. a container's `user: "uid:gid"`) must read,
+# without making it world-readable.
+group_can_read_as() { local m g; m=$(mode_of "$1") && g=$(gid_of "$1") && (((8#$m & 8#040) != 0)) && [ "$g" = "$2" ]; }
 sha256() { if have sha256sum; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi; }
 
 # --- .env, read as data: never sourced, never executed, never printed ---------------

@@ -50,6 +50,10 @@ skip_config_check=0
 proc_root=${JTT_PROC_ROOT:-/proc}
 docker_socket=${JTT_DOCKER_SOCKET:-/var/run/docker.sock}
 cron_file=${JTT_BACKUP_CRON_FILE:-/etc/cron.d/jumptotech-db}
+# docker-compose.observability.yml: user: "65534:65534" on the alertmanager
+# service. A file readable by that group, as well as by "other", counts as
+# readable by Alertmanager — see observability.pagerduty-routing-key-mode.
+alertmanager_gid=${JTT_ALERTMANAGER_GID:-65534}
 
 usage() {
   sed -n '3,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -414,10 +418,15 @@ else
   manual observability.heartbeat 'no heartbeat destination is installed (DECISION REQUIRED, RB-20): a dead host, Docker or monitoring stack alerts nobody'
 fi
 if [ -s "$webhook_dir/pagerduty-routing-key" ]; then
-  if other_can_read "$webhook_dir/pagerduty-routing-key" && other_can_enter "$webhook_dir"; then
-    pass observability.pagerduty-routing-key-mode 'pagerduty-routing-key is readable by Alertmanager (uid 65534)'
+  # Readable either the originally documented way (other: 0644) or the
+  # tighter way (owner rw, group r, file's group = Alertmanager's own gid —
+  # docker-compose.observability.yml's user: "65534:65534") — no
+  # world-readability is required either way.
+  if { other_can_read "$webhook_dir/pagerduty-routing-key" || group_can_read_as "$webhook_dir/pagerduty-routing-key" "$alertmanager_gid"; } \
+       && other_can_enter "$webhook_dir"; then
+    pass observability.pagerduty-routing-key-mode 'pagerduty-routing-key is readable by Alertmanager (uid 65534), via other-read (0644) or group-read with a matching gid'
   else
-    fail observability.pagerduty-routing-key-mode 'pagerduty-routing-key is not readable by Alertmanager (uid 65534): chmod 0644 the file and 0711 the directory'
+    fail observability.pagerduty-routing-key-mode "pagerduty-routing-key is not readable by Alertmanager (uid 65534): chmod 0644 the file, or chmod 0640 and chgrp ${alertmanager_gid} for the tighter scheme, and 0711 the directory"
   fi
   manual observability.pagerduty-delivery 'a routing key is installed; delivery to PagerDuty is proven only by running scripts/validate-alert-delivery.sh (structural) and the real trigger+resolve test in secrets/README.md against the real service'
 else
