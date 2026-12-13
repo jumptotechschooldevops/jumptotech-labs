@@ -42,10 +42,25 @@
           "aws:RequestTag/Project": "jumptotech-labs",
           "ec2:CreateAction": [
             "CreateVpc", "CreateSubnet", "CreateInternetGateway",
-            "CreateRouteTable", "CreateSecurityGroup"
+            "CreateRouteTable", "CreateSecurityGroup", "RunInstances"
           ]
         }
       }
+    },
+    {
+      "Sid": "KmsCreateGrantForDefaultEbsEncryptionKeyOnly",
+      "Effect": "Allow",
+      "Action": "kms:CreateGrant",
+      "Resource": "arn:aws:kms:us-east-1:668484272259:key/9153756f-4fb7-445c-9ebb-935decae008a",
+      "Condition": {
+        "Bool": { "kms:GrantIsForAWSResource": "true" }
+      }
+    },
+    {
+      "Sid": "KmsDescribeDefaultEbsEncryptionKeyOnly",
+      "Effect": "Allow",
+      "Action": "kms:DescribeKey",
+      "Resource": "arn:aws:kms:us-east-1:668484272259:key/9153756f-4fb7-445c-9ebb-935decae008a"
     },
     {
       "Sid": "RunInstancesOnlyTheApprovedAmiOwner",
