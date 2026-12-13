@@ -204,6 +204,20 @@ export class ProviderRegistry {
     return [...this.#providers.values()].map((r) => r.provider);
   }
 
+  /**
+   * Registered and not switched off by configuration (`enabled: false`) —
+   * synchronous, no probe. For a caller like the reaper that must decide
+   * whether to ask a provider for its sandboxes at all: a disabled provider
+   * never started one, so asking it only trades a `probe()`'s cost (and, for
+   * a provider backed by a broker that itself refuses while disabled, a
+   * sweep error) for an answer `all()` already implies.
+   */
+  isEnabled(providerId: string): boolean {
+    if (!isLabProviderId(providerId)) return false;
+    const registration = this.#providers.get(providerId);
+    return registration !== undefined && registration.enabled !== false;
+  }
+
   /** Availability for one provider, memoised for `availabilityTtlMs`. */
   async status(providerId: string): Promise<ProviderStatus> {
     if (!isLabProviderId(providerId)) {

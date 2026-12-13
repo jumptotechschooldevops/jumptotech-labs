@@ -19,7 +19,8 @@ import {
   ENVIRONMENT_ALERTS,
   EXPECTED_WORKLOAD_ALERTS,
   FORBIDDEN_ALERT_PATTERN,
-  LAB_PLAN,
+  LAB_PLAN_DOCKER_TRACK,
+  LAB_PLAN_NO_DOCKER_TRACK,
   PROVOKED_ALERT_GUARDS,
   RACE_LAB,
   RACE_SECOND_LAB,
@@ -29,6 +30,7 @@ import {
   ValidationReport,
   alertNames,
   concurrentStartViolations,
+  firingAlertNames,
   forgeTokenForSession,
   metricSum,
   parsePromtool,
@@ -36,6 +38,7 @@ import {
   redact,
   targetRefusals,
   unexpectedAlerts,
+  type PlannedLab,
   type StartObservation,
   type TargetFacts,
 } from '@jumptotech/test-support/beta-contract';
@@ -63,18 +66,48 @@ describe('the private-beta contract the gate enforces', () => {
     }
   });
 
-  it('plans one lab per student across distinct runtime providers, each real in the catalog', () => {
-    expect(LAB_PLAN.map((p) => p.student)).toEqual([...SYNTHETIC_STUDENTS]);
-    expect(new Set(LAB_PLAN.map((p) => p.provider)).size).toBe(5);
-    for (const plan of LAB_PLAN) {
-      const def = registry.get(plan.labId);
-      expect(def.environment.provider, plan.labId).toBe(plan.provider);
-      expect(plan.solution.length).toBeGreaterThan(0);
+  it.each<[string, readonly PlannedLab[], number]>([
+    ['Docker track enabled', LAB_PLAN_DOCKER_TRACK, 5],
+    ['Docker track disabled', LAB_PLAN_NO_DOCKER_TRACK, 4],
+  ])('plans one lab per student across distinct runtime providers, each real in the catalog (%s)', (_name, plan, distinctProviders) => {
+    expect(plan.map((p) => p.student)).toEqual([...SYNTHETIC_STUDENTS]);
+    expect(new Set(plan.map((p) => p.provider)).size).toBe(distinctProviders);
+    for (const lab of plan) {
+      const def = registry.get(lab.labId);
+      expect(def.environment.provider, lab.labId).toBe(lab.provider);
+      expect(lab.solution.length).toBeGreaterThan(0);
     }
   });
 
+  it('keeps the Docker track for Docker-enabled deployments, and swaps it for a second linux lab when disabled', () => {
+    expect(LAB_PLAN_DOCKER_TRACK.find((p) => p.student === 'beta-student-2')).toMatchObject({ labId: 'DOCKER-001', provider: 'docker' });
+    expect(LAB_PLAN_NO_DOCKER_TRACK.find((p) => p.student === 'beta-student-2')).toMatchObject({ labId: 'LINUX-007', provider: 'linux' });
+    expect(LAB_PLAN_NO_DOCKER_TRACK.some((p) => p.provider === 'docker')).toBe(false);
+
+    // Only beta-student-2's lab differs between the two plans — a future
+    // edit to any other student's lab must change both, not drift one.
+    const otherStudents = (plan: readonly PlannedLab[]) => plan.filter((p) => p.student !== 'beta-student-2');
+    expect(otherStudents(LAB_PLAN_NO_DOCKER_TRACK)).toEqual(otherStudents(LAB_PLAN_DOCKER_TRACK));
+  });
+
+  it("LINUX-007's Docker-disabled solution matches its seed script's fixed answers exactly", () => {
+    const seed = read('labs/linux/linux-007-logs/setup/seed.sh');
+    const solution = LAB_PLAN_NO_DOCKER_TRACK.find((p) => p.labId === 'LINUX-007')!.solution;
+    // The seed script's own comment states the exact count; this pins the
+    // solution to that comment so a re-seed that changes the count fails
+    // this test instead of silently breaking the gate.
+    expect(seed).toMatch(/17 error lines exactly/);
+    expect(solution).toContain("'17'");
+    expect(seed).toContain('TXN-4471');
+    expect(solution).toContain('TXN-4471');
+    expect(seed).toContain('archive/payments-2026-08-19.log');
+    expect(solution).toContain('/var/log/jumptotech/archive/payments-2026-08-19.log');
+  });
+
   it('never plans a lab that needs real AWS credentials: the AWS lab is the simulated Linux one', () => {
-    expect(LAB_PLAN.some((p) => p.provider === 'aws')).toBe(false);
+    for (const plan of [LAB_PLAN_DOCKER_TRACK, LAB_PLAN_NO_DOCKER_TRACK]) {
+      expect(plan.some((p) => p.provider === 'aws')).toBe(false);
+    }
     const aws = registry.get(REUSE_PLAN.labId);
     expect(aws.track).toBe('aws');
     expect(aws.environment.provider).toBe('linux');
@@ -196,6 +229,51 @@ describe('observability and output helpers', () => {
     expect(parsePromtool('')).toEqual([]);
   });
 
+  it('reads every real series shape promtool emits, multi-line and with a decimal value', () => {
+    const output = [
+      'jtt_sessions_active{provider="linux",status="ACTIVE"} => 3 @[1789437003.738]',
+      'jtt:host_memory_available:ratio => 0.42 @[1789437003.738]',
+      'ALERTS{alertname="CapacityExhausted", severity="critical"} => 1 @[1789437003.738]',
+    ].join('\n');
+    expect(parsePromtool(output)).toEqual([
+      { labels: 'jtt_sessions_active{provider="linux",status="ACTIVE"}', value: 3 },
+      { labels: 'jtt:host_memory_available:ratio', value: 0.42 },
+      { labels: 'ALERTS{alertname="CapacityExhausted", severity="critical"}', value: 1 },
+    ]);
+  });
+
+  it('skips malformed lines instead of throwing, and parses the well-formed ones around them', () => {
+    const malformed = [
+      'not a promtool line at all',
+      'labels with no arrow @[1]',
+      '{} => 5 but no timestamp bracket',
+      '   ',
+      '',
+      '=> 5 @[1]', // no labels before the arrow
+      '{} =>  @[1]', // no value between arrow and bracket
+    ];
+    for (const line of malformed) {
+      expect(parsePromtool(line), JSON.stringify(line)).toEqual([]);
+    }
+    // The same malformed lines, interleaved with a real one, lose only themselves.
+    const mixed = [malformed[0], '{} => 5 @[1789437003.738]', malformed[1]].join('\n');
+    expect(parsePromtool(mixed)).toEqual([{ labels: '{}', value: 5 }]);
+  });
+
+  it('returns promptly on a long run of spaces that defeated the regex this replaced (ReDoS)', () => {
+    // CodeQL js/polynomial-redos against the prior implementation
+    // (`/^(.*?)\s+=>\s+(\S+)\s+@\[/`): a long run of spaces with no `@[`
+    // anywhere in the line gave the lazy `(.*?)` exponentially many
+    // equivalent ways to split the run before failing. The deterministic,
+    // indexOf-based parser has no backtracking at all, so this must return
+    // in well under a second regardless of how long the run is.
+    const pathological = `labels${' '.repeat(200_000)}not-a-value-or-bracket`;
+    const startedAt = Date.now();
+    const result = parsePromtool(pathological);
+    expect(Date.now() - startedAt).toBeLessThan(1_000);
+    expect(result).toEqual([]);
+  });
+
   it('allows only the alerts the workload is expected to raise, and never a lifecycle or isolation alert', () => {
     const output = [
       'ALERTS{alertname="CapacityExhausted", alertstate="firing"} => 1 @[1]',
@@ -218,6 +296,51 @@ describe('observability and output helpers', () => {
   it('never counts the always-firing Watchdog as unexpected, even when it starts firing mid-run', () => {
     expect(unexpectedAlerts(['Watchdog'], [])).toEqual([]);
     expect(unexpectedAlerts(['Watchdog', 'SessionStuckProvisioning'], ['Watchdog'])).toEqual(['SessionStuckProvisioning']);
+  });
+
+  it('excuses ProviderUnavailable for docker only when this deployment does not run the Docker track', () => {
+    // ProviderUnavailable{provider="docker"} fires for as long as a
+    // deployment runs DOCKER_TRACK_ENABLED=false (BETA-P0-019 regression:
+    // the gate's own first live run under that configuration hit this —
+    // AWS never raises the same alert because the alert rule's own
+    // `jtt_provider_labs_total > 0` guard excludes a provider with no
+    // catalogued labs, and AWS has none; Docker has 14).
+    const output = [
+      'ALERTS{alertname="ProviderUnavailable", provider="docker", alertstate="firing"} => 1 @[1]',
+    ].join('\n');
+    expect(firingAlertNames(output, false)).toEqual([]);
+    // Still forbidden when the track is enabled — a real Docker incident
+    // must still fail the run.
+    expect(firingAlertNames(output, true)).toEqual(['ProviderUnavailable']);
+    // And still forbidden, even with the track disabled, for any other
+    // provider: the exemption is Docker's alone.
+    const linux = 'ALERTS{alertname="ProviderUnavailable", provider="linux", alertstate="firing"} => 1 @[1]';
+    expect(firingAlertNames(linux, false)).toEqual(['ProviderUnavailable']);
+    // Every other alert passes through exactly as alertNames would report it.
+    expect(firingAlertNames(output, false)).toEqual(alertNames(output).filter((n) => n !== 'ProviderUnavailable'));
+  });
+
+  it("the parsePromtool rewrite still hands firingAlertNames each series' exact, unmangled label set", () => {
+    // Regression for the ReDoS fix (js/polynomial-redos): the deterministic
+    // indexOf-based parser must still extract the FULL labels string for a
+    // multi-label series, with provider= and alertname= both intact and in
+    // their original order, so the exemption's two substring tests keep
+    // matching exactly what they matched against the old regex — not a
+    // truncated or reordered label set that happens to pass today's tests
+    // by accident.
+    const series = 'ALERTS{alertname="ProviderUnavailable", implementation="docker-sandbox", sandbox_kind="container", provider="docker", severity="warning", alertstate="firing"} => 1 @[1789437003.738]';
+    expect(parsePromtool(series)).toEqual([
+      {
+        labels: 'ALERTS{alertname="ProviderUnavailable", implementation="docker-sandbox", sandbox_kind="container", provider="docker", severity="warning", alertstate="firing"}',
+        value: 1,
+      },
+    ]);
+    expect(firingAlertNames(series, false)).toEqual([]);
+    expect(firingAlertNames(series, true)).toEqual(['ProviderUnavailable']);
+    // A provider label that merely starts with "docker" is not an exact
+    // match — the exemption must not fire for it.
+    const dockerd = series.replace('provider="docker"', 'provider="dockerd"');
+    expect(firingAlertNames(dockerd, false)).toEqual(['ProviderUnavailable']);
   });
 
   it('excuses deployment-environment alerts even when they ignite after the pre-run snapshot', () => {

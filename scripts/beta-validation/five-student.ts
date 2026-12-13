@@ -31,15 +31,16 @@ import { parseArgs } from 'node:util';
 import {
   BETA_CONTRACT,
   DEVELOPMENT_ISSUER,
-  LAB_PLAN,
+  LAB_PLAN_DOCKER_TRACK,
+  LAB_PLAN_NO_DOCKER_TRACK,
   RACE_LAB,
   RACE_SECOND_LAB,
   REUSE_PLAN,
   SIXTH_STUDENT,
   SYNTHETIC_STUDENTS,
   ValidationReport,
-  alertNames,
   concurrentStartViolations,
+  firingAlertNames,
   forgeTokenForSession,
   metricSum,
   provokedAlertGuards,
@@ -86,6 +87,18 @@ if (!args['runtime-owner'] || !args.kubeconfig) {
 const owner = args['runtime-owner'];
 const soakSeconds = Number(args['soak-seconds']);
 const raceIterations = Number(args['race-iterations']);
+
+// Matches apps/api/src/config.ts's own `boolFromEnv`, so `.env`'s
+// DOCKER_TRACK_ENABLED means the same thing here as it does to the api this
+// harness is driving. `make beta-validate` sources `.env` into the shell
+// before this process starts, so it is already in `process.env`.
+function boolFromEnv(name: string, fallback: boolean): boolean {
+  const raw = process.env[name];
+  if (raw === undefined || raw.trim() === '') return fallback;
+  return ['1', 'true', 'yes', 'on'].includes(raw.trim().toLowerCase());
+}
+const dockerTrackEnabled = boolFromEnv('DOCKER_TRACK_ENABLED', true);
+const LAB_PLAN = dockerTrackEnabled ? LAB_PLAN_DOCKER_TRACK : LAB_PLAN_NO_DOCKER_TRACK;
 const runId = randomBytes(4).toString('hex');
 const scrapeToken = readFileSync(args['scrape-token-file'], 'utf8').trim();
 const secrets: string[] = [scrapeToken];
@@ -176,7 +189,7 @@ async function promSeries(expr: string): Promise<Record<string, number>> {
 }
 
 async function firingAlerts(): Promise<string[]> {
-  return alertNames(await rt.promQuery(prometheus, 'ALERTS{alertstate="firing"}'));
+  return firingAlertNames(await rt.promQuery(prometheus, 'ALERTS{alertstate="firing"}'), dockerTrackEnabled);
 }
 
 /**
@@ -398,6 +411,21 @@ async function preflight(): Promise<boolean> {
   );
   for (const provider of new Set([...LAB_PLAN.map((p) => p.provider), REUSE_PLAN.provider])) {
     if (!report.check(`provider ${provider} available`, providers.get(provider)?.available === true)) return false;
+  }
+  if (!dockerTrackEnabled) {
+    // The plan above never asks for `docker` when the track is off, so the
+    // loop never checks it either — assert the negative directly instead,
+    // so a Docker Track this deployment turned off actually staying
+    // unavailable is proven on every run, not just assumed.
+    if (
+      !report.check(
+        'Docker track correctly reports unavailable (DOCKER_TRACK_ENABLED=false)',
+        providers.get('docker')?.available === false,
+        JSON.stringify(providers.get('docker') ?? { note: 'provider not present in /health providers' }),
+      )
+    ) {
+      return false;
+    }
   }
   report.check(
     'P0-015 NetworkPolicy attestation is valid and required for Kubernetes admission',
@@ -643,14 +671,18 @@ async function isolation(live: Live[]) {
   report.check('P0-015: session namespace carries the default-deny NetworkPolicy set', /deny/.test(policies), policies.trim());
 
   const others = [...live.map((l) => l.sandboxRef), sentinels!.container];
-  const docker = byProvider('docker');
-  const dockerOut = await docker.terminal!.run(`docker ps -a --format 'NAME={{.Names}}'`);
-  const leakedNames = others.filter((ref) => ref !== docker.sandboxRef && dockerOut.output.includes(`NAME=${ref}`));
-  report.check(
-    'Docker-track shell sees only its own daemon (no host, classmate or sentinel containers)',
-    dockerOut.exitCode === 0 && leakedNames.length === 0 && !dockerOut.output.includes(`NAME=${apiContainer}`),
-    leakedNames.join(', '),
-  );
+  if (dockerTrackEnabled) {
+    const docker = byProvider('docker');
+    const dockerOut = await docker.terminal!.run(`docker ps -a --format 'NAME={{.Names}}'`);
+    const leakedNames = others.filter((ref) => ref !== docker.sandboxRef && dockerOut.output.includes(`NAME=${ref}`));
+    report.check(
+      'Docker-track shell sees only its own daemon (no host, classmate or sentinel containers)',
+      dockerOut.exitCode === 0 && leakedNames.length === 0 && !dockerOut.output.includes(`NAME=${apiContainer}`),
+      leakedNames.join(', '),
+    );
+  } else {
+    report.record('SKIP', 'Docker-track shell sees only its own daemon', 'DOCKER_TRACK_ENABLED=false — no docker-provider session in this run');
+  }
   for (const provider of ['linux', 'terraform']) {
     const l = byProvider(provider);
     // `/sys/class/net` also lists the kernel's inert tunnel devices (gre0, sit0…)

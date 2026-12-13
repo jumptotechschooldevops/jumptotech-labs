@@ -442,8 +442,17 @@ production stack. It also must not run while the production stack is on the same
    AUTH_MODE=development
    DEV_STUDENT_HEADER_ENABLED=true
    NETWORK_POLICY_ATTESTATION_REQUIRED=true
+   DOCKER_TRACK_ENABLED=<copy the production checkout's own .env value>
    ```
-   and follow [five-student-beta-validation.md §1](../runbooks/five-student-beta-validation.md) steps 1–5 there.
+   `DOCKER_TRACK_ENABLED` must match the production checkout's `.env`
+   exactly (`grep '^DOCKER_TRACK_ENABLED=' /srv/jumptotech-labs/.env`) — the
+   gate otherwise validates a configuration this host does not actually run.
+   With `DOCKER_TRACK_ENABLED=false` (the `.env.example` default), the harness
+   drops DOCKER-001 from its plan and runs LINUX-007 in its place
+   ([five-student-beta-validation.md §3](../runbooks/five-student-beta-validation.md));
+   skip `docker pull docker:27-dind` below (step 8) in that case — nothing in
+   this run ever starts a Docker-track session.
+   Then follow [five-student-beta-validation.md §1](../runbooks/five-student-beta-validation.md) steps 1–5 there.
 4. From the production checkout, in a second shell:
    `make host-capacity-sample ARGS="--out-dir /srv/jumptotech/evidence/capacity-synthetic --interval 15 --duration 2400 --kubeconfig infrastructure/kind/generated/kubeconfig-host-jumptotech-labs.yaml"`
 5. From the validation checkout: `make beta-validate ARGS="--report-dir /srv/jumptotech/evidence/beta-validate"`.

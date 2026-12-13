@@ -562,6 +562,12 @@ export class SessionReaper {
     // What each provider that answered says about the sandboxes it owns.
     const phases = new Map<string, string>();
     for (const provider of this.#providers.all()) {
+      // A provider switched off by configuration never started a sandbox, so
+      // it has nothing to sweep — and for one backed by a broker that itself
+      // refuses while disabled (the Docker track's sandboxd verb), asking
+      // anyway logged a sweep error every interval, forever, in any
+      // deployment that runs with it off.
+      if (!this.#providers.isEnabled(provider.id)) continue;
       let managed: ManagedSandbox[];
       try {
         managed = await provider.listManagedSandboxes();
