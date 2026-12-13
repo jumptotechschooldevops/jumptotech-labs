@@ -413,20 +413,15 @@ if [ -s "$webhook_dir/heartbeat-url" ]; then
 else
   manual observability.heartbeat 'no heartbeat destination is installed (DECISION REQUIRED, RB-20): a dead host, Docker or monitoring stack alerts nobody'
 fi
-if [ -s "$webhook_dir/telegram-bot-token" ]; then
-  if other_can_read "$webhook_dir/telegram-bot-token" && other_can_enter "$webhook_dir"; then
-    pass observability.telegram-token-mode 'telegram-bot-token is readable by Alertmanager (uid 65534)'
+if [ -s "$webhook_dir/pagerduty-routing-key" ]; then
+  if other_can_read "$webhook_dir/pagerduty-routing-key" && other_can_enter "$webhook_dir"; then
+    pass observability.pagerduty-routing-key-mode 'pagerduty-routing-key is readable by Alertmanager (uid 65534)'
   else
-    fail observability.telegram-token-mode 'telegram-bot-token is not readable by Alertmanager (uid 65534): chmod 0644 the file and 0711 the directory'
+    fail observability.pagerduty-routing-key-mode 'pagerduty-routing-key is not readable by Alertmanager (uid 65534): chmod 0644 the file and 0711 the directory'
   fi
-  if grep -q 'chat_id: -1 ' "$repo/infrastructure/observability/alertmanager/alertmanager.yml"; then
-    fail observability.telegram-chat-id 'a bot token is installed but alertmanager.yml still has the chat_id: -1 placeholder (DECISION REQUIRED): every send to Telegram will be refused'
-  else
-    pass observability.telegram-chat-id 'chat_id has been changed from the 0 placeholder'
-  fi
-  manual observability.telegram-delivery 'a bot token and chat id are installed; delivery to the chat is proven only by running scripts/validate-alert-delivery.sh (structural) and a real send against a disposable test chat'
+  manual observability.pagerduty-delivery 'a routing key is installed; delivery to PagerDuty is proven only by running scripts/validate-alert-delivery.sh (structural) and the real trigger+resolve test in secrets/README.md against the real service'
 else
-  manual observability.telegram-delivery 'no Telegram bot token is installed (D6 names Telegram as the destination, but the credential is not yet on this host): alerts reach nobody until it is'
+  manual observability.pagerduty-delivery 'no PagerDuty routing key is installed (D6 names PagerDuty as the critical-alert destination, but the credential is not yet on this host): critical alerts reach nobody until it is'
 fi
 
 section 'kubernetes (kind)'

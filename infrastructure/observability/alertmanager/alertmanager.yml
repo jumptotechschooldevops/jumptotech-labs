@@ -1,22 +1,29 @@
 # Alertmanager — PLATFORM-003, BETA-P0-018.
 #
-# The destination is Telegram (D6, decided 2026-12-12) via Alertmanager's
-# native `telegram_configs`, kept alongside the original generic
-# `webhook_configs` rather than replacing it — either or both can be live.
-# Every credential (webhook URL, Telegram bot token) is read from a file
-# under `secrets/` (git-ignored, mounted read-only into this container only),
-# so none of them appear in this file, in `docker compose config`, or in a
-# container's environment listing. See `secrets/README.md` for how to
-# install each one.
+# Critical alerts go to PagerDuty (D6, decided 2026-12-13, superseding the
+# earlier Telegram decision of 2026-12-12 — Telegram is fully removed, not
+# kept alongside) via Alertmanager's native `pagerduty_configs`, using the
+# PagerDuty Events API v2 integration type. Non-critical alerts keep going to
+# the original generic `webhook_configs` destination. Every credential
+# (webhook URL, PagerDuty routing key) is read from a file under `secrets/`
+# (git-ignored, mounted read-only into this container only), so none of them
+# appear in this file, in `docker compose config`, or in a container's
+# environment listing. See `secrets/README.md` for how to install each one,
+# including how to create the PagerDuty service and Events API v2
+# integration that the routing key comes from.
 #
-# Until a given destination's secret file exists (or, for Telegram, until
-# chat_id below is changed from its -1 placeholder), that destination's
+# Until a given destination's secret file exists, that destination's
 # notifications fail and are logged by Alertmanager; alerts stay visible in
-# Grafana and `amtool alert query` regardless. chat_id specifically must
-# never be 0 — Alertmanager treats that as "unset" and refuses to load this
-# *entire* file, taking every receiver down, not just Telegram's (confirmed
-# empirically: scripts/validate-alert-delivery.sh step 4a). -1 is not a real
-# chat id either, but it loads fine and only that one receiver's sends fail.
+# Grafana and `amtool alert query` regardless.
+#
+# Deduplication and auto-resolution are automatic, not configured here:
+# Alertmanager derives PagerDuty's `dedup_key` from the alert group's own
+# fingerprint, so every notification for the same underlying alert group
+# collapses into one PagerDuty incident instead of paging once per
+# notification cycle. `send_resolved: true` below makes Alertmanager send a
+# matching `resolve` event when the alert group clears, which closes that
+# same incident automatically — nothing here manually tracks or resolves an
+# incident id.
 
 global:
   resolve_timeout: 5m
@@ -35,50 +42,51 @@ route:
     # The dead man's switch (prometheus/alerts/watchdog.yml, RB-20). Always
     # firing, sent every five minutes to an external check-in service that tells
     # a person when the posts stop — the one failure no other alert can report.
-    # First, and not continued: it never reaches the default receiver.
+    # First, and not continued: it never reaches the default or pagerduty
+    # receiver. Deliberately independent of PagerDuty: if the host, Docker,
+    # or Alertmanager itself has died, Alertmanager cannot page anyone about
+    # its own death — only an external service watching for check-ins to
+    # stop can report that failure mode.
     - matchers: [alertname="Watchdog"]
       receiver: heartbeat
       group_wait: 0s
       group_interval: 1m
       repeat_interval: 5m
     - matchers: [severity="critical"]
-      receiver: default
+      receiver: pagerduty
       repeat_interval: 1h
 
 receivers:
   - name: default
     webhook_configs:
       # Alertmanager's generic webhook JSON. A receiver that needs another
-      # format (Slack, PagerDuty, email) is a different `*_configs` block, with
-      # its credential in the same secrets directory.
+      # format (Slack, email) is a different `*_configs` block, with its
+      # credential in the same secrets directory. Non-critical alerts only —
+      # critical alerts are routed to the pagerduty receiver above instead.
       - url_file: /etc/alertmanager/secrets/webhook-url
         send_resolved: true
-    # Telegram (D6, decided 2026-12-12). The bot token is a credential and is
-    # never committed — same discipline as webhook-url, one layer down: Alertmanager
-    # reads it from a file (bot_token_file), so it never appears in this
-    # repository, in `docker compose config`, or in a container's environment
-    # listing. chat_id is not a secret in the same sense (knowing it lets
-    # nobody read anything without the token too), so it is a literal here —
-    # -1 until an operator sets the real one. Not 0: Alertmanager treats 0 as
-    # "unset" and refuses to load this whole file (see the header comment).
-    telegram_configs:
-      # No `message` or `parse_mode` override: Alertmanager's own built-in
-      # default formatting is used, deliberately — a custom HTML template
-      # that is wrong in one escaping edge case fails the *send*, silently,
-      # per alert. The default is plain text and cannot do that.
-      - bot_token_file: /etc/alertmanager/secrets/telegram-bot-token
-        chat_id: -1 # DECISION REQUIRED: operator sets the real chat id before go-live
+  # PagerDuty (D6, decided 2026-12-13), Events API v2. The routing key is the
+  # Integration Key PagerDuty generates when an "Events API v2" integration is
+  # added to a service — see secrets/README.md for how to create the service
+  # and copy it. Read from a file (routing_key_file), same discipline as
+  # webhook-url: it never appears in this repository, in `docker compose
+  # config`, or in a container's environment listing. No `url:` override —
+  # the default (https://events.pagerduty.com/v2/enqueue) is the real
+  # PagerDuty endpoint; a drill that needs a local sink instead uses its own
+  # temporary config, never this one (scripts/validate-alert-delivery.sh).
+  - name: pagerduty
+    pagerduty_configs:
+      - routing_key_file: /etc/alertmanager/secrets/pagerduty-routing-key
         send_resolved: true
+        severity: critical # this receiver only ever receives the severity="critical" route above
+        description: '{{ .CommonAnnotations.summary }}'
   # The check-in URL of the external heartbeat service (DECISION REQUIRED,
   # D6/D12). Like webhook-url, read from the secrets directory and never
   # committed; until it exists the Watchdog's notifications fail and are logged.
+  # Independent of PagerDuty by design — see the routing comment above.
   - name: heartbeat
     webhook_configs:
       - url_file: /etc/alertmanager/secrets/heartbeat-url
-        send_resolved: false
-    telegram_configs:
-      - bot_token_file: /etc/alertmanager/secrets/telegram-bot-token
-        chat_id: -1 # DECISION REQUIRED: same chat id as above, or a separate one — operator's call
         send_resolved: false
 
 # One root cause, one page.

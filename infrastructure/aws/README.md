@@ -21,7 +21,7 @@ below).
 | Inbound | 80 and 443 only, from `0.0.0.0/0`. No SSH — administration is SSM Session Manager |
 | IAM | One role: `AmazonSSMManagedInstanceCore`, plus (while `backup_bucket_enabled=true`, the default) put/get/list — never delete — on one S3 bucket |
 | Metadata | IMDSv2 required, hop limit 1 |
-| Alerting | Telegram (`telegram_configs`), prepared in `infrastructure/observability/alertmanager/alertmanager.yml` — no AWS cost |
+| Alerting | PagerDuty (`pagerduty_configs`, Events API v2, Free plan) for critical alerts, prepared in `infrastructure/observability/alertmanager/alertmanager.yml` — no AWS cost |
 | Backup | S3, encrypted (SSE-S3), versioned, private, 90-day lifecycle expiry (`s3.tf`) |
 
 | Cost line | Estimate | Note |
@@ -34,7 +34,7 @@ below).
 | S3 off-host backup | ≈ $1–2/mo | daily archives at the drill's measured size, 90-day retention; negligible at this scale |
 | CloudWatch / SSM | $0/mo | within the always-free tier at this scale |
 | ACM | $0/mo (not applicable) | no AWS-managed load balancer terminates TLS in this design; nginx/certbot handles it |
-| Telegram alerting | $0/mo | Bot API has no usage cost |
+| PagerDuty alerting | $0/mo | Free plan, no usage cost at this scale |
 | **Estimated total** | **≈ $272/mo** | under the $350/mo cap |
 
 This is the audit's "floor" configuration, chosen specifically to fit the
@@ -66,10 +66,10 @@ and that approval in hand — not preemptively.
 - **No paid resource is created by writing or validating this code.** Cost
   only starts at `terraform apply` against a real account with real
   credentials — neither exists yet in this worktree.
-- **No bot token, chat id, or other credential is in this plan.** The
-  Telegram receiver is wired in `alertmanager.yml` with a `bot_token_file`
-  (never committed) and a deliberately-invalid `chat_id: -1` placeholder;
-  see `infrastructure/observability/alertmanager/secrets/README.md`.
+- **No routing key or other credential is in this plan.** The PagerDuty
+  receiver is wired in `alertmanager.yml` with a `routing_key_file` (never
+  committed); see
+  `infrastructure/observability/alertmanager/secrets/README.md`.
 
 ## Before the first real apply
 
@@ -82,7 +82,7 @@ and that approval in hand — not preemptively.
 4. After `apply`: take `outputs.public_ip`, create the DNS A record by hand;
    take `outputs.backup_bucket_name` and set `BACKUP_S3_BUCKET` and
    `BACKUP_COPY_HOOK=scripts/backup-copy-hook-s3.sh` in the host's `.env`;
-   install the real Telegram bot token and chat id
+   install the real PagerDuty routing key
    (`infrastructure/observability/alertmanager/secrets/README.md`); then
    follow `docs/runbooks/private-beta-deployment.md` from host setup onward
    (TLS, secrets, `prod up`, the full on-host validation sequence).
