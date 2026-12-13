@@ -3,12 +3,15 @@
 # Prove alert delivery end to end, against a local throwaway sink, using the
 # real alertmanager.yml and the real receiver/route/inhibit rules — without
 # needing the real destination (webhook-url/heartbeat-url, or a real
-# Telegram bot token/chat id) and without starting the rest of the platform.
+# PagerDuty routing key) and without starting the rest of the platform.
 #
 # The webhook/heartbeat routes get a full delivery drill (a real POST lands
-# at a local sink). The Telegram receiver gets a structural-only check — the
-# config schema is proven valid by a successful startup, but no alert is
-# ever sent through it here, deliberately: see step 4a.
+# at a local sink). The PagerDuty receiver gets a structural-only check — the
+# config schema is proven valid by a successful startup, but no event is
+# ever sent through it here, deliberately: see step 4a. Proving the real
+# PagerDuty service works (trigger + auto-resolve) is a separate, explicit
+# step documented in secrets/README.md's pagerduty-routing-key section — do
+# that before inviting students, not by relying on this drill.
 #
 #   scripts/validate-alert-delivery.sh
 #
@@ -80,11 +83,14 @@ echo "--- 2. writing temporary secrets (not the real secrets dir) ---"
 mkdir -p "${WORKDIR}/secrets"
 printf '%s' "http://host.docker.internal:${SINK_PORT}/webhook" > "${WORKDIR}/secrets/webhook-url"
 printf '%s' "http://host.docker.internal:${SINK_PORT}/heartbeat" > "${WORKDIR}/secrets/heartbeat-url"
-# Obviously-fake, never a real bot token. This proves the telegram_configs
+# Obviously-fake, never a real routing key. This proves the pagerduty_configs
 # schema is accepted (Alertmanager refuses to start on an invalid config) —
-# it does not and must not attempt a real send; see step 4a.
-printf '%s' "0000000000:FAKE-TOKEN-FOR-STRUCTURAL-VALIDATION-ONLY" > "${WORKDIR}/secrets/telegram-bot-token"
-chmod 644 "${WORKDIR}/secrets/webhook-url" "${WORKDIR}/secrets/heartbeat-url" "${WORKDIR}/secrets/telegram-bot-token"
+# it does not and must not attempt a real send; see step 4a. (Alertmanager's
+# default pagerduty_configs url, the real PagerDuty endpoint, is never
+# overridden here, so even if this drill did fire the receiver it could not
+# reach anything but the real service with an obviously-fake key.)
+printf '%s' "FAKE-ROUTING-KEY-FOR-STRUCTURAL-VALIDATION-ONLY" > "${WORKDIR}/secrets/pagerduty-routing-key"
+chmod 644 "${WORKDIR}/secrets/webhook-url" "${WORKDIR}/secrets/heartbeat-url" "${WORKDIR}/secrets/pagerduty-routing-key"
 
 echo "--- 3. starting one throwaway alertmanager container, real config ---"
 docker run -d --name "${CONTAINER_NAME}" \
@@ -108,24 +114,24 @@ for i in $(seq 1 20); do
   sleep 1
 done
 
-echo "--- 4a. structural check: telegram_configs schema accepted ---"
+echo "--- 4a. structural check: pagerduty_configs schema accepted ---"
 # Startup succeeding at all proves this, since Alertmanager refuses to start
 # on an invalid config — but confirm explicitly and loudly, since this is
-# the one receiver this drill deliberately never fires an alert through
-# (chat_id: 0 is still the real config's placeholder, and the token above is
-# fake; actually sending would either no-op against chat 0 or hit the real
-# Telegram API with a fake credential for no reason).
+# the one receiver this drill deliberately never fires an event through (the
+# routing key above is fake, and Alertmanager's default pagerduty_configs url
+# — the real PagerDuty endpoint — is never overridden here; actually sending
+# would hit the real PagerDuty API with a fake credential for no reason).
 if curl -sf "http://127.0.0.1:${AM_PORT}/-/healthy" >/dev/null 2>&1; then
-  echo "RESULT: PASS — alertmanager.yml's telegram_configs blocks parsed and the service is healthy."
-  echo "Not tested here: an actual Telegram delivery. Once a real bot token and chat id are"
-  echo "installed (infrastructure/observability/alertmanager/secrets/README.md), prove that"
-  echo "separately against a disposable test chat you control — never with this script's fake token."
+  echo "RESULT: PASS — alertmanager.yml's pagerduty_configs block parsed and the service is healthy."
+  echo "Not tested here: an actual PagerDuty delivery. Once the real routing key is installed"
+  echo "(infrastructure/observability/alertmanager/secrets/README.md), prove trigger+resolve"
+  echo "separately against the real service, as documented there — never with this script's fake key."
 else
   echo "RESULT: FAIL — alertmanager did not become healthy; check 'docker logs ${CONTAINER_NAME}' for a config error."
   exit 1
 fi
 
-echo "--- 4b. posting synthetic alerts (webhook + heartbeat routes only) ---"
+echo "--- 4b. posting synthetic alerts (heartbeat, default/webhook, and pagerduty routes) ---"
 NOW="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
 
 echo "posting Watchdog (heartbeat route, group_wait 0s)..."
@@ -137,19 +143,33 @@ curl -sf -X POST "http://127.0.0.1:${AM_PORT}/api/v2/alerts" \
         "startsAt": "'"${NOW}"'"
       }]' >/dev/null
 
-echo "posting ServiceDown/critical (default route, group_wait 30s)..."
+echo "posting a non-critical warning (default/webhook route, group_wait 30s)..."
+# service is deliberately NOT "api" (or any other real service name): the
+# repo's own ServiceDown inhibit rule suppresses same-service warning/critical
+# alerts (equal: ['service']), and this drill also posts a critical
+# ServiceDown{service="api"} below — a collision here would make this drill
+# fail for a reason that has nothing to do with the receiver wiring under test.
 curl -sf -X POST "http://127.0.0.1:${AM_PORT}/api/v2/alerts" \
   -H 'Content-Type: application/json' \
   -d '[{
-        "labels": {"alertname": "ServiceDown", "severity": "critical", "service": "api", "job": "api"},
+        "labels": {"alertname": "TestWarning", "severity": "warning", "service": "alert-delivery-drill", "job": "alert-delivery-drill"},
         "annotations": {"summary": "alert-delivery drill: default route"},
         "startsAt": "'"${NOW}"'"
       }]' >/dev/null
 
-echo "--- 5. waiting for group_wait windows (heartbeat 0s, default 30s) ---"
+echo "posting ServiceDown/critical (pagerduty route, group_wait 30s — delivery not observable locally; routing is checked via the API instead, see step 6b)..."
+curl -sf -X POST "http://127.0.0.1:${AM_PORT}/api/v2/alerts" \
+  -H 'Content-Type: application/json' \
+  -d '[{
+        "labels": {"alertname": "ServiceDown", "severity": "critical", "service": "api", "job": "api"},
+        "annotations": {"summary": "alert-delivery drill: pagerduty route"},
+        "startsAt": "'"${NOW}"'"
+      }]' >/dev/null
+
+echo "--- 5. waiting for group_wait windows (heartbeat 0s, default/pagerduty 30s) ---"
 sleep 35
 
-echo "--- 6. checking the sink ---"
+echo "--- 6a. checking the sink (heartbeat + default/webhook routes) ---"
 echo "sink log (${SINK_LOG}):"
 cat "${SINK_LOG}" 2>/dev/null || echo "(empty)"
 echo
@@ -162,15 +182,21 @@ WEBHOOK_SEEN=${WEBHOOK_SEEN:-0}
 echo "heartbeat deliveries: ${HEARTBEAT_SEEN}"
 echo "default-webhook deliveries: ${WEBHOOK_SEEN}"
 
-if [[ "${HEARTBEAT_SEEN}" -ge 1 && "${WEBHOOK_SEEN}" -ge 1 ]]; then
+echo "--- 6b. checking the pagerduty route via Alertmanager's own API (no local sink for this one) ---"
+PAGERDUTY_ROUTED=$(curl -sf "http://127.0.0.1:${AM_PORT}/api/v2/alerts?filter=alertname%3D%22ServiceDown%22" \
+  | node -e "process.stdin.once('data', d => { const a = JSON.parse(d); console.log(a.some(x => (x.receivers||[]).some(r => r.name === 'pagerduty')) ? 'yes' : 'no'); })" 2>/dev/null || echo "no")
+echo "ServiceDown routed to the pagerduty receiver: ${PAGERDUTY_ROUTED}"
+
+if [[ "${HEARTBEAT_SEEN}" -ge 1 && "${WEBHOOK_SEEN}" -ge 1 && "${PAGERDUTY_ROUTED}" == "yes" ]]; then
   echo
-  echo "RESULT: PASS — both routes delivered to the sink via url_file, using the real alertmanager.yml."
-  echo "This proves the pipeline. It does not prove the real destination (D6) works — wire"
-  echo "webhook-url/heartbeat-url to it and re-run a version of this drill against that endpoint."
+  echo "RESULT: PASS — heartbeat and default routes delivered to the sink via url_file, and the"
+  echo "critical alert was routed to the pagerduty receiver, all using the real alertmanager.yml."
+  echo "This proves the pipeline. It does not prove the real PagerDuty service works — see"
+  echo "secrets/README.md's pagerduty-routing-key section for that separate, required proof."
   exit 0
 else
   echo
-  echo "RESULT: FAIL — one or both routes did not reach the sink. Inspect ${SINK_LOG} and"
+  echo "RESULT: FAIL — one or more routes did not behave as expected. Inspect ${SINK_LOG} and"
   echo "'docker logs ${CONTAINER_NAME}' before relying on this delivery path."
   exit 1
 fi

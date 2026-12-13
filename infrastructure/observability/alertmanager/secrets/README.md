@@ -1,11 +1,13 @@
 # Alertmanager secrets
 
-`webhook-url` holds the URL Alertmanager posts alerts to, as a file with no
-trailing newline. `alertmanager.yml` reads it through `webhook_configs.url_file`,
-so the destination never appears in committed configuration, in `docker compose
+`webhook-url` holds the URL Alertmanager posts **non-critical** alerts to (the
+`default` receiver — critical alerts are routed to PagerDuty instead, see
+`pagerduty-routing-key` below), as a file with no trailing newline.
+`alertmanager.yml` reads it through `webhook_configs.url_file`, so the
+destination never appears in committed configuration, in `docker compose
 config` output, or in this repository.
 
-Where alerts go is **DECISION REQUIRED** — see
+Where non-critical alerts go is **DECISION REQUIRED** — see
 `docs/runbooks/private-beta-operations.md` §8. Until this file exists,
 Alertmanager logs a failed notification for every alert group and the alerts are
 visible only in Grafana and through `amtool`.
@@ -39,33 +41,65 @@ docker compose … kill -s HUP alertmanager
 Both files are mounted read-only into the `alertmanager` service only
 (`infrastructure/secret-distribution.json` → `credentialMounts`).
 
-## telegram-bot-token
+## pagerduty-routing-key
 
-The destination chosen for the private beta (D6, 2026-12-12). Holds the bot's
-API token (from `@BotFather`), no trailing newline, `0644` — same discipline
-as the files above: `alertmanager.yml` reads it through
-`telegram_configs.bot_token_file`, so the token never appears in committed
-configuration or in a container's environment listing.
+The destination for **critical** alerts (D6, decided 2026-12-13, superseding
+the earlier Telegram decision — Telegram is fully removed, not kept
+alongside this). Holds the PagerDuty Events API v2 routing key, no trailing
+newline, `0644` — same discipline as the files above: `alertmanager.yml`
+reads it through `pagerduty_configs.routing_key_file`, so the key never
+appears in committed configuration or in a container's environment listing.
 
-```bash
-# 1. In Telegram, message @BotFather: /newbot, name it, copy the token it gives you.
-umask 077
-printf '%s' '123456789:AAyourtokenhere' > infrastructure/observability/alertmanager/secrets/telegram-bot-token
-chmod 644 infrastructure/observability/alertmanager/secrets/telegram-bot-token
+Setup, on the PagerDuty Free plan (no paid subscription required):
 
-# 2. Find the chat id to send to: add the bot to the chat/channel/group it
-#    should post in, send it any message there, then:
-curl -s "https://api.telegram.org/bot$(cat infrastructure/observability/alertmanager/secrets/telegram-bot-token)/getUpdates" \
-  | node -e "process.stdin.once('data', d => console.log(JSON.parse(d).result.map(u => u.message?.chat?.id)))"
-
-# 3. Put that id in alertmanager.yml's two `chat_id: 0` placeholders (default
-#    and heartbeat receivers) — replacing 0, which Telegram refuses, so a
-#    forgotten edit fails loudly instead of silently. This one line is not a
-#    secret in the same sense as the token (it identifies a chat, not a
-#    credential), so unlike the token it is a literal in committed config.
-docker compose … kill -s HUP alertmanager   # reload
+```text
+1. Sign up / sign in at pagerduty.com (Free plan).
+2. Services → + New Service.
+   Name: "JumpToTech Labs Production"
+   Integration: "Events API v2" (select this on the integration step — do
+   not use "Prometheus", which is a different, older integration type with
+   a different payload shape than Alertmanager's native pagerduty_configs).
+   Escalation policy: whichever default the Free plan offers — the Free
+   plan supports one user, so there is nobody else to escalate to yet.
+3. On the new service's "Integrations" tab, open the Events API v2
+   integration and copy its "Integration Key" — this is the routing key.
 ```
 
-Run `scripts/validate-alert-delivery.sh` first against a disposable bot/chat
-you control, not the real one, to prove the receiver and chat id are right
-before relying on it — same as for the webhook destination.
+```bash
+umask 077
+printf '%s' 'the-integration-key-pagerduty-gave-you' > infrastructure/observability/alertmanager/secrets/pagerduty-routing-key
+chmod 644 infrastructure/observability/alertmanager/secrets/pagerduty-routing-key
+docker compose … kill -s HUP alertmanager   # reload; see the runbook for the full command
+```
+
+Deduplication and auto-resolution need no setup here — they are automatic
+behavior of Alertmanager's `pagerduty_configs` receiver (see the comment in
+`alertmanager.yml`), not a PagerDuty-side configuration step.
+
+`scripts/validate-alert-delivery.sh` only proves this receiver's config is
+syntactically valid and Alertmanager starts healthy with it — it does not
+send a real PagerDuty event, the same way it never sent a real Telegram
+message. **Before inviting students**, separately prove the real service
+works end to end: trigger a test event, confirm an incident opens in
+PagerDuty, then resolve it and confirm the incident auto-resolves. The
+quickest way, without touching Alertmanager at all, is PagerDuty's own
+Events API v2 directly:
+
+```bash
+ROUTING_KEY="$(cat infrastructure/observability/alertmanager/secrets/pagerduty-routing-key)"
+DEDUP_KEY="jtt-pagerduty-test-$(date +%s)"
+
+# Trigger — expect a new incident in PagerDuty within seconds.
+curl -s -X POST https://events.pagerduty.com/v2/enqueue \
+  -H 'Content-Type: application/json' \
+  -d "{\"routing_key\":\"${ROUTING_KEY}\",\"event_action\":\"trigger\",\"dedup_key\":\"${DEDUP_KEY}\",\"payload\":{\"summary\":\"JTT PagerDuty test — trigger\",\"source\":\"manual-test\",\"severity\":\"critical\"}}"
+
+# Resolve the same dedup_key — expect that same incident to auto-resolve.
+curl -s -X POST https://events.pagerduty.com/v2/enqueue \
+  -H 'Content-Type: application/json' \
+  -d "{\"routing_key\":\"${ROUTING_KEY}\",\"event_action\":\"resolve\",\"dedup_key\":\"${DEDUP_KEY}\"}"
+```
+
+Confirm in the PagerDuty console that the incident opened on the first call
+and auto-resolved on the second before relying on this path for a real
+critical alert.
