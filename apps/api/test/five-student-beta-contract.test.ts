@@ -19,7 +19,8 @@ import {
   ENVIRONMENT_ALERTS,
   EXPECTED_WORKLOAD_ALERTS,
   FORBIDDEN_ALERT_PATTERN,
-  LAB_PLAN,
+  LAB_PLAN_DOCKER_TRACK,
+  LAB_PLAN_NO_DOCKER_TRACK,
   PROVOKED_ALERT_GUARDS,
   RACE_LAB,
   RACE_SECOND_LAB,
@@ -36,6 +37,7 @@ import {
   redact,
   targetRefusals,
   unexpectedAlerts,
+  type PlannedLab,
   type StartObservation,
   type TargetFacts,
 } from '@jumptotech/test-support/beta-contract';
@@ -63,18 +65,48 @@ describe('the private-beta contract the gate enforces', () => {
     }
   });
 
-  it('plans one lab per student across distinct runtime providers, each real in the catalog', () => {
-    expect(LAB_PLAN.map((p) => p.student)).toEqual([...SYNTHETIC_STUDENTS]);
-    expect(new Set(LAB_PLAN.map((p) => p.provider)).size).toBe(5);
-    for (const plan of LAB_PLAN) {
-      const def = registry.get(plan.labId);
-      expect(def.environment.provider, plan.labId).toBe(plan.provider);
-      expect(plan.solution.length).toBeGreaterThan(0);
+  it.each<[string, readonly PlannedLab[], number]>([
+    ['Docker track enabled', LAB_PLAN_DOCKER_TRACK, 5],
+    ['Docker track disabled', LAB_PLAN_NO_DOCKER_TRACK, 4],
+  ])('plans one lab per student across distinct runtime providers, each real in the catalog (%s)', (_name, plan, distinctProviders) => {
+    expect(plan.map((p) => p.student)).toEqual([...SYNTHETIC_STUDENTS]);
+    expect(new Set(plan.map((p) => p.provider)).size).toBe(distinctProviders);
+    for (const lab of plan) {
+      const def = registry.get(lab.labId);
+      expect(def.environment.provider, lab.labId).toBe(lab.provider);
+      expect(lab.solution.length).toBeGreaterThan(0);
     }
   });
 
+  it('keeps the Docker track for Docker-enabled deployments, and swaps it for a second linux lab when disabled', () => {
+    expect(LAB_PLAN_DOCKER_TRACK.find((p) => p.student === 'beta-student-2')).toMatchObject({ labId: 'DOCKER-001', provider: 'docker' });
+    expect(LAB_PLAN_NO_DOCKER_TRACK.find((p) => p.student === 'beta-student-2')).toMatchObject({ labId: 'LINUX-007', provider: 'linux' });
+    expect(LAB_PLAN_NO_DOCKER_TRACK.some((p) => p.provider === 'docker')).toBe(false);
+
+    // Only beta-student-2's lab differs between the two plans — a future
+    // edit to any other student's lab must change both, not drift one.
+    const otherStudents = (plan: readonly PlannedLab[]) => plan.filter((p) => p.student !== 'beta-student-2');
+    expect(otherStudents(LAB_PLAN_NO_DOCKER_TRACK)).toEqual(otherStudents(LAB_PLAN_DOCKER_TRACK));
+  });
+
+  it("LINUX-007's Docker-disabled solution matches its seed script's fixed answers exactly", () => {
+    const seed = read('labs/linux/linux-007-logs/setup/seed.sh');
+    const solution = LAB_PLAN_NO_DOCKER_TRACK.find((p) => p.labId === 'LINUX-007')!.solution;
+    // The seed script's own comment states the exact count; this pins the
+    // solution to that comment so a re-seed that changes the count fails
+    // this test instead of silently breaking the gate.
+    expect(seed).toMatch(/17 error lines exactly/);
+    expect(solution).toContain("'17'");
+    expect(seed).toContain('TXN-4471');
+    expect(solution).toContain('TXN-4471');
+    expect(seed).toContain('archive/payments-2026-08-19.log');
+    expect(solution).toContain('/var/log/jumptotech/archive/payments-2026-08-19.log');
+  });
+
   it('never plans a lab that needs real AWS credentials: the AWS lab is the simulated Linux one', () => {
-    expect(LAB_PLAN.some((p) => p.provider === 'aws')).toBe(false);
+    for (const plan of [LAB_PLAN_DOCKER_TRACK, LAB_PLAN_NO_DOCKER_TRACK]) {
+      expect(plan.some((p) => p.provider === 'aws')).toBe(false);
+    }
     const aws = registry.get(REUSE_PLAN.labId);
     expect(aws.track).toBe('aws');
     expect(aws.environment.provider).toBe('linux');

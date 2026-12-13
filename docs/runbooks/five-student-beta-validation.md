@@ -29,8 +29,13 @@ it:
    host kubeconfig is `infrastructure/kind/generated/kubeconfig-host-<name>.yaml`.
    For a dedicated cluster, copy `kubeconfig-internal-<name>.yaml` over
    `kubeconfig-internal.yaml`, which is the path compose mounts.
-2. **The sandbox images**: `make sandbox-build` (once). `docker:27-dind`
-   must be pullable or present.
+2. **The sandbox images**: `make sandbox-build` (once; builds the Linux,
+   Terraform, Ansible and CI/CD images — it never touches Docker Track).
+   When this deployment runs the Docker track (`DOCKER_TRACK_ENABLED=true`,
+   the default), `docker:27-dind` must also be pullable or present: DOCKER-001
+   pulls it fresh into its own per-session daemon the first time it starts.
+   Not needed when `DOCKER_TRACK_ENABLED=false` (§3) — the gate never starts
+   a Docker-track session in that configuration.
 3. **A `.env`** from `make setup` / `make secrets`, with:
    ```bash
    MAX_ACTIVE_SESSIONS=5
@@ -58,8 +63,10 @@ it:
    harness queries them with `docker exec`. Only Grafana is published, on host
    loopback.
 6. **Registry access** from the Docker daemon and the kind node, for the first
-   run: DOCKER-001 pulls `nginx:1.27-alpine` into its daemon and K8S-001 pulls
-   `nginx:stable`.
+   run: K8S-001 pulls `nginx:stable`, and — only when `DOCKER_TRACK_ENABLED=true`
+   — DOCKER-001 pulls `docker:27-dind` and then `nginx:1.27-alpine` into it.
+   When `DOCKER_TRACK_ENABLED=false`, beta-student-2 runs LINUX-007 instead
+   (§3): no image pull beyond what LINUX-001 already needs.
 
 ### Why not the production overlay
 
@@ -109,11 +116,18 @@ Five synthetic students, `beta-student-1` … `beta-student-5`, plus
 | Student | Lab | Provider | Why this lab |
 |---|---|---|---|
 | beta-student-1 | LINUX-001 | linux | container via sandboxd; the shape of Linux, CS, Networking and simulated AWS (48 labs) |
-| beta-student-2 | DOCKER-001 | docker | a per-session Docker daemon, the heaviest sandbox |
+| beta-student-2 (`DOCKER_TRACK_ENABLED=true`, the default) | DOCKER-001 | docker | a per-session Docker daemon, the heaviest sandbox |
+| beta-student-2 (`DOCKER_TRACK_ENABLED=false`) | LINUX-007 | linux | stands in for the Docker track this deployment does not run; a second, independent linux-provider session proving the same capacity/isolation/recovery/cleanup contract |
 | beta-student-3 | K8S-001 | kubernetes | kind namespace under P0-015 NetworkPolicy and P0-016 Pod Security |
 | beta-student-4 | ANSIBLE-001 | ansible | three containers on a per-session network |
 | beta-student-5 | TF-001 | terraform | real `terraform init/apply` from the offline mirror |
 | beta-student-1 (reuse) | AWS-006 | linux | simulated AWS: no account, no credentials |
+
+With `DOCKER_TRACK_ENABLED=false`, Phase 0 also asserts the negative
+directly: the api's own `/health` providers list must report `docker` as
+`available: false`, not merely absent from the plan above (`test-support/
+beta-validation-contract.ts`'s `LAB_PLAN_NO_DOCKER_TRACK` vs.
+`LAB_PLAN_DOCKER_TRACK`).
 
 The run passes only if every phase passes:
 
@@ -124,7 +138,7 @@ The run passes only if every phase passes:
 | 2 | Terminals | Five WebSockets attach to their own sessions. `whoami`, `pwd` and a computed marker run in all five at once, each shell prints only its own marker, the workspace is writable, and the terminal service reports ≥5 open connections |
 | 3 | Verifier baseline | All five checks run (200) and report incomplete |
 | 4 | Capacity | Sixth student → **503 `LAB_CAPACITY_REACHED`** `{5,5}`. A second session for a holder → **429 `STUDENT_SESSION_LIMIT_REACHED`** `{1,1}`. The same codes come back when fired simultaneously. Nothing is created, active stays 5, and each refusal is counted on its own metric |
-| 5 | Isolation | Every cross-student GET, check, activity, hint, reset and End → 404 `SESSION_NOT_FOUND`, and victims are unchanged. A terminal token re-pointed at another session → close 4401. The Kubernetes shell is Forbidden outside its namespace, which is PSA baseline with the default-deny set. The Docker shell sees only its own daemon. Linux and Terraform sandboxes have no route and `NetworkMode=none`. The Ansible node resolves no other sandbox. The P0-015 probe PASSes with five sessions live |
+| 5 | Isolation | Every cross-student GET, check, activity, hint, reset and End → 404 `SESSION_NOT_FOUND`, and victims are unchanged. A terminal token re-pointed at another session → close 4401. The Kubernetes shell is Forbidden outside its namespace, which is PSA baseline with the default-deny set. The Docker shell sees only its own daemon (SKIPped with `DOCKER_TRACK_ENABLED=false` — no docker-provider session exists to check). Linux and Terraform sandboxes have no route and `NetworkMode=none`. The Ansible node resolves no other sandbox. The P0-015 probe PASSes with five sessions live |
 | 6 | Work + verifier | Each student types their solution in their own terminal. After student *n* solves, exactly students 1…*n* pass: no verifier sees a classmate's work |
 | 7 | Reset | Student 1 resets with four active. Their sandbox is replaced and the same socket gets `reattached`. The other four are the same runtime objects and still pass. All five shells work, and student 1 solves again |
 | 8 | Observability | `jtt_sessions_active`=5, headroom 0, utilisation 1, targets up, runtime up, starts and both refusal kinds recorded, attestation valid, ≥5 terminal connections, the sandboxd container gauge matches the daemon, no unexpected alert |
@@ -342,6 +356,11 @@ by *host* memory pressure (other applications holding ~8 GB), not by the
 platform.
 
 **Production-host sizing remains DECISION REQUIRED** and depends on the host
-chosen. The dominant costs are the Docker-track daemon, the kind or Kubernetes
-node, first-start image pulls, and Terraform's init/apply burst. Re-run this gate
-on the production host itself before the beta.
+chosen. With `DOCKER_TRACK_ENABLED=true`, the dominant costs are the
+Docker-track daemon, the kind or Kubernetes node, first-start image pulls, and
+Terraform's init/apply burst. With `DOCKER_TRACK_ENABLED=false`, the
+Docker-track daemon never runs — LINUX-007 is as cheap as LINUX-001 (§9's own
+"LINUX-001 1" MiB figure above) — so the dominant costs are just the kind or
+Kubernetes node, first-start image pulls, and Terraform's init/apply burst.
+Re-run this gate on the production host itself, in the host's actual
+Docker-track configuration, before the beta.

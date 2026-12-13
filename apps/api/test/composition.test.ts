@@ -221,6 +221,11 @@ describe('buildSandboxComposition — provider routing', () => {
     expect(provider.id).toBe('docker');
   });
 
+  it('refuses to resolve the docker provider when the Docker track is disabled', async () => {
+    const { providers } = composition({ DOCKER_TRACK_ENABLED: 'false' });
+    await expect(providers.resolve('docker')).rejects.toBeInstanceOf(ProviderUnavailableError);
+  });
+
   it('chooses provider from environment.provider, not track name', async () => {
     const lab = parseLabDefinition(
       `id: SIM-001
