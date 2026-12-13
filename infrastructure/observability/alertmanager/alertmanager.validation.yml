@@ -1,0 +1,227 @@
+# Alertmanager — VALIDATION-ONLY OVERRIDE of alertmanager.yml.
+#
+# Used ONLY by the five-student private-beta validation gate's own isolated
+# stack (docs/runbooks/five-student-beta-validation.md,
+# docker-compose.validation-sink.yml), by setting
+# ALERTMANAGER_CONFIG_FILE=infrastructure/observability/alertmanager/alertmanager.validation.yml
+# in that run's own .env. Never set anywhere else — docker-compose.yml's
+# alertmanager service defaults to the real alertmanager.yml, unchanged, and
+# every other compose invocation (dev, CI, `prod`) gets that default.
+#
+# This file is byte-identical to alertmanager.yml except for ONE line: the
+# pagerduty receiver's `url:`, pointed at the validation-only sink
+# (scripts/pagerduty-sink.ts, test-support/pagerduty-sink.ts) instead of the
+# real PagerDuty Events API. Routing, grouping, inhibition and every other
+# receiver are the real production rules, unmodified, run against a real
+# Alertmanager — this proves the actual routing/delivery pipeline a critical
+# alert goes through, not a stand-in for it. Diff this file against
+# alertmanager.yml before changing either one; they must never drift apart
+# except on that one line.
+#
+# Critical alerts go to PagerDuty (D6, decided 2026-12-13, superseding the
+# earlier Telegram decision of 2026-12-12 — Telegram is fully removed, not
+# kept alongside) via Alertmanager's native `pagerduty_configs`, using the
+# PagerDuty Events API v2 integration type. Non-critical alerts keep going to
+# the original generic `webhook_configs` destination. Every credential
+# (webhook URL, PagerDuty routing key) is read from a file under `secrets/`
+# (git-ignored, mounted read-only into this container only), so none of them
+# appear in this file, in `docker compose config`, or in a container's
+# environment listing. See `secrets/README.md` for how to install each one,
+# including how to create the PagerDuty service and Events API v2
+# integration that the routing key comes from.
+#
+# Until a given destination's secret file exists, that destination's
+# notifications fail and are logged by Alertmanager; alerts stay visible in
+# Grafana and `amtool alert query` regardless.
+#
+# Deduplication and auto-resolution are automatic, not configured here:
+# Alertmanager derives PagerDuty's `dedup_key` from the alert group's own
+# fingerprint, so every notification for the same underlying alert group
+# collapses into one PagerDuty incident instead of paging once per
+# notification cycle. `send_resolved: true` below makes Alertmanager send a
+# matching `resolve` event when the alert group clears, which closes that
+# same incident automatically — nothing here manually tracks or resolves an
+# incident id.
+
+global:
+  resolve_timeout: 5m
+
+route:
+  receiver: default
+  # Group by alertname and service so one condition across three instances is
+  # one notification, not three.
+  group_by: ['alertname', 'service']
+  group_wait: 30s
+  group_interval: 5m
+  # Critical alerts are re-sent hourly; a warning that nobody has acted on does
+  # not need repeating every hour and becomes noise if it does.
+  repeat_interval: 4h
+  routes:
+    # The dead man's switch (prometheus/alerts/watchdog.yml, RB-20). Always
+    # firing, sent every five minutes to an external check-in service that tells
+    # a person when the posts stop — the one failure no other alert can report.
+    # First, and not continued: it never reaches the default or pagerduty
+    # receiver. Deliberately independent of PagerDuty: if the host, Docker,
+    # or Alertmanager itself has died, Alertmanager cannot page anyone about
+    # its own death — only an external service watching for check-ins to
+    # stop can report that failure mode.
+    - matchers: [alertname="Watchdog"]
+      receiver: heartbeat
+      group_wait: 0s
+      group_interval: 1m
+      repeat_interval: 5m
+    - matchers: [severity="critical"]
+      receiver: pagerduty
+      repeat_interval: 1h
+
+receivers:
+  - name: default
+    webhook_configs:
+      # Alertmanager's generic webhook JSON. A receiver that needs another
+      # format (Slack, email) is a different `*_configs` block, with its
+      # credential in the same secrets directory. Non-critical alerts only —
+      # critical alerts are routed to the pagerduty receiver above instead.
+      - url_file: /etc/alertmanager/secrets/webhook-url
+        send_resolved: true
+  # PagerDuty (D6, decided 2026-12-13), Events API v2. The routing key is the
+  # Integration Key PagerDuty generates when an "Events API v2" integration is
+  # added to a service — see secrets/README.md for how to create the service
+  # and copy it. Read from a file (routing_key_file), same discipline as
+  # webhook-url: it never appears in this repository, in `docker compose
+  # config`, or in a container's environment listing.
+  #
+  # THE ONE LINE THIS FILE CHANGES FROM alertmanager.yml: `url:` points at the
+  # validation-only sink (scripts/pagerduty-sink.ts) on the validation
+  # compose network, instead of the real PagerDuty endpoint
+  # (https://events.pagerduty.com/v2/enqueue, alertmanager.yml's own
+  # default). The routing key value itself is still read from the same
+  # secrets/pagerduty-routing-key path and is never inspected by the sink —
+  # an obviously-fake value (see secrets/README.md's and
+  # scripts/validate-alert-delivery.sh's own convention) is expected and
+  # sufficient here, since nothing this file's receiver talks to is the real
+  # PagerDuty service.
+  - name: pagerduty
+    pagerduty_configs:
+      - routing_key_file: /etc/alertmanager/secrets/pagerduty-routing-key
+        url: http://pagerduty-sink:18091/v2/enqueue
+        send_resolved: true
+        severity: critical # this receiver only ever receives the severity="critical" route above
+        description: '{{ .CommonAnnotations.summary }}'
+  # The check-in URL of the external heartbeat service (DECISION REQUIRED,
+  # D6/D12). Like webhook-url, read from the secrets directory and never
+  # committed; until it exists the Watchdog's notifications fail and are logged.
+  # Independent of PagerDuty by design — see the routing comment above.
+  - name: heartbeat
+    webhook_configs:
+      - url_file: /etc/alertmanager/secrets/heartbeat-url
+        send_resolved: false
+
+# One root cause, one page.
+#
+# Without these, a database outage fires DatabaseDown, ApiErrorRateHigh,
+# LabStartsFailingHard and AuthFailureSpike simultaneously — four pages, three
+# of them describing symptoms of the first. An operator triaging four alerts
+# spends their first minutes deciding which one is real.
+inhibit_rules:
+  # A service that is not being scraped cannot produce meaningful alerts about
+  # itself; suppress everything else carrying its label.
+  - source_matchers: [alertname="ServiceDown"]
+    target_matchers: [severity=~"warning|critical"]
+    equal: ['service']
+
+  - source_matchers: [alertname="DatabaseDown"]
+    target_matchers:
+      - alertname=~"ApiErrorRateHigh|ApiLatencyHigh|LabStartsFailingHard|LabStartFailureRateElevated|AuthFailureSpike|DatabasePoolSaturated|VerificationErrorRate"
+
+  # The api's readiness includes the database, and sandboxd's is the container
+  # runtime: the dependency's own alert names the fix. Readiness is measured at
+  # every scrape, so these fire together.
+  - source_matchers: [alertname="DatabaseDown"]
+    target_matchers: [alertname="ServiceNotReady"]
+    equal: ['service']
+  - source_matchers: [alertname="SandboxdRuntimeDown"]
+    target_matchers: [alertname="ServiceNotReady"]
+    equal: ['service']
+
+  # BETA-P0-018. The session store, the reaper's listing and sign-in all live in
+  # the database; every one of these is DatabaseDown seen from another angle.
+  # ReaperStalled and ApiLatencyHigh since the 2026-09-28 drill, where both
+  # paged next to DatabaseDown while PostgreSQL was stopped.
+  - source_matchers: [alertname="DatabaseDown"]
+    target_matchers:
+      - alertname=~"ReaperSweepErrorsPersisting|ReaperStalled|LabResetsFailing|SessionStuckProvisioning|SessionResetStuck|SessionTeardownStuck|SessionDegradedNotReclaimed|AuthRejectionsAbnormal|OidcSignInFailures"
+
+  # Stuck teardowns and unrecovered resets are what a stopped reaper looks like.
+  - source_matchers: [alertname="ReaperStalled"]
+    target_matchers:
+      - alertname=~"SessionResetStuck|SessionTeardownStuck|SessionDegradedNotReclaimed|ReaperSweepErrorsPersisting"
+
+  # The broker's runtime being gone explains every provider that depends on it,
+  # and the lab-start failures those providers cause.
+  #
+  # `sandbox_kind="container"` rather than every ProviderUnavailable: a
+  # Kubernetes-provider outage is a genuinely separate incident and must never
+  # be suppressed by a broker problem.
+  - source_matchers: [alertname="SandboxdRuntimeDown"]
+    target_matchers: [alertname="ProviderUnavailable", sandbox_kind="container"]
+  - source_matchers: [alertname="SandboxdRuntimeDown"]
+    target_matchers:
+      - alertname=~"LabStartsFailingHard|LabStartFailureRateElevated|ProvisioningSlow|TerminalConnectionFailures"
+
+  # The broker process being gone entirely, as opposed to its runtime.
+  #
+  # This needs its own pair of rules because the `equal: ['service']` rule above
+  # cannot match: ServiceDown carries service="sandboxd" (the service that is
+  # down) while ProviderUnavailable carries service="api" (the service that
+  # *reports* it). Measured during incident exercise 2, where stopping the
+  # broker produced six notifications for one root cause.
+  - source_matchers: [alertname="ServiceDown", job="sandboxd"]
+    target_matchers: [alertname="ProviderUnavailable", sandbox_kind="container"]
+  - source_matchers: [alertname="ServiceDown", job="sandboxd"]
+    target_matchers:
+      - alertname=~"LabStartsFailingHard|LabStartFailureRateElevated|ProvisioningSlow|TerminalConnectionFailures|TerminalPtyDrift"
+
+  # BETA-P0-018. Resets rebuild sandboxes, and container teardowns go through
+  # the broker, so a missing runtime explains both.
+  #
+  # ReaperStalled too: the sweep lists every provider's sandboxes through the
+  # broker, so a hung broker stalls the whole sweep (2026-09-28 drill: sandboxd
+  # paused, ServiceDown{sandboxd} at +3 min and ReaperStalled at +4 min, both
+  # critical, one cause). It resumes on its own once the broker answers.
+  - source_matchers: [alertname=~"SandboxdRuntimeDown|ServiceDown", job=~"sandboxd|"]
+    target_matchers:
+      - alertname=~"LabResetsFailing|SessionStuckProvisioning|SessionTeardownStuck|ReaperSweepErrorsPersisting|ReaperStalled"
+
+  # A missing or expired attestation is why the Kubernetes provider reports
+  # unavailable; the attestation alert is the one that names the fix.
+  # Only that provider's alert: start failures carry no provider label, and
+  # silencing them would hide every other track's failures too.
+  - source_matchers: [alertname="NetworkIsolationNotAttested"]
+    target_matchers: [alertname="ProviderUnavailable", provider="kubernetes"]
+
+  # One certificate, one page: the expiry alert explains the failed check and
+  # supersedes the renewal warning.
+  - source_matchers: [alertname="TlsCertificateExpiresWithin7Days"]
+    target_matchers: [alertname=~"TlsEdgeUnhealthy|TlsCertificateRenewalDue"]
+    equal: ['instance']
+  # The same failed starts cross both thresholds: measured in the 2026-09-28
+  # drill, three provision failures paged LabStartsFailingHard and, two minutes
+  # later, LabStartFailureRateElevated. Different names, so the critical-beats-
+  # warning rule below does not match them. No `equal`: neither carries a
+  # service or instance label (they are platform-wide sums).
+  - source_matchers: [alertname="LabStartsFailingHard"]
+    target_matchers: [alertname="LabStartFailureRateElevated"]
+  - source_matchers: [alertname="HostMemoryCritical"]
+    target_matchers: [alertname="HostMemoryPressure"]
+    equal: ['instance']
+  - source_matchers: [alertname="HostDiskSpaceCritical"]
+    target_matchers: [alertname="HostDiskSpaceLow"]
+    equal: ['instance', 'filesystem']
+  - source_matchers: [alertname="BackupMissedTwice"]
+    target_matchers: [alertname="BackupStale"]
+    equal: ['instance']
+
+  # Critical beats warning for the same alert on the same target.
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: ['alertname', 'service']

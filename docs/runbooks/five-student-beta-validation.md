@@ -78,6 +78,61 @@ therefore runs the development runtime path with the production observability
 overlay. It does not exercise OIDC sign-in, the TLS edge or the 443/80 exposure;
 those are proven by their own stories (§7).
 
+### Proving alert delivery without the real PagerDuty API (optional)
+
+The gate's own synthetic workload provokes a real `severity: critical` alert
+(`CapacityExhausted`, phase 4), which the real `alertmanager.yml` routes to
+the `pagerduty` receiver. Without a real PagerDuty account, that receiver has
+nothing to deliver to: with no `pagerduty-routing-key` file at all, Alertmanager
+logs a missing-file notification failure; with the obviously-fake key this
+repo's own conventions use (`secrets/README.md`,
+`scripts/validate-alert-delivery.sh`), the real PagerDuty Events API
+genuinely rejects it (HTTP 400) — either way, `AlertNotificationsFailing`
+ignites partway through the run. Neither outcome means anything is broken; it
+means there is no real destination, which is unrelated to anything this gate
+is validating.
+
+To get a run where that alert never needs to be excused at all, add the
+validation-only sink to the stack-up command in step 5 and point Alertmanager
+at the validation-only config:
+
+```bash
+# In this run's .env, alongside everything else in step 3:
+ALERTMANAGER_CONFIG_FILE=infrastructure/observability/alertmanager/alertmanager.validation.yml
+
+make observability-token
+docker compose -f docker-compose.yml -f docker-compose.runtime.yml \
+  -f docker-compose.observability.yml -f docker-compose.production-observability.yml \
+  -f docker-compose.validation-sink.yml \
+  --profile observability up -d --build
+```
+
+`alertmanager.validation.yml` is the real `alertmanager.yml` with exactly one
+line changed — the pagerduty receiver's `url:`, pointed at the sink instead
+of the real PagerDuty endpoint (pinned by
+`apps/api/test/alertmanager-validation-config.test.ts`, which fails if the
+two files ever diverge beyond that one line). The sink
+(`scripts/pagerduty-sink.ts`, `docker-compose.validation-sink.yml`) is a
+PagerDuty Events API v2-compatible endpoint that accepts and records
+trigger/resolve events the way the real API does, is reachable only from
+inside this compose project's own network (no published port, no host
+exposure), makes no outbound network call of any kind, and never reads or
+requires a real routing key — the same obviously-fake value every other
+validation path in this repo uses is sufficient. `GET` its `/events` (via
+`docker compose exec`, same as any other internal-only service) to confirm
+what it actually received:
+
+```bash
+docker compose exec pagerduty-sink node -e \
+  "fetch('http://127.0.0.1:18091/events').then(r=>r.json()).then(e=>console.log(JSON.stringify(e,null,1)))"
+```
+
+**Never set `ALERTMANAGER_CONFIG_FILE` or add `docker-compose.validation-sink.yml`
+anywhere outside a disposable validation run's own `.env` and compose
+command.** Production, every other dev invocation, and CI all default to the
+real `alertmanager.yml` with no action required — the override exists only
+when explicitly named.
+
 ## 2. Run it
 
 ```bash
