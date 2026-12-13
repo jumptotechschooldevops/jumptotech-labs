@@ -453,6 +453,7 @@ run() { # script case-root args...
     FAKE_LOG="$root/log" FAKE_DOCKER_ROOT="$root/docker-root" JTT_PROC_ROOT="$root/proc" \
     JTT_DOCKER_SOCKET="$root/docker.sock" JTT_BACKUP_CRON_FILE="$root/cron" \
     JTT_COMMAND_TIMEOUT="${JTT_COMMAND_TIMEOUT_FOR_TEST:-60}" \
+    JTT_ALERTMANAGER_GID="${JTT_ALERTMANAGER_GID:-65534}" \
     ${fakes[@]+"${fakes[@]}"} \
     bash "$root/repo/scripts/$script" "$@" 2>&1)
   status=$?
@@ -582,6 +583,59 @@ preflight "$root"
 check 'readable: PASS, and still a manual check that the service hears it' has_line '^PASS +observability\.heartbeat-mode '
 check 'the manual heartbeat check remains' has_line '^MANUAL CHECK REQUIRED +observability\.heartbeat +a heartbeat destination is installed'
 check 'the URL is never printed' lacks_line 'heartbeat\.test\.invalid'
+common_properties
+
+scenario 'preflight: pagerduty-routing-key readable via other (0644) still passes'
+root=$(fixture pagerduty644)
+printf 'pdkey_0123456789abcdef' >"$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+chmod 644 "$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+preflight "$root"
+check 'readable via other: PASS' has_line '^PASS +observability\.pagerduty-routing-key-mode '
+check 'the key is never printed' lacks_line 'pdkey_0123456789abcdef'
+common_properties
+
+scenario 'preflight: pagerduty-routing-key readable via Alertmanager''s own group gid (0640) passes'
+root=$(fixture pagerduty640match)
+printf 'pdkey_0123456789abcdef' >"$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+chmod 640 "$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+# The fixture file's group is whatever this process's own primary group
+# already is — no chgrp needed (that would require membership in an
+# arbitrary target group). Telling the script that THIS is Alertmanager's
+# gid proves the group-read branch of the check, without requiring root.
+JTT_ALERTMANAGER_GID=$(id -g) preflight "$root"
+check 'readable via matching group gid: PASS' has_line '^PASS +observability\.pagerduty-routing-key-mode '
+check 'the key is never printed' lacks_line 'pdkey_0123456789abcdef'
+common_properties
+
+scenario 'preflight: pagerduty-routing-key with the wrong gid (0640, not Alertmanager''s) fails'
+root=$(fixture pagerduty640wronggid)
+printf 'pdkey_0123456789abcdef' >"$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+chmod 640 "$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+# Default JTT_ALERTMANAGER_GID (65534) almost certainly does not match this
+# process's own primary group, which is the fixture file's actual gid.
+preflight "$root"
+check 'wrong gid: FAIL' has_fail 'observability\.pagerduty-routing-key-mode'
+check 'the key is never printed' lacks_line 'pdkey_0123456789abcdef'
+common_properties
+
+scenario 'preflight: an unreadable pagerduty-routing-key (0600) fails regardless of gid'
+root=$(fixture pagerduty600)
+printf 'pdkey_0123456789abcdef' >"$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+chmod 600 "$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+# Even telling the script this process's own gid IS Alertmanager's does not
+# help: the file's own mode has neither the group-read nor other-read bit set.
+JTT_ALERTMANAGER_GID=$(id -g) preflight "$root"
+check '0600, no readable bit for anyone but the owner: FAIL' has_fail 'observability\.pagerduty-routing-key-mode'
+common_properties
+
+scenario 'preflight: an untraversable secrets directory fails even with an otherwise-readable key'
+root=$(fixture pagerduty640notraverse)
+printf 'pdkey_0123456789abcdef' >"$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+chmod 640 "$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"
+chmod 700 "$root/repo/infrastructure/observability/alertmanager/secrets"
+JTT_ALERTMANAGER_GID=$(id -g) preflight "$root"
+check 'directory not traversable by other: FAIL' has_fail 'observability\.pagerduty-routing-key-mode'
+chmod 711 "$root/repo/infrastructure/observability/alertmanager/secrets"
 common_properties
 
 scenario 'preflight: a stale scrape token fails, compared without printing either value'
