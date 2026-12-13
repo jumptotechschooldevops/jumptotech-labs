@@ -91,3 +91,35 @@ and that approval in hand — not preemptively.
    the archive back and restores it into a disposable PostgreSQL container,
    so the decision in item 6 of the owner's approval is backed by a round
    trip, not just a successful upload.
+
+## Upgrading the approved AMI
+
+`compute.tf`'s `aws_ssm_parameter.ubuntu_24_04` resolves Canonical's current
+Ubuntu 24.04 AMI fresh at every `plan`/`apply` — it is never pinned in this
+repository. The deploy role's `RunInstancesOnlyTheApprovedAmiExactId`
+statement, in both `deploy-identity-policy.json` and its boundary mirror,
+must independently name that exact AMI id via `ec2:ImageID`, because
+`ec2:Owner` does not reliably resolve to Canonical's numeric account id for
+this AMI — confirmed 2026-12-13 via `sts:DecodeAuthorizationMessage` against
+a real denied `RunInstances` call: the populated value was the owner
+*alias* `"amazon"` (AWS's label for its own curated quick-start catalog, not
+specific to Canonical), not `099720109477`. Conditioning on the alias
+instead would have worked, but widens the statement to every AMI AWS
+publishes that way, not just this one — `ec2:ImageID` keeps it to exactly
+one.
+
+Whenever Canonical publishes a new Ubuntu 24.04 patch AMI, the next
+`terraform plan` will already show `aws_instance.host` as a replacement —
+review that AMI id change the same way you'd review any other plan diff,
+then before applying:
+
+1. Resolve the new AMI id (the plan's diff already shows it, or run
+   `aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id`).
+2. Update `ec2:ImageID` in both `deploy-identity-policy.json` and
+   `deploy-identity-boundary-policy.json` to the new AMI id — same PR,
+   same CI, same administrator-applies-the-live-policy flow as any other
+   change to these files.
+3. Re-plan and confirm it matches what you expect before approving `apply`.
+
+This is the only place the AMI id needs to match anything by hand; nothing
+else in this repository pins it.

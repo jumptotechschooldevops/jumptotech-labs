@@ -63,12 +63,12 @@
       "Resource": "arn:aws:kms:us-east-1:668484272259:key/9153756f-4fb7-445c-9ebb-935decae008a"
     },
     {
-      "Sid": "RunInstancesOnlyTheApprovedAmiOwner",
+      "Sid": "RunInstancesOnlyTheApprovedAmiExactId",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
       "Resource": "arn:aws:ec2:us-east-1::image/*",
       "Condition": {
-        "StringEquals": { "ec2:Owner": "099720109477" }
+        "StringEquals": { "ec2:ImageID": "ami-0a084a1652a5603a3" }
       }
     },
     {
