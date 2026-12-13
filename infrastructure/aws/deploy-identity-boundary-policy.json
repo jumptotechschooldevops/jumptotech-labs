@@ -32,6 +32,22 @@
       }
     },
     {
+      "Sid": "MaximumTagAtCreationTimeOnlyForTheseNewResourceTypes",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1",
+          "aws:RequestTag/Project": "jumptotech-labs",
+          "ec2:CreateAction": [
+            "CreateVpc", "CreateSubnet", "CreateInternetGateway",
+            "CreateRouteTable", "CreateSecurityGroup"
+          ]
+        }
+      }
+    },
+    {
       "Sid": "MaximumRunInstancesOnlyTheApprovedAmiOwner",
       "Effect": "Allow",
       "Action": "ec2:RunInstances",
@@ -157,7 +173,7 @@
     {
       "Sid": "MaximumBudgets",
       "Effect": "Allow",
-      "Action": ["budgets:ViewBudget", "budgets:ModifyBudget", "budgets:TagResource", "budgets:Describe*"],
+      "Action": ["budgets:ViewBudget", "budgets:ModifyBudget", "budgets:TagResource", "budgets:ListTagsForResource", "budgets:Describe*"],
       "Resource": "*"
     }
   ]
