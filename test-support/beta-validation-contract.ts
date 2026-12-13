@@ -475,6 +475,24 @@ export function alertNames(promtoolOutput: string): string[] {
     .filter((n): n is string => n !== undefined);
 }
 
+/**
+ * `alertNames`, with one provider-scoped exemption: `ProviderUnavailable`
+ * stays in `FORBIDDEN_ALERT_PATTERN` (a real Docker incident must still fail
+ * the run) but its `provider="docker"` instance is not an incident when this
+ * deployment runs with `DOCKER_TRACK_ENABLED=false` — the alert's own
+ * `jtt_provider_labs_total > 0` guard is what keeps AWS's permanent
+ * disablement from ever raising it (AWS has no catalogued labs), and Docker's
+ * 14 do, so a Docker-disabled deployment raises it for as long as it runs.
+ * Every other provider, and docker itself when the track is enabled, are
+ * unaffected — `alertNames` alone is still the right function for those.
+ */
+export function firingAlertNames(promtoolOutput: string, dockerTrackEnabled: boolean): string[] {
+  return parsePromtool(promtoolOutput)
+    .filter((s) => dockerTrackEnabled || !(/alertname="ProviderUnavailable"/.test(s.labels) && /provider="docker"/.test(s.labels)))
+    .map((s) => /alertname="([^"]+)"/.exec(s.labels)?.[1])
+    .filter((n): n is string => n !== undefined);
+}
+
 /** Replace every secret occurrence; secrets shorter than 8 characters are ignored as unsafe to match. */
 export function redact(text: string, secrets: readonly string[]): string {
   let out = text;

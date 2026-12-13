@@ -30,6 +30,7 @@ import {
   ValidationReport,
   alertNames,
   concurrentStartViolations,
+  firingAlertNames,
   forgeTokenForSession,
   metricSum,
   parsePromtool,
@@ -250,6 +251,28 @@ describe('observability and output helpers', () => {
   it('never counts the always-firing Watchdog as unexpected, even when it starts firing mid-run', () => {
     expect(unexpectedAlerts(['Watchdog'], [])).toEqual([]);
     expect(unexpectedAlerts(['Watchdog', 'SessionStuckProvisioning'], ['Watchdog'])).toEqual(['SessionStuckProvisioning']);
+  });
+
+  it('excuses ProviderUnavailable for docker only when this deployment does not run the Docker track', () => {
+    // ProviderUnavailable{provider="docker"} fires for as long as a
+    // deployment runs DOCKER_TRACK_ENABLED=false (BETA-P0-019 regression:
+    // the gate's own first live run under that configuration hit this —
+    // AWS never raises the same alert because the alert rule's own
+    // `jtt_provider_labs_total > 0` guard excludes a provider with no
+    // catalogued labs, and AWS has none; Docker has 14).
+    const output = [
+      'ALERTS{alertname="ProviderUnavailable", provider="docker", alertstate="firing"} => 1 @[1]',
+    ].join('\n');
+    expect(firingAlertNames(output, false)).toEqual([]);
+    // Still forbidden when the track is enabled — a real Docker incident
+    // must still fail the run.
+    expect(firingAlertNames(output, true)).toEqual(['ProviderUnavailable']);
+    // And still forbidden, even with the track disabled, for any other
+    // provider: the exemption is Docker's alone.
+    const linux = 'ALERTS{alertname="ProviderUnavailable", provider="linux", alertstate="firing"} => 1 @[1]';
+    expect(firingAlertNames(linux, false)).toEqual(['ProviderUnavailable']);
+    // Every other alert passes through exactly as alertNames would report it.
+    expect(firingAlertNames(output, false)).toEqual(alertNames(output).filter((n) => n !== 'ProviderUnavailable'));
   });
 
   it('excuses deployment-environment alerts even when they ignite after the pre-run snapshot', () => {

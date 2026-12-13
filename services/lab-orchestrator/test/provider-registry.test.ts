@@ -107,6 +107,14 @@ describe('provider registry (test requirements 1–5)', () => {
     expect((await reg.status('kubernetes')).disabled).toBeUndefined();
   });
 
+  it('answers whether a provider is enabled synchronously, with no probe', () => {
+    const { reg } = registry();
+    expect(reg.isEnabled('docker')).toBe(false);
+    expect(reg.isEnabled('aws')).toBe(false);
+    expect(reg.isEnabled('kubernetes')).toBe(true);
+    expect(reg.isEnabled('jenkins')).toBe(false);
+  });
+
   it('reports AWS as registered but never available', async () => {
     const { reg } = registry();
     const status = await reg.status('aws');
@@ -185,7 +193,8 @@ describe('single-provider registry', () => {
 // --------------------------------------------------- routing through sessions
 
 /** A platform serving Kubernetes and Docker at once, against fakes for each. */
-async function platform() {
+async function platform(options: { dockerEnabled?: boolean } = {}) {
+  const dockerEnabled = options.dockerEnabled ?? true;
   const labs = await realCatalog();
   expect(labs.loadErrors).toEqual([]);
 
@@ -209,14 +218,18 @@ async function platform() {
 
   const docker = new DockerLabProvider({
     engines,
-    sandboxDaemonAvailable: true,
+    sandboxDaemonAvailable: dockerEnabled,
     now: () => clock.now,
     sleep: async () => undefined,
   });
 
   const providers = new ProviderRegistry({ availabilityTtlMs: 0 })
     .register({ provider: kind })
-    .register({ provider: docker });
+    .register(
+      dockerEnabled
+        ? { provider: docker }
+        : { provider: docker, enabled: false, disabledReason: DOCKER_PROVIDER_DISABLED_REASON },
+    );
 
   const manager = new SessionManager({
     registry: labs,
@@ -366,6 +379,28 @@ describe('reaper — orphans are reclaimed on every substrate', () => {
 
     // The Docker failure is reported, and the Kubernetes orphan is still gone.
     expect(result.errors.join(' ')).toMatch(/docker/i);
+    expect(result.removed).toContain(k8sSession.namespace);
+    expect(k8s.namespaces.has(k8sSession.namespace)).toBe(false);
+  });
+
+  it('a provider switched off by configuration is never asked to sweep, and the other substrate is still reclaimed', async () => {
+    const instance = await platform({ dockerEnabled: false });
+    const { manager, docker, k8s, clock } = instance;
+    const reaper = reaperFor(instance);
+    const listManagedSandboxes = vi.spyOn(docker, 'listManagedSandboxes');
+
+    const k8sSession = (await manager.start('K8S-001')).session;
+    await manager.forget(k8sSession.sessionId);
+    clock.now += 3 * 60 * 60_000;
+
+    const result = await reaper.sweep();
+
+    // Regression: every sweep used to ask the disabled Docker provider for
+    // its sandboxes anyway, and sandboxd's broker refuses that verb while
+    // the track is off — logging a sweep error every interval, forever, on
+    // any deployment that runs with DOCKER_TRACK_ENABLED=false.
+    expect(listManagedSandboxes).not.toHaveBeenCalled();
+    expect(result.errors.join(' ')).not.toMatch(/docker/i);
     expect(result.removed).toContain(k8sSession.namespace);
     expect(k8s.namespaces.has(k8sSession.namespace)).toBe(false);
   });

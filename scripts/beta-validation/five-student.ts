@@ -39,8 +39,8 @@ import {
   SIXTH_STUDENT,
   SYNTHETIC_STUDENTS,
   ValidationReport,
-  alertNames,
   concurrentStartViolations,
+  firingAlertNames,
   forgeTokenForSession,
   metricSum,
   provokedAlertGuards,
@@ -189,7 +189,7 @@ async function promSeries(expr: string): Promise<Record<string, number>> {
 }
 
 async function firingAlerts(): Promise<string[]> {
-  return alertNames(await rt.promQuery(prometheus, 'ALERTS{alertstate="firing"}'));
+  return firingAlertNames(await rt.promQuery(prometheus, 'ALERTS{alertstate="firing"}'), dockerTrackEnabled);
 }
 
 /**
