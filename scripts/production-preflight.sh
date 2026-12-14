@@ -347,6 +347,20 @@ else
   if [ -n "$socket_gid" ] && [ -n "$gid_setting" ] && [ "$gid_setting" != "$socket_gid" ]; then
     fail env.docker-socket-gid "DOCKER_SOCKET_GID=$gid_setting but $docker_socket belongs to gid $socket_gid: sandboxd could not use the runtime"
   fi
+  # docker-compose.observability.yml's ALERTMANAGER_CONFIG_FILE override exists
+  # only for disposable validation runs (five-student-beta-validation.md),
+  # pointed at alertmanager.validation.yml so a run with no real PagerDuty
+  # account never needs AlertNotificationsFailing excused. Left set in a real
+  # production .env — copied from a validation run's, or never cleared — this
+  # silently routes every critical alert to a disposable local sink instead of
+  # PagerDuty, and nothing else in this script or the stack's own startup
+  # would ever notice or complain.
+  amcfg=$(env_value ALERTMANAGER_CONFIG_FILE || true)
+  if [ -n "$amcfg" ] && [ "$amcfg" != "infrastructure/observability/alertmanager/alertmanager.yml" ]; then
+    fail env.alertmanager-config "ALERTMANAGER_CONFIG_FILE=$amcfg: not the real alertmanager.yml. If this is production, remove the line. If it is deliberately a validation run, this check is expected to fail — do not run production-preflight against validation's .env"
+  else
+    pass env.alertmanager-config 'ALERTMANAGER_CONFIG_FILE is unset or points at the real alertmanager.yml'
+  fi
 fi
 
 section 'tls'

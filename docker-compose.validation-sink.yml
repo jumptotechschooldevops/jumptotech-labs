@@ -1,0 +1,49 @@
+# Validation-only PagerDuty sink — never part of any production, dev, or CI
+# compose invocation. Add this file (and only this file) to the five-student
+# validation gate's own `docker compose` command when you also set
+# ALERTMANAGER_CONFIG_FILE=infrastructure/observability/alertmanager/alertmanager.validation.yml
+# in that run's .env (docker-compose.observability.yml's own comment on the
+# alertmanager service explains the pairing). Without both, Alertmanager
+# keeps using the real alertmanager.yml, which has no `url:` override and
+# therefore cannot reach this service at all.
+#
+# scripts/pagerduty-sink.ts / test-support/pagerduty-sink.ts is a
+# PagerDuty Events API v2-compatible endpoint that accepts and records
+# trigger/resolve events, answering the way the real API does — it never
+# makes an outbound network call of any kind, never reads or requires a
+# real routing key, and is reachable only from inside this compose
+# project's own network, never published to the host.
+name: ${COMPOSE_PROJECT_NAME:-jumptotech-labs}
+
+services:
+  pagerduty-sink:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/pagerduty-sink.Dockerfile
+    profiles: [observability]
+    init: true
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    # Alertmanager's own image runs as 65534:65534 (docker-compose.observability.yml);
+    # matching it here means neither process in this validation-only path
+    # needs root, and the two are easy to compare in `docker ps`.
+    user: "65534:65534"
+    # `read_only: true` needs this: tsx writes its own transform cache under
+    # $HOME at startup (sandboxd's own compose entry uses the same 64m/1777
+    # tmpfs for the same reason).
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    environment:
+      PORT: "18091"
+      HOME: /tmp
+    # No `ports:` — reachable only from inside this compose project's own
+    # network (Alertmanager, by service name), never from the host or
+    # anywhere else. The five-student harness and an operator inspect it
+    # with `docker exec`/`docker compose logs`, the same way the rest of
+    # the observability stack is inspected (docs/runbooks/
+    # five-student-beta-validation.md §5).
+    networks:
+      - default

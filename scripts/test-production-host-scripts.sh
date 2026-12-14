@@ -594,6 +594,22 @@ check 'readable via other: PASS' has_line '^PASS +observability\.pagerduty-routi
 check 'the key is never printed' lacks_line 'pdkey_0123456789abcdef'
 common_properties
 
+scenario 'preflight: ALERTMANAGER_CONFIG_FILE left pointed at the validation config fails'
+root=$(fixture alertmanagervalidationcfg)
+echo 'ALERTMANAGER_CONFIG_FILE=infrastructure/observability/alertmanager/alertmanager.validation.yml' >>"$root/repo/.env"
+preflight "$root"
+check 'alertmanager-config FAIL' has_fail 'env\.alertmanager-config'
+common_properties
+
+scenario 'preflight: ALERTMANAGER_CONFIG_FILE unset, or pointed at the real file, passes'
+root=$(fixture alertmanagerrealcfg)
+preflight "$root"
+check 'unset: alertmanager-config PASS' has_line '^PASS +env\.alertmanager-config '
+echo 'ALERTMANAGER_CONFIG_FILE=infrastructure/observability/alertmanager/alertmanager.yml' >>"$root/repo/.env"
+preflight "$root"
+check 'explicit real path: alertmanager-config PASS' has_line '^PASS +env\.alertmanager-config '
+common_properties
+
 scenario 'preflight: pagerduty-routing-key readable via Alertmanager''s own group gid (0640) passes'
 root=$(fixture pagerduty640match)
 printf 'pdkey_0123456789abcdef' >"$root/repo/infrastructure/observability/alertmanager/secrets/pagerduty-routing-key"

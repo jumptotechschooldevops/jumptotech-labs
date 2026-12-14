@@ -165,7 +165,13 @@ services:
       - --cluster.listen-address=
     volumes:
       - type: bind
-        source: ./infrastructure/observability/alertmanager/alertmanager.yml
+        # Production default, unchanged. The five-student validation gate's
+        # own isolated run may override this to a validation-only config
+        # (infrastructure/observability/alertmanager/alertmanager.validation.yml)
+        # that differs in exactly one line — the pagerduty receiver's url —
+        # so its critical alerts land on a local sink instead of the real
+        # PagerDuty API. Never set for any other compose invocation.
+        source: ${ALERTMANAGER_CONFIG_FILE:-./infrastructure/observability/alertmanager/alertmanager.yml}
         target: /etc/alertmanager/alertmanager.yml
         read_only: true
       # The notification destination, as a file (BETA-P0-018). Git-ignored; see
