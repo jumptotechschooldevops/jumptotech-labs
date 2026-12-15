@@ -73,6 +73,8 @@ fails the build for one that does not:
 | a new host: prerequisites, preflight, deployment, smoke, upgrade, rollback | [development/production-host-readiness.md](development/production-host-readiness.md) |
 | the private beta on one host, in order: sizing, external setup, secrets, commands, validation, go-live checklist, stop conditions | [runbooks/private-beta-deployment.md](runbooks/private-beta-deployment.md) |
 | running the beta day to day; `prod` and the helpers | [runbooks/private-beta-operations.md](runbooks/private-beta-operations.md) |
+| the 10-student, 14-day beta quick-start: Google Sign-In setup, inviting and granting students, revoking and expiry, verified | [runbooks/private-beta-admin-guide.md](runbooks/private-beta-admin-guide.md) |
+| what a student reads before their first sign-in | [private-beta-student-guide.md](private-beta-student-guide.md) |
 | adding, removing and protecting student accounts: sign-in, access, sign-out, a stolen session, emergency revoke | [runbooks/identity-and-access.md](runbooks/identity-and-access.md) |
 | teaching a class: the classroom view, what to check when a student is stuck, P0–P3, when to escalate | [runbooks/instructor-guide.md](runbooks/instructor-guide.md) |
 | the first five-student class, in order: the day before, 30 and 5 minutes before, what students say during class, after class | [runbooks/first-class.md](runbooks/first-class.md) |
