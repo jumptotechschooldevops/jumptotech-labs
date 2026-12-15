@@ -29,6 +29,7 @@ const read = (file: string): string => readFileSync(path.join(REPO_ROOT, file), 
 const DB_PASSWORD = hex('database-password').slice(0, 32);
 const PRODUCTION = {
   NODE_ENV: 'production',
+  ADMISSION_APPROVED_EMAILS: 'student@example.com',
   AUTH_MODE: 'oidc',
   OIDC_ISSUER: 'https://issuer.example.com',
   OIDC_CLIENT_ID: 'jumptotech-labs',

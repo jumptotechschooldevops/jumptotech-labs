@@ -46,6 +46,11 @@ export const AUTHORITY_REFUSALS: ReadonlySet<string> = new Set([
   'ACCESS_NOT_ACTIVE',
   'LAB_NOT_IN_PLAN',
   'ACCESS_PLAN_UNAVAILABLE',
+  // Private-beta admission revoked the owner's account — docs/authentication.md
+  // §4.9. Reported by every `/internal/sessions/:id/activity` call, so an
+  // already-open terminal is closed within one throttle interval of the next
+  // activity report, the same as every other refusal in this set.
+  'AUTH_NOT_ADMITTED',
 ]);
 
 /**

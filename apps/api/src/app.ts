@@ -9,6 +9,7 @@ import { DevelopmentIdentityResolver } from './auth/resolvers.js';
 import { InMemoryUserRepository, isUserDirectory, type UserDirectory, type UserRepository } from './auth/users.js';
 import { BrowserSessionAuthenticator } from './auth/browser-authenticator.js';
 import { InMemoryAuthSessionStore, type AuthSessionStore } from './auth/browser-session.js';
+import { openAdmissionPolicy, type AdmissionPolicy } from './auth/admission.js';
 import { deriveTransactionKey } from './auth/cookies.js';
 import { requireTrustedOrigin } from './auth/origin-guard.js';
 import type { OidcBrowserClient } from './auth/oidc-client.js';
@@ -128,6 +129,17 @@ export interface CreateAppDeps {
    * when NODE_ENV=production.
    */
   identityResolver?: IdentityResolver;
+  /**
+   * Private-beta sign-in admission, gating the browser cookie path — both at
+   * the callback (before `users.upsert`) and on every subsequent
+   * cookie-authenticated request (`BrowserSessionAuthenticator`).
+   *
+   * Optional so every existing test keeps composing an app unchanged; absent
+   * means the open policy (admits everyone), which is also what the bearer
+   * path gets when `identityResolver` is built without one — see
+   * `buildIdentityResolver` and `resolvers.ts`.
+   */
+  admission?: AdmissionPolicy;
   /** One line per authorization decision. Never carries a credential. */
   authAudit?: AuthAuditLogger;
   /**
@@ -443,10 +455,12 @@ export function createApp(deps: CreateAppDeps): Express {
   const users = deps.browserAuth?.users ?? new InMemoryUserRepository();
   const identity = deps.identityResolver ?? new DevelopmentIdentityResolver(users);
   const authSessions = deps.browserAuth?.authSessions ?? new InMemoryAuthSessionStore();
+  const admission = deps.admission ?? openAdmissionPolicy();
   const browser = new BrowserSessionAuthenticator({
     sessions: authSessions,
     users,
     cookieName: deps.config.auth.cookie.name,
+    admission,
   });
   const authenticated = authenticate(
     identity,
@@ -504,6 +518,7 @@ export function createApp(deps: CreateAppDeps): Express {
       users,
       authSessions,
       browser,
+      admission,
       cookie: deps.config.auth.cookie,
       appUrl: deps.config.auth.browserFlow?.appUrl ?? deps.config.allowedOrigins[0] ?? '',
       /*
@@ -605,7 +620,7 @@ export function createApp(deps: CreateAppDeps): Express {
       sandboxWriteLimiter,
     }),
   );
-  app.use('/internal', createInternalRoutes({ ...deps, access, authSessions }));
+  app.use('/internal', createInternalRoutes({ ...deps, access, authSessions, users, admission }));
 
   app.use((_req, res) => {
     sendError(res, 404, { code: 'NOT_FOUND', message: 'No such endpoint' });

@@ -227,6 +227,13 @@ services:
       AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-jtt_session}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-}
       AUTH_COOKIE_DOMAIN: ${AUTH_COOKIE_DOMAIN:-}
+      # Private-beta sign-in admission (docs/authentication.md §4.9): open |
+      # allowlist. Empty follows NODE_ENV, exactly like ACCESS_POLICY below —
+      # allowlist under production (and loadConfig refuses to start there
+      # without ADMISSION_APPROVED_EMAILS), open otherwise. Fictional
+      # addresses only belong in .env, never in this file or version control.
+      ADMISSION_MODE: ${ADMISSION_MODE:-}
+      ADMISSION_APPROVED_EMAILS: ${ADMISSION_APPROVED_EMAILS:-}
       # --- session lifetimes (PLATFORM-002) ---
       MAX_SESSION_MINUTES: ${MAX_SESSION_MINUTES:-60}
       IDLE_TIMEOUT_MINUTES: ${IDLE_TIMEOUT_MINUTES:-20}

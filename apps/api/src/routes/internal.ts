@@ -35,6 +35,9 @@ import { asyncRoute, sendError, sendOk } from '../http.js';
 import { sessionErrorResponse } from './sessions.js';
 import { accessRefusalBody, type AccessControl } from '../access/entitlements.js';
 import type { AuthSessionStore } from '../auth/browser-session.js';
+import { AuthError } from '../auth/identity.js';
+import type { AdmissionPolicy } from '../auth/admission.js';
+import type { UserRepository } from '../auth/users.js';
 
 export interface InternalRoutesDeps {
   sessions: SessionManager;
@@ -50,6 +53,21 @@ export interface InternalRoutesDeps {
    * refused, because its sign-in cannot be shown to be live.
    */
   authSessions?: Pick<AuthSessionStore, 'findLive'>;
+  /**
+   * Private-beta admission (docs/authentication.md §4.9), re-checked on
+   * *every* terminal credential, activity and reconnect request — not only
+   * ones that happen to carry an `asid` claim. Absent, like `access`, means
+   * the open policy (admits everyone), so every existing test and
+   * deployment that does not configure a private beta is unchanged.
+   */
+  admission?: AdmissionPolicy;
+  /**
+   * Looked up by `session.ownerUserId` to get the owner's *current* stored
+   * email for the admission check above. Only `findById` is needed — this is
+   * never used to create or modify an account. Required whenever `admission`
+   * is in `allowlist` mode; see the fail-closed note at the call site.
+   */
+  users?: Pick<UserRepository, 'findById'>;
 }
 
 function secretsMatch(presented: unknown, expected: string): boolean {
@@ -183,6 +201,45 @@ export function createInternalRoutes(deps: InternalRoutesDeps): Router {
         message: 'That terminal token is not valid for this session.',
       });
       return null;
+    }
+
+    /*
+     * Private-beta admission — re-checked here, unconditionally, on every
+     * credential issuance, every reconnect, and every activity report.
+     *
+     * This runs regardless of whether the request carries an `asid` claim,
+     * which is what closes the gap the HTTP-boundary check (PLATFORM-010's
+     * `BrowserSessionAuthenticator`) left open: that check only re-proves
+     * admission for cookie-authenticated callers hitting ordinary `/api/*`
+     * routes. A bearer-started session's terminal token carries no `asid` at
+     * all (see the comment below), so it was skipping every re-check this
+     * route already did — cookie or bearer, admitted or since-revoked, made
+     * no difference to the terminal path. Checking the *owner*, not the
+     * credential kind, covers both uniformly.
+     *
+     * Fails closed: in `allowlist` mode, an owner account that cannot be
+     * found (`deps.users` absent, or the row genuinely missing) is refused
+     * exactly like a caller who fails the check — never treated as admitted
+     * by default because admission "could not be verified".
+     */
+    if (deps.admission && deps.admission.mode !== 'open') {
+      const owner = deps.users ? await deps.users.findById(session.ownerUserId) : null;
+      if (!owner) {
+        sendError(res, 401, {
+          code: 'AUTH_NOT_ADMITTED',
+          message: 'This account is not admitted to this deployment.',
+        });
+        return null;
+      }
+      try {
+        deps.admission.assertSessionAdmitted(owner);
+      } catch (error) {
+        sendError(res, 401, {
+          code: error instanceof AuthError ? error.code : 'AUTH_NOT_ADMITTED',
+          message: 'This account is not admitted to this deployment.',
+        });
+        return null;
+      }
     }
 
     /*

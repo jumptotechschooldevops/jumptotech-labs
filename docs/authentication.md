@@ -433,15 +433,21 @@ reachable once `NODE_ENV=production`.
   providers require it, and all require the post-logout URI to be registered.
   Keeping the ID token server-side for the hint, or choosing local-only logout,
   is a provider-dependent decision.
-- **WHO MAY SIGN IN — DECISION REQUIRED.** Any account the configured issuer
-  authenticates is admitted and provisioned as `STUDENT`. For a private beta,
-  restricting admission (a group/role claim, an email-domain rule, or an
-  invitation table) has to be chosen; it is not provider-neutral to guess.
-  **Who may use labs is now separate:** under `ACCESS_POLICY=entitlement` (the
-  production default) signing in grants no lab access; an operator grants it
-  per account ([commercial-access.md](commercial-access.md)). An admitted but
-  ungranted account can sign in, browse the catalog and read its own (empty)
-  history, and nothing else.
+- **WHO MAY SIGN IN — resolved for the private beta, §4.9.** Any account the
+  configured issuer authenticates used to be admitted and provisioned as
+  `STUDENT` with no further check. That gap is closed by an
+  application-level admission policy — see §4.9 — rather than by anything the
+  identity provider enforces. **This is a deliberate trade: Google OAuth
+  Testing-mode scoping was not adopted as the admission control, and
+  application-level admission replaces the previous provider-only admission
+  requirement.** Shipping it to the real beta is subject to explicit
+  release-owner approval of the configured allowlist (§4.9.5) — this document
+  records the mechanism and its limits, not that approval.
+  **Who may use labs is still separate:** under `ACCESS_POLICY=entitlement`
+  (the production default) signing in grants no lab access; an operator
+  grants it per account ([commercial-access.md](commercial-access.md)). An
+  admitted but ungranted account can sign in, browse the catalog and read its
+  own (empty) history, and nothing else.
 - **Durable sessions in production — resolved.** Production OIDC requires a
   PostgreSQL database and refuses to start without one (§4.2); there is no
   in-memory fallback for a private beta, where a restart would sign every
@@ -460,7 +466,172 @@ included), `network_error` (DNS, connection, TLS, timeout), `invalid_response`
 label. `JwksFetchFailing` alerts on the non-success outcomes; RB-14 uses the
 success series as a recovery check. Proven in `apps/api/test/jwks-fetch-metric.test.ts`.
 
-### 4.9 What CI must still prove
+### 4.9 Private-beta admission (application-level, `admission.ts`)
+
+#### 4.9.1 What this closes
+
+OIDC authentication (§1–4.8) proves *who* a caller is — a real, verified
+`(issuer, subject)` identity. It never asked *whether this deployment admits
+them*. Google OAuth in Testing mode with `openid profile email` scopes will
+hand back a verified token for any Google account that completes consent;
+nothing about Testing mode itself restricts sign-in to five named students.
+Lab-use entitlement (`ACCESS_POLICY=entitlement`, §4.7 above and
+[commercial-access.md](commercial-access.md)) gates *using a lab*, not
+*signing in or getting an account*. For a five-student private beta, that gap
+— any Google account can create an account and browse the platform — is the
+one this closes.
+
+**This is an application-level control, not a provider-level one.** The
+previous open question in §4.7 was whether to restrict admission with a
+provider mechanism (a Google Workspace/group claim, a hosted-domain check) or
+in this platform's own code. This change resolves it in favour of the
+platform's own code: `apps/api/src/auth/admission.ts`, gating sign-in before
+any provider-specific signal is trusted. **Shipping `ADMISSION_MODE=allowlist`
+to the real beta's identity provider and approved-email list needs the
+release owner to review and approve the configured addresses before go-live**
+— this document describes the mechanism; it is not that approval.
+
+#### 4.9.2 The policy
+
+`AdmissionPolicy` (`apps/api/src/auth/admission.ts`) has two modes:
+
+- `open` — every identity the OIDC provider verifies is admitted. The
+  behaviour before this change, and the only mode outside an explicitly
+  restricted private beta.
+- `allowlist` — only a claim that is **all** of the following is admitted:
+  - `email` is present;
+  - `email_verified` is the literal boolean `true` — not the string `"true"`,
+    not `1`, not absent. A verified-but-wrong-type claim is treated as
+    unverified, never coerced;
+  - the normalized (trimmed, lower-cased) address is on
+    `ADMISSION_APPROVED_EMAILS`.
+
+  Every refusal — missing email, unverified email, or an email not on the
+  list — raises the same `AUTH_NOT_ADMITTED` error with the same message.
+  Distinguishing them would tell an unadmitted caller which part of their
+  account to fix, the same oracle `oidc.ts` and `production-auth.ts` already
+  refuse to give for every other authentication failure.
+
+Admission never widens identity. `(issuer, subject)` stays the only
+canonical identifier (§1.1, `identity.ts`); email is never used to merge two
+accounts, assign a role, or grant an entitlement — admission is strictly an
+additional, revocable *gate*, applied on top of identity that was already
+established by signature verification.
+
+**Why `email_verified: true` is not treated as permanent.** A third party's
+verified-email claim says the provider confirmed control of the address at
+some point; it does not say the same person holds it indefinitely. Google's
+own documentation is explicit that email ownership on a federated identity is
+not a permanent guarantee — an address can be reassigned, a Workspace account
+can be deleted and its address freed and reused by someone else. That is why
+admission is re-checked on **every** request against the account's current
+state (§4.9.4), not only once at first sign-in.
+
+#### 4.9.3 Where it runs
+
+Three call sites, both of them strictly before the action they guard:
+
+| Call site | File | Runs before |
+|---|---|---|
+| Bearer-token sign-in | `OidcIdentityResolver.resolve` (`resolvers.ts`) | `UserRepository.upsert` — an unadmitted bearer token creates or updates no account |
+| Browser callback | `GET /auth/callback` (`routes/auth.ts`) | `UserRepository.upsert` **and** `AuthSessionStore.create` — an unadmitted callback creates no account and no browser session |
+| Every cookie-authenticated request | `BrowserSessionAuthenticator.authenticateSession` (`browser-authenticator.ts`) | every route behind `authenticate` and `/auth/session` |
+
+The third row is what makes removal effective immediately for a browser
+session that is already open. The cookie is only ever an index into a
+server-side session record (§1, the diagram at the top of
+`browser-authenticator.ts`); admission re-checks the **stored account's
+current email** against the **current configuration** on every single
+request, not the token that was verified at sign-in (which no longer exists
+by the time a later request arrives). Removing an address from
+`ADMISSION_APPROVED_EMAILS` and redeploying therefore refuses that session's
+very next request with `401 AUTH_NOT_ADMITTED` — no session-store row,
+cookie, or user record has to be touched for the removal to take effect.
+
+Operator and administrator access needs no separate mechanism: an
+administrator is admitted the same way a student is, by having their address
+on `ADMISSION_APPROVED_EMAILS`; their role (`STUDENT`/`INSTRUCTOR`/`ADMIN`)
+is the separate, database-assigned fact it always was (§1.1). The operator
+socket (`docs/runbooks/private-beta-operations.md`) is a local Unix socket
+behind its own authentication and is not part of the OIDC sign-in path at
+all, so it is unaffected by admission mode.
+
+#### 4.9.4 Configuration — fail-closed in production
+
+`ADMISSION_MODE` (`open` | `allowlist`) and `ADMISSION_APPROVED_EMAILS`
+(comma- or whitespace-separated addresses), loaded by
+`loadAdmissionConfig` in `apps/api/src/config.ts`:
+
+```sh
+# Private beta: only these five addresses may sign in. Fictional examples —
+# replace with the release owner's approved list before any real deployment.
+ADMISSION_MODE=allowlist
+ADMISSION_APPROVED_EMAILS=student1@example.com,student2@example.com,student3@example.com,student4@example.com,student5@example.com
+
+# Outside a restricted private beta (the default everywhere but production):
+ADMISSION_MODE=open
+```
+
+Production rules, checked by `loadConfig` after every other startup gate
+(§4.2) so a deployment broken for some other reason is told about that
+first:
+
+- **`ADMISSION_MODE` defaults to `allowlist` under `NODE_ENV=production`** —
+  not `open`, unlike most of this platform's other defaults. A private beta
+  that forgot to set the mode must fail toward "nobody new gets in," the
+  opposite of every other default's failure direction, because the default
+  failure mode this change exists to close is "everyone the identity
+  provider will vouch for gets in."
+- **An explicit `ADMISSION_MODE=open` under `NODE_ENV=production` is
+  refused.** That configuration is exactly the gap this change closes; it is
+  not available to be chosen back on by mistake.
+- **`ADMISSION_MODE=allowlist` with an empty or unset
+  `ADMISSION_APPROVED_EMAILS` is refused, in every environment.** An
+  allowlist with nothing on it would admit nobody usefully and is almost
+  certainly a misconfiguration, not an intended "nobody may sign in"
+  deployment — so it is a startup refusal, not a silent open or closed door.
+- **A malformed address in the list is refused**, not silently dropped —
+  `student@` or `not-an-email` stops the process rather than quietly
+  shrinking the allowlist by one entry nobody would notice is missing.
+- Addresses are normalized (trimmed, lower-cased, de-duplicated) at load, so
+  `Student1@Example.com` and `student1@example.com` are one entry.
+
+Secrets, bearer tokens, the allowlist itself and any claim value are never
+logged or placed in an error response — every refusal the policy raises
+carries the fixed, generic `AUTH_NOT_ADMITTED` message (§4.9.2) and nothing
+from the request.
+
+#### 4.9.5 Real-provider smoke tests, before enabling for the beta
+
+Everything above is proven against the in-process fake identity provider in
+`apps/api/test/admission.test.ts` and `admission-wiring.test.ts`. It
+has **not** been exercised against the real Google OIDC endpoint this
+deployment will actually use. Before `ADMISSION_MODE=allowlist` is enabled
+for the real beta, run both of these against the real issuer and record the
+result (not claimed passed here — this is the test plan, not the evidence):
+
+1. **Positive smoke test.** Sign in at `/auth/login` with a real Google
+   account whose address is on `ADMISSION_APPROVED_EMAILS` and whose Google
+   account has a verified email (the normal case for a non-Workspace Gmail
+   address, and for a Workspace account the admin has verified). Expect a
+   302 to the app with a session cookie set, and a `GET /auth/session`
+   response showing `authenticated: true` with that account's issuer and
+   subject.
+2. **Negative smoke test.** Sign in with a real Google account whose address
+   is deliberately **not** on the list. Expect the callback to redirect the
+   browser back into the app with `?signin=failed` (never a page of raw
+   JSON — §4.5's `isBrowserNavigation` handling), `GET /auth/session`
+   afterward showing `authenticated: false`, and no new row in `users` for
+   that account (checked directly against the database, since the API never
+   surfaces that fact itself).
+
+Record both results, including the Google account types tested (personal
+Gmail vs. Workspace, since `email_verified` behaviour can differ between
+them), in the release runbook before go-live. **Neither test has been run
+against the real provider as part of this change — do not treat §4.9 as
+validated against production Google OIDC until they have.**
+
+### 4.10 What CI must still prove
 
 - The suites in §4.3–4.5 run in `npm test` (api: `production-oidc-config`,
   `oidc-flow-hardening`; web: `token-storage`), alongside the P0-010 secret and

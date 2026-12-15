@@ -49,6 +49,15 @@ export interface VerifiedClaims {
    * authorization decision and is not part of anyone's identity.
    */
   nonce?: string;
+  /**
+   * The raw `email_verified` claim, exactly as the token carried it — never
+   * coerced to boolean here, so a malformed claim (the string `"true"`, `1`,
+   * anything but the literal boolean `true`) is visible to the admission
+   * policy as itself rather than laundered into a truthy pass. Absent when
+   * the token carried no such claim. Never consulted by an authorization
+   * decision; only by `admission.ts`.
+   */
+  emailVerified?: unknown;
 }
 
 export class AuthError extends Error {
@@ -60,7 +69,12 @@ export class AuthError extends Error {
       | 'AUTH_MISCONFIGURED'
       // The identity provider did not answer, or answered 5xx: an outage on
       // its side, not a mistake in this deployment's configuration.
-      | 'AUTH_PROVIDER_UNAVAILABLE',
+      | 'AUTH_PROVIDER_UNAVAILABLE'
+      // A verified identity, from a trusted issuer, that private-beta
+      // admission does not admit — see admission.ts. Deliberately coarse: the
+      // same code whether the email was missing, unverified, or simply not on
+      // the approved list.
+      | 'AUTH_NOT_ADMITTED',
     message: string,
     readonly remediation?: string,
   ) {

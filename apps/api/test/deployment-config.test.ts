@@ -19,6 +19,7 @@ import { assertAuthModeAllowed } from '../src/auth/resolvers.js';
 
 const PRODUCTION_ENV = {
   NODE_ENV: 'production',
+  ADMISSION_APPROVED_EMAILS: 'student@example.com',
   AUTH_MODE: 'oidc',
   OIDC_ISSUER: 'https://issuer.example.com',
   OIDC_CLIENT_ID: 'jumptotech-labs',

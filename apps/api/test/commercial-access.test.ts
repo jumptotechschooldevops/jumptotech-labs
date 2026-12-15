@@ -405,6 +405,7 @@ describe('ACCESS_POLICY configuration', () => {
     // The production fixture production-oidc-config.test.ts uses, reduced to what loadConfig needs.
     const production = {
       NODE_ENV: 'production',
+      ADMISSION_APPROVED_EMAILS: 'student@example.com',
       AUTH_MODE: 'oidc',
       OIDC_ISSUER: 'https://issuer.example.com/',
       OIDC_CLIENT_ID: 'jumptotech-labs',
