@@ -94,6 +94,7 @@ COPY services/sandboxd        services/sandboxd
 # services/observability/test/runtime-image-dependencies.test.ts holds every
 # Dockerfile to this, driven by the lockfile.
 COPY --from=build /app/services/observability/node_modules ./services/observability/node_modules
+COPY --from=build /app/services/lab-orchestrator/node_modules ./services/lab-orchestrator/node_modules
 
 # The broker owns nothing it runs on: a bug in it cannot rewrite its own source.
 RUN chown -R root:root /app && chmod -R a-w /app

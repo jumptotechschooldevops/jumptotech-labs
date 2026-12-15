@@ -157,14 +157,14 @@ export class LearningPathDefinitionError extends Error {
 function issueLines(error: z.ZodError): string[] {
   return error.issues.map((issue) => {
     const location = issue.path
-      .map((segment) => (typeof segment === 'number' ? `[${segment}]` : `.${segment}`))
+      .map((segment) => (typeof segment === 'number' ? `[${segment}]` : `.${String(segment)}`))
       .join('')
       .replace(/^\./, '');
     return `${location || '<root>'}: ${issue.message}`;
   });
 }
 
-function parseWith<T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, text: string, source: string, what: string): T {
+function parseWith<T>(schema: z.ZodType<T, unknown>, text: string, source: string, what: string): T {
   let raw: unknown;
   try {
     raw = parseYaml(text);

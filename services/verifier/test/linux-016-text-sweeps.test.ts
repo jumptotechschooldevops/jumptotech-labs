@@ -268,7 +268,7 @@ describe('LINUX-016 grades state, and never the route taken to it', () => {
     // correct solution never calls for sudo and the lab never grants more.
     const definition = await lab();
     const paths = [...definition.requirements, ...definition.setup.verify]
-      .map((r) => ('path' in r ? r.path : ''))
+      .map((r) => ('path' in r ? (r.path ?? '') : ''))
       .filter(Boolean);
 
     expect(paths.length).toBeGreaterThan(0);

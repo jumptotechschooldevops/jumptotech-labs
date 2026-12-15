@@ -116,6 +116,7 @@ COPY services/terminal        services/terminal
 # services/observability/test/runtime-image-dependencies.test.ts holds every
 # Dockerfile to this, driven by the lockfile.
 COPY --from=build /app/services/observability/node_modules ./services/observability/node_modules
+COPY --from=build /app/services/lab-orchestrator/node_modules ./services/lab-orchestrator/node_modules
 
 # Neither the service nor any shell owns anything in /app, so a student cannot
 # modify the service that is hosting them.

@@ -97,7 +97,13 @@ export async function fetchAuthSession(timeoutMs: number = SESSION_QUERY_TIMEOUT
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (cause) {
-    if (cause instanceof DOMException && (cause.name === 'TimeoutError' || cause.name === 'AbortError')) {
+    // Not `instanceof DOMException`: the signal that aborts this fetch and the
+    // exception it rejects with can come from different realms (Node's own
+    // AbortSignal/DOMException vs. a browser's, or vs. jsdom's in tests), and
+    // `instanceof` is realm-sensitive. The `name` is the portable part of a
+    // DOMException and is what every realm agrees on.
+    const name = cause !== null && typeof cause === 'object' && 'name' in cause ? cause.name : undefined;
+    if (name === 'TimeoutError' || name === 'AbortError') {
       throw new Error(`The API did not answer the session query within ${Math.round(timeoutMs / 1000)} seconds.`);
     }
     throw cause;
