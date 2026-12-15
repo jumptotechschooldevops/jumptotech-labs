@@ -1,0 +1,27 @@
+# Starts the production Compose stack after firewall verification.
+#
+# WantedBy=multi-user.target docker.service enables startup through
+# systemd. PartOf=docker.service propagates systemd stop/restart jobs.
+# This is not continuous monitoring and does not guarantee recovery
+# after every unexpected daemon or container failure.
+#
+# Compose on-failure policies do not start stopped containers when
+# the daemon starts. The guard runs compose up after verification.
+# This may also restart manually stopped services.
+#
+# Validate the actual dependency graph and recovery behavior on Linux.
+
+[Unit]
+Description=JTT production stack start, gated on verified firewall readiness
+After=docker.service jtt-host-firewall.service jtt-kind-firewall.service
+Requires=jtt-host-firewall.service jtt-kind-firewall.service
+Wants=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/compose-guard-start.sh
+
+[Install]
+WantedBy=multi-user.target docker.service

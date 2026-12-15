@@ -58,9 +58,17 @@ export const PRODUCTION_PUBLICATIONS = Object.freeze([
 
 /**
  * The one restart policy production uses (docker-compose.production.yml,
- * BETA-overnight hardening, pinned by private-beta-operations.test.ts).
- * `unless-stopped`, never `always`: `prod stop web` is the runbook's only way to
- * take the site down, and `always` would undo it at the next daemon restart.
+ * pinned by private-beta-operations.test.ts). `on-failure:5`, never
+ * `unless-stopped` or `always`: `unless-stopped`/`always` are also Docker's
+ * daemon-start reconciliation signal, so dockerd would restore every such
+ * container the moment it starts — before the host/kind firewall units have
+ * necessarily finished applying rules on an EC2 reboot. `on-failure` is never
+ * consulted by that reconciliation; only `jtt-compose-guard.service` starts
+ * containers after a boot, once firewall rules are verified actually loaded.
+ * `prod stop web` (runbook §3) still stays stopped under `on-failure`, same
+ * as it did under `unless-stopped`. The `:5` cap means a service failing 5
+ * times running does not recover on its own — see docker-compose.production.yml's
+ * "Unattended restart" section for that residual risk.
  */
 /** The container-track images the api reads; each must reach it from .env. */
 export const SANDBOX_IMAGE_VARIABLES = Object.freeze([
@@ -70,7 +78,7 @@ export const SANDBOX_IMAGE_VARIABLES = Object.freeze([
   'CICD_SANDBOX_IMAGE',
 ] as const);
 
-export const PRODUCTION_RESTART_POLICY = 'unless-stopped';
+export const PRODUCTION_RESTART_POLICY = 'on-failure:5';
 
 /**
  * How long PostgreSQL's health check must tolerate "not ready" on a new

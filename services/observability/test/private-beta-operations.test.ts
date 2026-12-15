@@ -416,9 +416,16 @@ describe('monitoring joins production without becoming reachable', () => {
  * operator happens to look. The runbook's health check (§2) is five minutes
  * before a class, which is not a supervisor.
  *
- * `unless-stopped` rather than `always`, everywhere: `prod stop web` is the
- * runbook's only way to take the site down (§3), and `always` would bring it
- * back at the next daemon start.
+ * `on-failure:5` rather than `unless-stopped` or `always`, everywhere:
+ * `unless-stopped`/`always` are also Docker's daemon-start reconciliation
+ * signal, so dockerd would restore every such container the moment it
+ * starts — before the host/kind firewall units have necessarily finished
+ * applying rules on a reboot. `on-failure` is never consulted by that
+ * reconciliation; only `jtt-compose-guard.service` starts containers after a
+ * boot, once firewall rules are verified actually loaded
+ * (scripts/wait-for-security-ready.sh). `prod stop web` (§3) still stays
+ * stopped under `on-failure`. The `:5` cap means a service failing 5 times
+ * running does not recover on its own.
  *
  * Development deliberately gets none. A container that died on a laptop should
  * stay dead, where it is read.
@@ -438,20 +445,20 @@ describe('the production stack comes back by itself', () => {
 
   it('gives every production platform service an unattended restart', () => {
     for (const service of ['postgres', 'api', 'terminal', 'sandboxd', 'web']) {
-      expect(block(production, service), service).toMatch(/^\s+restart: unless-stopped$/m);
+      expect(block(production, service), service).toMatch(/^\s+restart: on-failure:5$/m);
     }
   });
 
   it('gives monitoring one too — it is the component whose absence no alert can report', () => {
     for (const service of ['prometheus', 'alertmanager', 'grafana']) {
-      expect(block(productionObservability, service), service).toMatch(/^\s+restart: unless-stopped$/m);
+      expect(block(productionObservability, service), service).toMatch(/^\s+restart: on-failure:5$/m);
     }
   });
 
-  it('never uses `always`, which would undo the runbook\'s only way to take the site down', () => {
+  it('never uses `always` or `unless-stopped`, which would have Docker restore every container at daemon start', () => {
     for (const text of [production, productionObservability]) {
       expect(text).not.toMatch(/^\s+restart:\s*always\s*$/m);
-      expect(text).not.toMatch(/^\s+restart:\s*on-failure/m);
+      expect(text).not.toMatch(/^\s+restart:\s*unless-stopped\s*$/m);
     }
   });
 

@@ -28,7 +28,7 @@ groups:
 
       # A service that keeps coming back.
       #
-      # `restart: unless-stopped` (docker-compose.production.yml) is what keeps
+      # `restart: on-failure:5` (docker-compose.production.yml) is what keeps
       # a crashed service from staying down on an unattended host. It also means
       # ServiceDown can miss the outage it exists for: `up == 0 for: 2m` needs
       # two *continuous* minutes, and a container that dies, restarts, serves a

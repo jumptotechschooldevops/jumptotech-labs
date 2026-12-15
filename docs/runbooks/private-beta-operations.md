@@ -10,11 +10,11 @@ which is organised by what you see (A–U).
 |---|---|
 | **Capacity contract** | `MAX_ACTIVE_SESSIONS=5`, `MAX_ACTIVE_SESSIONS_PER_STUDENT=1` |
 | **Public exposure** | 443 (HTTPS) and 80 (redirect, ACME) only — BETA-P0-012/017 |
-| **Operator access** | SSH to the host; Grafana through a tunnel to `127.0.0.1:3001` |
-| **Unattended restart** | `restart: unless-stopped` on every production service (§6.1). A service you `stop` stays stopped |
+| **Operator access** | AWS Systems Manager access; Grafana through an authorized tunnel to `127.0.0.1:3001` |
+| **Unattended restart** | `restart: on-failure:5` on every production service (§6.1). A manually stopped service may restart when the Compose guard runs; a service that fails 5 times in a row stays down until an operator restarts it |
 | **Alert delivery** | **DECISION REQUIRED** (§8). Until decided, alerts are seen only in Grafana and `amtool` |
 | **Proven** | Rules, alerts, dashboard queries and exposure are tested in CI (`npm test`, `scripts/check-observability.sh`, `make secrets-check`). The production overlay renders with `docker compose config`. Five concurrent students on the real runtime pass the release gate `make beta-validate` ([five-student-beta-validation.md](five-student-beta-validation.md), BETA-P0-019) |
-| **Not proven** | A production host. None exists yet. Every command below is the command that host runs, and none has been run on one. |
+| **Not proven** | Controlled startup and recovery on the production host. Linux recovery validation is required before student admission. |
 
 ---
 
@@ -329,21 +329,93 @@ Look at §2 first, and restart one component at a time.
 
 ### 6.1 What restarts by itself
 
-Every production service carries `restart: unless-stopped`, so a crashed
-container, an out-of-memory kill and a host reboot bring the stack back without
-an operator. Three things follow from the exact policy:
+Every production service carries `restart: on-failure:5`, so a crashed
+container or an out-of-memory kill brings that container back without an
+operator, up to 5 attempts. **A host reboot or a `dockerd` restart does
+NOT bring the stack back by itself** — `on-failure` is never consulted by
+Docker's daemon-start container reconciliation the way `unless-stopped` was.
+Instead, `jtt-compose-guard.service` (a systemd oneshot, enabled at boot)
+verifies `jtt-host-firewall.service`/`jtt-kind-firewall.service` have
+actually loaded their rules (`scripts/wait-for-security-ready.sh` — checked
+against the kernel, not just whether the units exited 0) and only then runs
+`prod up -d --wait`. This closes the window where Docker used to restore
+`unless-stopped` containers before the firewall was in place on a reboot.
+Four things follow from the exact policy:
 
-- **A service you stopped stays stopped**, including across a reboot. That is
-  what makes §3's `prod stop web` a real way to take the site down. Use `stop`,
-  not `kill`.
-- **A container that cannot start restarts in a loop.** The expected case is
-  the web tier with no valid certificate: its gate fails closed, and it comes
-  back on its own once [`make tls-install`](production-tls.md) has run. Read
-  `prod logs --tail 50 web` rather than the repeated restarts.
+- **A manually stopped service may restart when the Compose guard runs.**
+  Do not rely on `prod stop web` to preserve a maintenance window across
+  host or Docker restarts. Keep student admission closed during maintenance.
+- **A container that cannot start restarts in a loop, up to 5 times, then stays
+  down.** The expected case is the web tier with no valid certificate: its
+  gate fails closed, and it comes back on its own once
+  [`make tls-install`](production-tls.md) has run — as long as that happens
+  within 5 attempts. Read `prod logs --tail 50 web` rather than the repeated
+  restarts.
+- **The 5-attempt cap is a real limitation, not just the old infinite retry
+  with a number attached.** A service failing for a *transient* reason (slow
+  disk, postgres not yet accepting connections) can exhaust its 5 attempts and
+  stay down even though the underlying condition would have cleared on
+  attempt 6. Unlike `unless-stopped`, this does not self-heal — check
+  `prod ps` for an `Exit` state, not only `unhealthy`, and run
+  `prod up -d <service>` to restart it manually.
 - **Coming back is not the same as being healthy.** `restart` returns a
   process; §2 is still what says the platform is serving. A service that
   restarted while students were working lost their in-flight work exactly as
   the table below describes.
+
+**Rollback — operator approval required.** This restores the previous
+automatic restart behavior and can reopen the startup exposure window.
+Keep student admission closed and drain sessions before rollback.
+
+To revert to the pre-2026-12 behavior: on the host, run
+`sudo systemctl disable --now jtt-compose-guard.service`, remove
+`/etc/systemd/system/jtt-compose-guard.service` and
+`/etc/systemd/system/jtt-kind-recovery.service.d/10-controlled-recovery.conf`,
+`sudo systemctl daemon-reload`, then change `restart: on-failure:5` back to
+`restart: unless-stopped` in both `docker-compose.production.yml` and
+`docker-compose.production-observability.yml` and `prod up -d` once by hand.
+Nothing here touches data, volumes or the kind cluster itself. If
+`harden-production-host.sh` step 4 has also run,
+`sudo docker update --restart=on-failure:1 jumptotech-labs-control-plane`
+restores Docker's own autonomous restart of the kind node (see below for why
+that is no longer the default).
+
+**Kind node recovery, corrected.** `scripts/kind-controlled-recovery.sh`
+(the sole `ExecStart` of `jtt-kind-recovery.service` once the drop-in is
+installed) never issues `systemctl restart jtt-kind-firewall.service`: that
+unit requires and runs after `jtt-kind-recovery.service` itself, so a
+synchronous restart issued from inside this unit's own `ExecStart` deadlocks
+systemd (it cannot start kind-firewall until kind-recovery is "active", which
+only happens once this script exits — which it cannot do while blocked
+waiting on that restart). The script instead calls
+`/usr/local/sbin/jtt-kind-firewall` directly, bypassing systemd's dependency
+graph for that one step. `harden-production-host.sh` step 4 also disables
+Docker's own restart policy on the kind node container
+(`docker update --restart=no jumptotech-labs-control-plane`) — otherwise
+Docker's restart manager can bring that container back on its own the moment
+it exits, entirely outside this controlled path, with firewall rules still
+bound to whatever interface the old container had.
+
+The readiness marker (`/run/jtt/kind-ready`) is informational.
+Recovery inserts destination-subnet DROP rules in DOCKER-USER,
+preserving the metadata DROP as the first rule in each family.
+
+This is not complete workload isolation. Same-node traffic,
+outbound traffic and existing workloads require separate protection.
+A partial cleanup failure can remove one family's temporary lockout
+before another fails. The record is retained and readiness is refused.
+
+Keep student admission closed and drain existing student sessions
+before planned recovery. Unexpected recovery behavior must be
+validated on Linux before admitting students.
+
+`wait-for-security-ready.sh`'s
+positive control (proving its own probe mechanism works before trusting a
+metadata/kubelet-port result) targets the kind node's API server on port
+6443, not SSH — sshd is disabled on this host, so port 22 is not a usable
+signal. The same script also reads the kubelet-port (10250) DROP rule
+directly from inside the kind node, for both `iptables` and `ip6tables`, and
+checks it is not shadowed by an earlier `ACCEPT` on the same port.
 
 `prod ps` shows a restart as a low uptime against an old `CREATED`.
 `ServiceRestartLoop` alerts on api, terminal or sandboxd going down and up
@@ -519,7 +591,7 @@ Never delete `auth_sessions` rows with SQL.
 - Per-container CPU and memory are not measured (docs/observability.md §8).
 - Pod Security admission denials (P0-016) show only as failed provisioning steps.
 - No alert is proven to reach a person (§8).
-- One host, one instance of each service: no failover. `restart: unless-stopped`
+- One host, one instance of each service: no failover. `restart: on-failure:5`
   (§6.1) brings a service back **on this host**; it moves nothing anywhere, and
   a host that is gone stays gone.
 - Restarts are alerted on for the three scraped services only

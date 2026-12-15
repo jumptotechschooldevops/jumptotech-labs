@@ -115,7 +115,7 @@ function shipped(): ResolvedCompose {
     },
   };
   for (const service of Object.values(services)) {
-    service.restart = 'unless-stopped';
+    service.restart = contract.PRODUCTION_RESTART_POLICY;
     service.logging = { driver: 'json-file', options: { 'max-size': '10m', 'max-file': '5' } };
   }
   services.postgres!.stop_grace_period = '1m0s';
@@ -458,7 +458,7 @@ describe('the contract restates declarations it does not own', () => {
 
   it('requires the restart policy the production overlays ship', () => {
     const { PRODUCTION_RESTART_POLICY } = contract;
-    expect(PRODUCTION_RESTART_POLICY).toBe('unless-stopped');
+    expect(PRODUCTION_RESTART_POLICY).toBe('on-failure:5');
     for (const file of ['docker-compose.production.yml', 'docker-compose.production-observability.yml']) {
       expect(read(file)).toContain(`restart: ${PRODUCTION_RESTART_POLICY}`);
     }

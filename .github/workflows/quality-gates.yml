@@ -269,6 +269,20 @@ jobs:
       - name: Production-host scripts fail closed and change nothing
         run: bash scripts/test-production-host-scripts.sh
 
+      # compose-guard-start.sh, wait-for-security-ready.sh and
+      # kind-controlled-recovery.sh against fakes: a verified firewall is
+      # required before the stack starts, kind recovery never marks ready
+      # without reapplying and re-verifying firewall rules, and two
+      # concurrent recoveries never race.
+      - name: Fail-closed startup gate behaves correctly under every firewall/kind failure mode
+        run: bash scripts/test-fail-closed-startup.sh
+
+      # Same gate, but across multiple invocations sharing one fake kernel
+      # and one fake systemd: cold boot, a failed recovery followed by a
+      # retry, and a full successful lockout install-then-removal cycle.
+      - name: Fail-closed startup gate behaves correctly across shared firewall/systemd state (cold boot, retry, lockout removal)
+        run: bash scripts/test-fail-closed-startup-integration.sh
+
       # The support bundle an operator sends after an incident: sentinels planted
       # in .env, logs, SQL, query strings, owner ids and terminal lines never
       # reach it; only read-only verbs run; a leak deletes it.
