@@ -237,3 +237,17 @@ describe('loadAdmissionConfig', () => {
     expect(config.approvedEmails).toEqual(new Set(['alice@example.com', 'bob@example.com']));
   });
 });
+
+describe('admission email validation complexity', () => {
+  it('rejects a long malformed address without polynomial backtracking', () => {
+    const malformed = '!@!.' + '!.'.repeat(50000) + '@';
+
+    expect(() =>
+      loadAdmissionConfig({
+        NODE_ENV: 'production',
+        ADMISSION_MODE: 'allowlist',
+        ADMISSION_APPROVED_EMAILS: malformed,
+      }),
+    ).toThrow(/not a valid email/);
+  });
+});

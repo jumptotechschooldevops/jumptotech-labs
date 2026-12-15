@@ -544,7 +544,21 @@ function accessPolicyFromEnv(env: NodeJS.ProcessEnv): AccessPolicy {
 }
 
 /** `a@b.example, c@d.example` → lower-cased, trimmed, de-duplicated addresses. */
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function hasValidEmailShape(email: string): boolean {
+  const at = email.indexOf('@');
+
+  if (at <= 0 || at !== email.lastIndexOf('@')) {
+    return false;
+  }
+
+  if (/\s/.test(email)) {
+    return false;
+  }
+
+  const dot = email.lastIndexOf('.');
+
+  return dot > at + 1 && dot < email.length - 1;
+}
 
 function approvedEmailsFromEnv(env: NodeJS.ProcessEnv, name: string): Set<string> {
   const raw = env[name]?.trim();
@@ -555,7 +569,7 @@ function approvedEmailsFromEnv(env: NodeJS.ProcessEnv, name: string): Set<string
     const email = entry.trim().toLowerCase();
     if (!email) continue;
     index += 1;
-    if (!EMAIL_SHAPE.test(email)) {
+    if (!hasValidEmailShape(email)) {
       /*
        * By position, never by value — the same rule `productionAuthProblems`
        * already applies to `ALLOWED_ORIGINS` entries.
