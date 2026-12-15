@@ -232,6 +232,8 @@ function envExampleValues(): Record<string, string> {
 
 function completeBetaEnvironment(): Record<string, string> {
   return {
+    ADMISSION_MODE: 'allowlist',
+    ADMISSION_APPROVED_EMAILS: 'student1@example.com,student2@example.com,student3@example.com,student4@example.com,student5@example.com',
     RUNTIME_OWNER_ID: 'production-config-self-test',
     PUBLIC_ORIGIN: 'https://labs.production-check.invalid',
     ALLOWED_ORIGINS: 'https://labs.production-check.invalid',
@@ -382,6 +384,22 @@ function scenarios(base: Record<string, string>): Scenario[] {
     },
     { name: 'a parent-domain session cookie is a warning', change: { AUTH_COOKIE_DOMAIN: 'production-check.invalid' }, expectFail: [], expectWarn: ['gates.origins'] },
     { name: 'starting with launches paused is a warning', change: { LAB_LAUNCHES_PAUSED: 'true' }, expectFail: [], expectWarn: ['capacity.launches'] },
+    {
+      name: 'a missing admission allowlist is refused',
+      change: { ADMISSION_APPROVED_EMAILS: null },
+      expectFail: ['loader.api'],
+    },
+    {
+      name: 'an empty admission allowlist is refused',
+      change: { ADMISSION_APPROVED_EMAILS: '' },
+      expectFail: ['loader.api'],
+    },
+    {
+      name: 'open admission in production is refused',
+      change: { ADMISSION_MODE: 'open' },
+      expectFail: ['loader.api'],
+    },
+
     // docs/commercial-access.md: allowed, but the one setting that admits every signed-in account.
     { name: 'ACCESS_POLICY=open is a warning', change: { ACCESS_POLICY: 'open' }, expectFail: [], expectWarn: ['access.policy'] },
     { name: 'an ACCESS_POLICY the api does not know is refused', change: { ACCESS_POLICY: 'closed' }, expectFail: ['loader.api'] },
