@@ -48,6 +48,7 @@ import {
   scopeProblems,
 } from './auth/production-auth.js';
 import { isValidCookieName } from './auth/cookies.js';
+import type { AdmissionConfig } from './auth/admission.js';
 import {
   loadObservabilityConfig,
   assertProductionSecrets,
@@ -209,6 +210,8 @@ export interface ApiConfig {
    */
   publicOrigin: string | undefined;
   auth: AuthConfig;
+  /** Private-beta sign-in admission, applied before authentication grants access. */
+  admission: AdmissionConfig;
   /** Deployment health the API reports for operators (BETA-P0-018). */
   operations: OperationsConfig;
 }
@@ -538,6 +541,99 @@ function accessPolicyFromEnv(env: NodeJS.ProcessEnv): AccessPolicy {
   if (!raw) return (env.NODE_ENV ?? '').trim() === 'production' ? 'entitlement' : 'open';
   if (raw === 'open' || raw === 'entitlement') return raw;
   throw new Error("ACCESS_POLICY must be 'open' or 'entitlement'; it is set to something else.");
+}
+
+/** `a@b.example, c@d.example` → lower-cased, trimmed, de-duplicated addresses. */
+function hasValidEmailShape(email: string): boolean {
+  const at = email.indexOf('@');
+
+  if (at <= 0 || at !== email.lastIndexOf('@')) {
+    return false;
+  }
+
+  if (/\s/.test(email)) {
+    return false;
+  }
+
+  const dot = email.lastIndexOf('.');
+
+  return dot > at + 1 && dot < email.length - 1;
+}
+
+function approvedEmailsFromEnv(env: NodeJS.ProcessEnv, name: string): Set<string> {
+  const raw = env[name]?.trim();
+  if (!raw) return new Set();
+  const emails = new Set<string>();
+  let index = 0;
+  for (const entry of raw.split(/[\s,]+/)) {
+    const email = entry.trim().toLowerCase();
+    if (!email) continue;
+    index += 1;
+    if (!hasValidEmailShape(email)) {
+      /*
+       * By position, never by value — the same rule `productionAuthProblems`
+       * already applies to `ALLOWED_ORIGINS` entries.
+       *
+       * `loadConfig`'s refusal message reaches the container's startup log
+       * (and, via `authErrorResponse`/`refusal()` test helpers, can end up in
+       * a test failure's output too), both of which are places a student
+       * address must never land. Naming the entry by its position in the
+       * list is enough for the operator who set it to find and fix it
+       * without the address itself ever being echoed anywhere.
+       */
+      throw new Error(`${name} entry ${index} is not a valid email address.`);
+    }
+    emails.add(email);
+  }
+  return emails;
+}
+
+/**
+ * Private-beta sign-in admission — the application-level gate described in
+ * docs/private-beta-admission.md.
+ *
+ * `ADMISSION_MODE` is `open` (every identity the OIDC provider verifies is
+ * admitted — the behaviour before this existed) or `allowlist` (only a
+ * verified `email_verified: true` address on `ADMISSION_APPROVED_EMAILS` is
+ * admitted). Production defaults to `allowlist` rather than inheriting the
+ * `open` default used everywhere else, because a private beta that forgot to
+ * set the mode must fail toward "nobody new gets in" rather than "everyone
+ * the identity provider will vouch for gets in" — the same reasoning
+ * `accessPolicyFromEnv` already applies to lab access, now applied to sign-in
+ * itself. A production deployment that explicitly asks for `open` is refused:
+ * that configuration is exactly the gap this change closes.
+ */
+export function loadAdmissionConfig(env: NodeJS.ProcessEnv = process.env): AdmissionConfig {
+  const production = isProductionEnv(env);
+  const raw = env.ADMISSION_MODE?.trim().toLowerCase();
+  let mode: 'open' | 'allowlist';
+  if (!raw) {
+    mode = production ? 'allowlist' : 'open';
+  } else if (raw === 'open' || raw === 'allowlist') {
+    mode = raw;
+  } else {
+    throw new Error(`ADMISSION_MODE must be 'open' or 'allowlist'; it is set to '${raw}'.`);
+  }
+
+  const approvedEmails = approvedEmailsFromEnv(env, 'ADMISSION_APPROVED_EMAILS');
+
+  if (production && mode !== 'allowlist') {
+    throw new Error(
+      "NODE_ENV=production refuses ADMISSION_MODE=open: a private-beta deployment must admit only " +
+        'approved students, not every identity the OIDC provider will verify. ' +
+        'Set ADMISSION_MODE=allowlist and ADMISSION_APPROVED_EMAILS.',
+    );
+  }
+  if (mode === 'allowlist' && approvedEmails.size === 0) {
+    throw new Error(
+      'ADMISSION_MODE=allowlist requires ADMISSION_APPROVED_EMAILS to list at least one approved ' +
+        'address (comma- or whitespace-separated). An empty or missing allowlist would admit nobody ' +
+        'usefully, which is almost certainly not what was intended — this is a refusal to start, not a ' +
+        'silent open door.',
+    );
+  }
+
+  return { mode, approvedEmails };
 }
 
 function boolFromEnv(env: NodeJS.ProcessEnv, name: string, fallback: boolean): boolean {
@@ -1030,6 +1126,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     ? resolveDatabaseTransport(progress.database, env, 'api').mode
     : null;
 
+  /*
+   * Admission, last — after every other gate has had the chance to name the
+   * problem it exists to name. A deployment broken for some other reason
+   * (a localhost PUBLIC_ORIGIN, a missing secret, an unverifiable broker TLS
+   * setup) should still be told about that first; admission is the final,
+   * independent refusal, not one that masks the others.
+   */
+  const admission = loadAdmissionConfig(env);
+
   return {
     /*
      * `oidc` is the default on purpose.
@@ -1075,6 +1180,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
       },
       nodeEnv: env.NODE_ENV,
     },
+    admission,
     port: intFromEnv(env, 'API_PORT', 4000),
     labsDir: env.LABS_DIR ?? path.join(repoRoot, 'labs'),
     provider: env.LAB_PROVIDER ?? 'kind',

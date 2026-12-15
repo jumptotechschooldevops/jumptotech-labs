@@ -107,6 +107,17 @@ services:
       # database transport — runs. `.env` cannot turn them back off.
       NODE_ENV: production
       AUTH_MODE: oidc
+      # ADMISSION_MODE and ADMISSION_APPROVED_EMAILS are NOT re-declared here:
+      # docker-compose.yml's `api.environment` already maps both through from
+      # .env (like ACCESS_POLICY just below it there), and compose merges
+      # environment maps across files, so this overlay does not need to repeat
+      # a key it is not changing. Not pinned to a fixed value, unlike
+      # AUTH_MODE: NODE_ENV=production already defaults ADMISSION_MODE to
+      # `allowlist` and refuses an explicit `open` or an empty
+      # ADMISSION_APPROVED_EMAILS at startup (docs/authentication.md §4.9).
+      # The actual approved addresses belong in .env, reviewed by the release
+      # owner before go-live — never in this file, and never a real student
+      # address in version control.
       # Required here, not defaulted to empty as in the base file: the edge's
       # certificate must name this origin's host, and compose refuses to start
       # either service without it.

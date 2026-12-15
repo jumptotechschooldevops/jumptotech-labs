@@ -25,11 +25,18 @@ import { AuthError, type AuthenticatedUser } from './identity.js';
 import type { AuthSessionStore } from './browser-session.js';
 import { parseCookies } from './cookies.js';
 import type { UserRepository } from './users.js';
+import { openAdmissionPolicy, type AdmissionPolicy } from './admission.js';
 
 export interface BrowserSessionAuthenticatorOptions {
   sessions: AuthSessionStore;
   users: UserRepository;
   cookieName: string;
+  /**
+   * Private-beta admission, re-checked on every cookie-authenticated request
+   * against the stored account's current email. Defaults to the open policy,
+   * which admits everyone — the pre-existing behaviour.
+   */
+  admission?: AdmissionPolicy;
 }
 
 /**
@@ -52,11 +59,13 @@ export class BrowserSessionAuthenticator {
   readonly #sessions: AuthSessionStore;
   readonly #users: UserRepository;
   readonly #cookieName: string;
+  readonly #admission: AdmissionPolicy;
 
   constructor(options: BrowserSessionAuthenticatorOptions) {
     this.#sessions = options.sessions;
     this.#users = options.users;
     this.#cookieName = options.cookieName;
+    this.#admission = options.admission ?? openAdmissionPolicy();
   }
 
   get cookieName(): string {
@@ -105,6 +114,17 @@ export class BrowserSessionAuthenticator {
         'Sign in again.',
       );
     }
+
+    /*
+     * Admission, re-checked every request — not only at the cookie's birth.
+     *
+     * The token that created this session is long gone; this checks the
+     * stored account's *current* email against the *current* configuration.
+     * That is what makes removing an address from the allowlist take effect
+     * immediately for a session that is already open, with no change to the
+     * session row, the cookie, or the user's account.
+     */
+    this.#admission.assertSessionAdmitted(user);
 
     return { user, authSessionId: record.authSessionId };
   }

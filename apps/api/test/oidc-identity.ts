@@ -34,6 +34,13 @@ export interface FakeIdpUser {
   subject: string;
   email?: string;
   name?: string;
+  /**
+   * The raw `email_verified` claim this user's next token carries. Omitted by
+   * default, matching a real provider that may not send the claim at all;
+   * pass any JSON value (not only boolean) to exercise admission's rejection
+   * of a malformed claim shape.
+   */
+  emailVerified?: unknown;
 }
 
 interface PendingCode {
@@ -191,6 +198,7 @@ export async function startFakeIdentityProvider(): Promise<FakeIdentityProvider>
           const idToken = await new SignJWT({
             ...(pending.user.email ? { email: pending.user.email } : {}),
             ...(pending.user.name ? { name: pending.user.name } : {}),
+            ...(pending.user.emailVerified !== undefined ? { email_verified: pending.user.emailVerified } : {}),
             ...(nonce ? { nonce } : {}),
             ...(o.azp ? { azp: o.azp } : {}),
             ...(iat === null ? {} : { iat }),

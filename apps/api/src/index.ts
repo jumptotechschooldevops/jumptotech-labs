@@ -16,6 +16,7 @@ import {
   SessionReaper,
 } from '@jumptotech/lab-orchestrator';
 import { buildIdentityResolver } from './auth/resolvers.js';
+import { AdmissionPolicy } from './auth/admission.js';
 import { authzDecisionLabels } from './auth/middleware.js';
 import { buildSandboxComposition } from './composition.js';
 import { OidcTokenVerifier } from './auth/oidc.js';
@@ -315,10 +316,27 @@ async function main(): Promise<void> {
       : 'lab access is OPEN to every signed-in account (ACCESS_POLICY=open)',
   );
 
+  /*
+   * Private-beta admission — applied before authentication ever grants
+   * access, on both the bearer and browser paths (buildIdentityResolver below,
+   * and the browser sign-in wiring further down). `open` unless explicitly
+   * restricted; production defaults to `allowlist` and fails closed on an
+   * empty or invalid allowlist — see `loadAdmissionConfig`.
+   */
+  const admission = new AdmissionPolicy(config.admission);
+  logger.info(
+    'config.loaded',
+    {},
+    config.admission.mode === 'allowlist'
+      ? `private-beta admission is ON: ${config.admission.approvedEmails.size} approved address(es)`
+      : 'private-beta admission is OFF (ADMISSION_MODE=open) — every identity the OIDC provider verifies is admitted',
+  );
+
   const onJwksFetch = jwksFetchMetricHook(metrics.auth);
   const identityResolver = buildIdentityResolver({
     config: { mode: config.auth.mode, nodeEnv: config.auth.nodeEnv },
     users,
+    admission,
     ...(config.auth.oidc
       ? { verifier: new OidcTokenVerifier({ ...config.auth.oidc, onJwksFetch }) }
       : {}),
@@ -523,6 +541,7 @@ async function main(): Promise<void> {
     config,
     learningPaths,
     identityResolver,
+    admission,
     browserAuth: { users, authSessions, client: browserClient, idTokenVerifier },
     access,
     sessionEvents,

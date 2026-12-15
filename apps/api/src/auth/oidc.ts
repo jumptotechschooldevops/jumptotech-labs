@@ -237,6 +237,10 @@ export class OidcTokenVerifier implements TokenVerifier {
       // Carried through for the browser flow's replay check. Absent on a bearer
       // access token, which never had an authorization request to bind to.
       ...(claimString(payload, 'nonce') ? { nonce: claimString(payload, 'nonce')! } : {}),
+      // Raw, not coerced — a non-boolean claim must stay visible as itself to
+      // the admission policy. Absent only when the token carried no claim at
+      // all; present (and possibly `false`) otherwise.
+      ...(payload.email_verified !== undefined ? { emailVerified: payload.email_verified } : {}),
     };
   }
 }

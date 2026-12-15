@@ -37,6 +37,7 @@ import { assertNonceMatches } from '../auth/oidc-client.js';
 import { safeEquals } from '../auth/oidc-client.js';
 import type { TokenVerifier } from '../auth/oidc.js';
 import type { UserRepository } from '../auth/users.js';
+import { openAdmissionPolicy, type AdmissionPolicy } from '../auth/admission.js';
 import {
   clearCookie,
   openTransaction,
@@ -68,6 +69,12 @@ export interface AuthRoutesDeps {
   users: UserRepository;
   authSessions: AuthSessionStore;
   browser: BrowserSessionAuthenticator;
+  /**
+   * Private-beta admission, gating the callback strictly before `users.upsert`
+   * runs — an unadmitted caller creates no account and no browser session.
+   * Defaults to the open policy (admits everyone), the pre-existing behaviour.
+   */
+  admission?: AdmissionPolicy;
   cookie: AuthCookieConfig;
   /** Where the browser is sent after sign-in and sign-out. */
   appUrl: string;
@@ -191,6 +198,7 @@ export function createAuthRoutes(deps: AuthRoutesDeps): Router {
   const router = Router();
   const log = deps.logger ?? (() => undefined);
   const logCallbackFailure = deps.callbackLogger ?? log;
+  const admission = deps.admission ?? openAdmissionPolicy();
   const txCookieName = `${deps.cookie.name}${TRANSACTION_COOKIE_SUFFIX}`;
 
   /**
@@ -425,6 +433,10 @@ export function createAuthRoutes(deps: AuthRoutesDeps): Router {
       const claims = await deps.idTokenVerifier.verify(tokens.idToken);
       // Replay defence: this token must answer *this* authorization request.
       assertNonceMatches(claims.nonce, transaction.nonce);
+      // Private-beta admission, strictly before any account is created or
+      // updated: an unadmitted identity never reaches `users.upsert` and never
+      // gets a browser session.
+      admission.assertLoginAdmitted(claims);
       // The access token and ID token stop here. Only the claims go further,
       // and only as a user row.
       user = await deps.users.upsert(claims);

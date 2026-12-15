@@ -28,6 +28,7 @@ const CLIENT_SECRET = hex('p0014-oidc-client-secret').slice(0, 40);
 
 const PRODUCTION = {
   NODE_ENV: 'production',
+  ADMISSION_APPROVED_EMAILS: 'student@example.com',
   AUTH_MODE: 'oidc',
   OIDC_ISSUER: 'https://issuer.example.com/',
   OIDC_CLIENT_ID: 'jumptotech-labs',

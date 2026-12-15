@@ -7,18 +7,33 @@
 import { AuthError, type AuthenticatedUser, type IdentityResolver } from './identity.js';
 import { bearerToken, type TokenVerifier } from './oidc.js';
 import type { UserRepository } from './users.js';
+import { openAdmissionPolicy, type AdmissionPolicy } from './admission.js';
 
-/** Verifies a real token, then finds or creates the account behind it. */
+/**
+ * Verifies a real token, gates it against private-beta admission, then finds
+ * or creates the account behind it.
+ *
+ * Admission runs strictly between verification and `upsert`: an unadmitted
+ * caller — missing email, unverified email, or an email not on the allowlist
+ * — never reaches the user store, so no account is ever created or updated
+ * for them. `admission` defaults to the open policy, so every deployment that
+ * does not explicitly configure a private beta is unchanged.
+ */
 export class OidcIdentityResolver implements IdentityResolver {
   readonly mode = 'oidc' as const;
+  readonly #admission: AdmissionPolicy;
 
   constructor(
     private readonly verifier: TokenVerifier,
     private readonly users: UserRepository,
-  ) {}
+    admission: AdmissionPolicy = openAdmissionPolicy(),
+  ) {
+    this.#admission = admission;
+  }
 
   async resolve(header: string | undefined): Promise<AuthenticatedUser> {
     const claims = await this.verifier.verify(bearerToken(header));
+    this.#admission.assertLoginAdmitted(claims);
     return this.users.upsert(claims);
   }
 }
@@ -101,6 +116,8 @@ export function buildIdentityResolver(options: {
   users: UserRepository;
   verifier?: TokenVerifier;
   defaultDevelopmentSubject?: string;
+  /** Private-beta admission, gating bearer sign-in. Defaults to open (admits everyone). */
+  admission?: AdmissionPolicy;
 }): IdentityResolver {
   assertAuthModeAllowed(options.config);
 
@@ -113,5 +130,5 @@ export function buildIdentityResolver(options: {
       'AUTH_MODE=oidc requires OIDC_ISSUER and OIDC_AUDIENCE.',
     );
   }
-  return new OidcIdentityResolver(options.verifier, options.users);
+  return new OidcIdentityResolver(options.verifier, options.users, options.admission);
 }
