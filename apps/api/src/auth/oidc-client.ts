@@ -31,6 +31,35 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { AuthError, type VerifiedClaims } from './identity.js';
 import { assertProviderEndpoint, fetchDiscoveryDocument } from './discovery.js';
 
+/**
+ * Settles the moment `signal` aborts, even if `promise` never does.
+ *
+ * `fetch`'s own abort propagation into a pending body read (`response.json()`
+ * here) is best-effort in the underlying engine: aborting after headers have
+ * already arrived can race with the engine's internal stream bookkeeping, and
+ * a peer that stalls mid-body can leave `response.json()` pending past the
+ * deadline despite the same signal having fired. Racing it against the abort
+ * event directly makes this code the authority on the deadline instead of
+ * trusting that propagation.
+ */
+function settleOnAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = (): void => reject(signal.reason);
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error: unknown) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
 /** The endpoints this client needs from an issuer. */
 export interface OidcProviderMetadata {
   issuer: string;
@@ -274,7 +303,7 @@ export class OidcBrowserClient {
       }
 
       try {
-        return (await response.json()) as Record<string, unknown>;
+        return (await settleOnAbort(response.json(), controller.signal)) as Record<string, unknown>;
       } catch {
         throw controller.signal.aborted
           ? new AuthError('AUTH_PROVIDER_UNAVAILABLE', `The identity provider did not finish replying in time to ${what}.`)

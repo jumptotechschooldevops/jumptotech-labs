@@ -437,7 +437,7 @@ const dockerResetSchema = z
 const resetSchema = z
   .object({
     /** Docker-track reset policy. Ignored by Kubernetes labs, and vice versa. */
-    docker: dockerResetSchema.default({}),
+    docker: dockerResetSchema.prefault({}),
     /** Namespaced kinds a reset is allowed to purge before re-applying setup. */
     purge_namespaced_resources: z
       .array(z.string().min(1).max(63))
@@ -572,13 +572,13 @@ const labDefinitionSchema = z
 
     requirements: z.array(requirementSchema).min(1).max(20),
 
-    setup: setupSchema.default({
+    setup: setupSchema.prefault({
       manifests: [],
       files: [],
       verify: [],
       verify_timeout_seconds: 180,
     }),
-    reset: resetSchema.default({}),
+    reset: resetSchema.prefault({}),
 
     hints: z.array(hintSchema).max(5).default([]),
     references: z.array(referenceSchema).min(1).max(10),
@@ -656,7 +656,7 @@ export class LabDefinitionError extends Error {
 function issueLines(error: z.ZodError): string[] {
   return error.issues.map((issue) => {
     const location = issue.path
-      .map((segment) => (typeof segment === 'number' ? `[${segment}]` : `.${segment}`))
+      .map((segment) => (typeof segment === 'number' ? `[${segment}]` : `.${String(segment)}`))
       .join('')
       .replace(/^\./, '');
     return `${location || '<root>'}: ${issue.message}`;

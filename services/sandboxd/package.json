@@ -21,16 +21,16 @@
   },
   "dependencies": {
     "@jumptotech/lab-orchestrator": "*",
+    "@jumptotech/observability": "*",
     "node-pty": "^1.0.0",
     "tsx": "^4.19.2",
-    "ws": "^8.23.2",
-    "@jumptotech/observability": "*"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
+    "@jumptotech/test-support": "*",
     "@types/node": "^22.10.2",
     "@types/ws": "^8.5.13",
     "typescript": "^5.7.2",
-    "vitest": "^3.2.6",
-    "@jumptotech/test-support": "*"
+    "vitest": "^5.1.2"
   }
 }

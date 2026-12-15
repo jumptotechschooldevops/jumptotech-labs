@@ -220,7 +220,7 @@ describe('LINUX-019 reads authoritative state only', () => {
      */
     const definition = await lab();
     for (const requirement of definition.requirements) {
-      const p = 'path' in requirement ? requirement.path : '';
+      const p = 'path' in requirement ? (requirement.path ?? '') : '';
       expect(p.startsWith('/home/'), `${p} is under the student's home`).toBe(false);
     }
   });

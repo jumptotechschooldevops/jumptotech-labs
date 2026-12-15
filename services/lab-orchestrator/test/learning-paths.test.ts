@@ -311,8 +311,8 @@ describe('validateLearningPath', () => {
     } catch (error) {
       expect(error).toBeInstanceOf(LearningPathDefinitionError);
       const issues = (error as LearningPathDefinitionError).issues;
-      expect(issues).toContain('audience: Required');
-      expect(issues).toContain('stages[0].labs[0].why: Required');
+      expect(issues).toContain('audience: Invalid input: expected string, received undefined');
+      expect(issues).toContain('stages[0].labs[0].why: Invalid input: expected string, received undefined');
     }
   });
 
