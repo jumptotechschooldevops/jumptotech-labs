@@ -4539,7 +4539,7 @@ export function requirementsNeedSandbox(requirements: readonly { type: string }[
  */
 const schemaValues = Object.values(requirementSchemas) as z.ZodTypeAny[];
 const dispatchable = schemaValues.filter(
-  (schema): schema is z.AnyZodObject => schema instanceof z.ZodObject,
+  (schema): schema is z.ZodObject => schema instanceof z.ZodObject,
 );
 const refined = schemaValues.filter((schema) => !(schema instanceof z.ZodObject));
 
@@ -4578,11 +4578,11 @@ const refined = schemaValues.filter((schema) => !(schema instanceof z.ZodObject)
 export const requirementSchema =
   refined.length > 0
     ? z.union([z.discriminatedUnion('type', dispatchable as never), ...refined] as unknown as [
-        z.ZodTypeAny,
-        z.ZodTypeAny,
-        ...z.ZodTypeAny[],
+        z.ZodType<Requirement>,
+        z.ZodType<Requirement>,
+        ...z.ZodType<Requirement>[],
       ])
-    : (z.discriminatedUnion('type', dispatchable as never) as unknown as z.ZodTypeAny);
+    : (z.discriminatedUnion('type', dispatchable as never) as unknown as z.ZodType<Requirement>);
 
 export type Requirement = {
   [K in RequirementType]: z.infer<(typeof requirementSchemas)[K]>;

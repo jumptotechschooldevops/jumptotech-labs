@@ -2,7 +2,7 @@
   "name": "jumptotech-labs",
   "version": "0.1.0",
   "private": true,
-  "description": "JumpToTech Labs \u2014 interactive DevOps lab platform (isolated per-student Kubernetes namespaces and Linux containers)",
+  "description": "JumpToTech Labs — interactive DevOps lab platform (isolated per-student Kubernetes namespaces and Linux containers)",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -58,7 +58,7 @@
     "@types/node": "^22.10.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^3.2.6"
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "vite": "^6.4.3"
