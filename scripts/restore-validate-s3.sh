@@ -3,7 +3,7 @@
 # Prove the most recent off-host (S3) backup actually restores — not just
 # that it uploaded. scripts/backup-copy-hook-s3.sh only confirms the bytes
 # arrived at the right size; this script downloads them back and feeds them
-# through the real scripts/db-restore.sh --verify-only against a disposable
+# through the real scripts/db-restore.sh --into s3_recovery_check against a disposable
 # PostgreSQL server, the same way scripts/db-restore-drill.sh proves the
 # *local* backup/restore round trip — this is the off-host half of that
 # proof, deliberately kept separate rather than folded into the drill, since
@@ -15,10 +15,12 @@
 #
 # Downloads (archive + .sha256 sidecar), verifies the sidecar matches the
 # download, starts one disposable postgres:16-alpine container, runs the
-# real db-restore.sh --verify-only against it, tears everything down.
+# real db-restore.sh --into s3_recovery_check against it, tears everything down.
 # Changes nothing in S3 and nothing in any running stack.
 # ---------------------------------------------------------------------------
-set -euo pipefail
+set -Eeuo pipefail
+set +x
+umask 077
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/db-lib.sh
@@ -33,13 +35,20 @@ if [ "${1-}" = "--key" ]; then
 fi
 
 jtt_require_command aws
+jtt_require_command jq
 jtt_require_command docker
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/jtt-restore-validate-s3.XXXXXX")
-CONTAINER="jtt-restore-validate-s3-$$"
+CONTAINER="jtt-restore-validate-s3-$$-$RANDOM"
+CONTAINER_ID=""
 cleanup() {
   local status=$?
-  docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+  if [ -n "$CONTAINER_ID" ]; then
+    if ! docker rm -fv "$CONTAINER_ID" >/dev/null 2>&1; then
+      echo "ERROR: disposable container cleanup failed" >&2
+      status=1
+    fi
+  fi
   rm -rf "$WORK"
   exit "$status"
 }
@@ -50,9 +59,15 @@ if [ -n "$explicit_key" ]; then
 else
   jtt_log "finding the newest object under s3://${BACKUP_S3_BUCKET}/${prefix}/"
   key=$(aws s3api list-objects-v2 --bucket "$BACKUP_S3_BUCKET" --prefix "${prefix}/" \
-          --query 'sort_by(Contents, &LastModified)[-1].Key' --output text)
+          --output json | jq -r '
+          [.Contents[]? | select(.Key | endswith(".dump"))]
+          | sort_by(.LastModified)
+          | last
+          | .Key // empty
+        ')
   [[ -n "$key" && "$key" != "None" && "$key" != *.sha256 ]] || jtt_die "no backup archive found under s3://${BACKUP_S3_BUCKET}/${prefix}/"
 fi
+[[ "$key" == *.dump ]] || jtt_die "expected a .dump archive"
 sidecar_key="${key}.sha256"
 archive_name=$(basename "$key")
 
@@ -68,20 +83,29 @@ jtt_log "sha256 matches: $actual"
 
 jtt_log "starting a disposable postgres:16-alpine to restore into"
 password=$(od -An -tx1 -N24 /dev/urandom | tr -d ' \n')
-docker run -d --name "$CONTAINER" \
+printf "POSTGRES_PASSWORD=%s\n" "$password" > "$WORK/postgres.env"
+unset password
+CONTAINER_ID=$(docker create --pull never --name "$CONTAINER" \
+  --network none --memory 1g --cpus 1 \
   --security-opt no-new-privileges:true \
   -e POSTGRES_USER=jumptotech \
-  -e POSTGRES_PASSWORD="$password" \
+  --env-file "$WORK/postgres.env" \
   -e POSTGRES_DB=jumptotech_labs \
   -e POSTGRES_INITDB_ARGS='--encoding=UTF8 --locale=C' \
-  postgres:16-alpine >/dev/null
+  postgres:16-alpine)
 
-JTT_DB_CONTAINER="$CONTAINER"
+docker start "$CONTAINER_ID" >/dev/null
+
+JTT_DB_CONTAINER="$CONTAINER_ID"
 export JTT_DB_CONTAINER
+export JTT_DB_NAME=jumptotech_labs
+export JTT_DB_USER=jumptotech
 
-jtt_log "running the real db-restore.sh --verify-only against it"
-if "$REPO_ROOT/scripts/db-restore.sh" --verify-only "$WORK/$archive_name"; then
+jtt_log "running the real db-restore.sh --into s3_recovery_check against it"
+if "$REPO_ROOT/scripts/db-restore.sh" --into s3_recovery_check "$WORK/$archive_name"; then
   echo
+  docker rm -fv "$CONTAINER_ID" >/dev/null
+  CONTAINER_ID=""
   echo "RESULT: PASS — s3://${BACKUP_S3_BUCKET}/${key} downloads intact and restores cleanly."
   exit 0
 else
