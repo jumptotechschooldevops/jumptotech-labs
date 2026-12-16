@@ -29,8 +29,13 @@
 #   · infrastructure/docker/nginx/tls/privkey.pem exists — only the production
 #     edge's certificate is installed there (scripts/tls-install.sh); tests use
 #     temporary directories. Survives `prod down`;
-#   · a container of this compose project has restart policy `unless-stopped`,
-#     which only the production overlays set (the development stack has none).
+#   · a container of this compose project has restart policy `unless-stopped`
+#     or `on-failure` — only the production overlays set either (the
+#     development stack has none). Both are checked, not just the current
+#     one the compose files ship: a host that has not yet redeployed past
+#     the `on-failure` migration can still be running containers created
+#     under the old `unless-stopped` policy, and it must still be detected
+#     as production.
 #
 # Not `PUBLIC_ORIGIN`: .env.example ships an https tunnel URL there, so every
 # development checkout has one.
@@ -73,6 +78,9 @@ if have docker; then
     policies=$(docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' $ids 2>/dev/null || true)
     if jtt_contains "$policies" -x unless-stopped; then
       reasons+=("containers of compose project '$project' carry the production restart policy (unless-stopped)")
+    fi
+    if jtt_contains "$policies" -x on-failure; then
+      reasons+=("containers of compose project '$project' carry the production restart policy (on-failure)")
     fi
   fi
 fi

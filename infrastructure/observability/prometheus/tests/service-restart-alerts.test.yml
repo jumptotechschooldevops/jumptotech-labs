@@ -3,13 +3,17 @@
 #
 # The gap
 # -------
-# `restart: unless-stopped` on every production service (BETA overnight
-# hardening, docker-compose.production.yml) keeps an unattended host from
-# staying down. It also changes what a failure looks like to Prometheus:
-# `ServiceDown` is `up == 0 for: 2m`, which needs two *continuous* minutes of
-# a failed scrape. A container that dies, is restarted, serves one scrape and
-# dies again never gives them — so the alert that exists for "the service is
-# gone" can stay silent while students cannot use the platform.
+# `restart: on-failure:5` on every production service (docker-compose.production.yml)
+# keeps an unattended host from staying down after a crash, without Docker's
+# daemon-start reconciliation restoring every container before the host/kind
+# firewall units have finished applying rules on a reboot. It also changes
+# what a failure looks like to Prometheus: `ServiceDown` is `up == 0 for: 2m`,
+# which needs two *continuous* minutes of a failed scrape. A container that
+# dies, is restarted, serves one scrape and dies again never gives them — so
+# the alert that exists for "the service is gone" can stay silent while
+# students cannot use the platform. (Once the 5-attempt cap is exhausted the
+# container stays down for good, which `up` then reports continuously, and
+# `ServiceDown` catches it reliably — the cap does not weaken this alert.)
 #
 # `ServiceRestartLoop` counts restarts instead — new values of
 # `jtt_process_start_time_seconds`, which only a new process produces. The four

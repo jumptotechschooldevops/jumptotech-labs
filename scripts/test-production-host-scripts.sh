@@ -280,7 +280,7 @@ case ${1:-} in
     ;;
   inspect)
     case "$*" in
-      *RestartCount*) [ -z "${FAKE_INSPECT_BROKEN-}" ] || exit 1; echo "${FAKE_RESTARTS:-0} ${FAKE_RESTART_POLICY:-unless-stopped}" ;;
+      *RestartCount*) [ -z "${FAKE_INSPECT_BROKEN-}" ] || exit 1; echo "${FAKE_RESTARTS:-0} ${FAKE_RESTART_POLICY:-on-failure} ${FAKE_RESTART_MAX_RETRY:-5}" ;;
       *'{{.HostConfig.RestartPolicy.Name}}'*) echo "${FAKE_PROJECT_POLICY:-no}" ;;
       *'{{.Name}}'*) echo "/jumptotech-labs-${!##id-}-1" ;;
       *Networks*) echo 'jumptotech-labs-database ' ;;
@@ -876,10 +876,18 @@ common_properties_guard
 scenario 'guard: a production restart policy on this project refuses, even after the key is gone'
 root=$(fixture guardpolicy)
 rm -f "$root/repo/infrastructure/docker/nginx/tls/privkey.pem"
+FAKE_PROJECT_POLICY=$'on-failure\non-failure' guard "$root"
+check 'exit 1' exit_is 1
+check 'the restart policy is the reason' has_line 'production restart policy \(on-failure\)'
+check 'the project filter is used' grep -q 'ps -aq --filter label=com.docker.compose.project=jumptotech-labs' "$root/log"
+common_properties_guard
+
+scenario 'guard: a legacy unless-stopped policy still refuses — a host not yet redeployed past the on-failure migration is still production'
+root=$(fixture guardpolicylegacy)
+rm -f "$root/repo/infrastructure/docker/nginx/tls/privkey.pem"
 FAKE_PROJECT_POLICY=$'unless-stopped\nunless-stopped' guard "$root"
 check 'exit 1' exit_is 1
 check 'the restart policy is the reason' has_line 'production restart policy \(unless-stopped\)'
-check 'the project filter is used' grep -q 'ps -aq --filter label=com.docker.compose.project=jumptotech-labs' "$root/log"
 common_properties_guard
 
 scenario 'guard: the confirmation must name the project .env selects'
@@ -903,8 +911,10 @@ common_properties_guard
 rm -f "$root/repo/infrastructure/docker/nginx/tls/privkey.pem"
 run refuse-on-production.sh "$root" --recreates rebuild
 check 'a development checkout may rebuild' exit_is 0
-FAKE_PROJECT_POLICY=unless-stopped run refuse-on-production.sh "$root" --recreates up
+FAKE_PROJECT_POLICY=on-failure run refuse-on-production.sh "$root" --recreates up
 check 'a running production stack refuses make up even without the key' exit_is 1
+FAKE_PROJECT_POLICY=unless-stopped run refuse-on-production.sh "$root" --recreates up
+check 'a running production stack under the legacy policy also refuses make up' exit_is 1
 run refuse-on-production.sh "$root" --recreates
 check '--recreates without a target is a usage error' exit_is 2
 
@@ -1072,6 +1082,9 @@ check 'restart policy FAIL' has_fail 'stack\.api-restart-policy'
 root=$(fixture always)
 FAKE_RESTART_POLICY=always smoke "$root"
 check 'restart: always FAIL' has_fail 'stack\.web-restart-policy'
+root=$(fixture retrycap)
+FAKE_RESTART_MAX_RETRY=0 smoke "$root"
+check 'restart: on-failure with no cap (unbounded retries) FAIL' has_fail 'stack\.api-restart-policy'
 
 scenario 'smoke: a restart policy that could not be read is a FAIL, not a silent skip'
 root=$(fixture inspectbroken)

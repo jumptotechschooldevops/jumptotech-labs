@@ -15,7 +15,7 @@ KUBECONFIG_HOST := $(CURDIR)/infrastructure/kind/generated/kubeconfig-host.yaml
 # for it either.
 COMPOSE := docker compose -f docker-compose.yml -f docker-compose.runtime.yml
 
-.PHONY: help setup secrets secrets-check observability-token observability-up observability-down observability-check cluster-up cluster-down sandbox-build sandbox-clean status up up-kubernetes-only rebuild verify-api-image down logs test test-integration test-sandbox test-db test-terminal-container test-terminal-isolation test-sandboxd-container db-up db-migrate db-status db-shell db-backup db-backup-verify test-db-backup db-restore-drill tls-install tls-check test-tls-edge beta-validate production-preflight production-config-check private-beta-smoke host-capacity-sample private-beta-diagnostics test-private-beta-diagnostics test-production-host typecheck clean
+.PHONY: help setup secrets secrets-check observability-token observability-up observability-down observability-check cluster-up cluster-down sandbox-build sandbox-clean status up up-kubernetes-only rebuild verify-api-image down logs test test-integration test-sandbox test-db test-terminal-container test-terminal-isolation test-sandboxd-container db-up db-migrate db-status db-shell db-backup db-backup-verify test-db-backup db-restore-drill tls-install tls-check test-tls-edge beta-validate production-preflight production-config-check private-beta-smoke host-capacity-sample private-beta-diagnostics test-private-beta-diagnostics test-production-host test-fail-closed-startup typecheck clean
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -248,6 +248,10 @@ test-private-beta-diagnostics: ## Prove the support bundle holds no secret or st
 test-production-host: ## Prove the production-host scripts and the production config gates fail closed (no daemon for the scripts)
 	@bash scripts/test-production-host-scripts.sh
 	@npm run --silent production:config-check -- --self-test
+
+test-fail-closed-startup: ## Prove the fail-closed startup gate (compose-guard, controlled kind recovery) (no daemon)
+	@bash scripts/test-fail-closed-startup.sh
+	@bash scripts/test-fail-closed-startup-integration.sh
 
 db-restore-drill: ## Back up, destroy, restore and verify against disposable PostgreSQL servers (needs Docker)
 	@bash scripts/db-restore-drill.sh

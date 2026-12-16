@@ -140,11 +140,11 @@ for service in "${services[@]}"; do
   else
     pass "stack.$service" "running${health:+, $health}"
   fi
-  if restart=$(docker inspect -f '{{.RestartCount}} {{.HostConfig.RestartPolicy.Name}}' "$name" 2>/dev/null); then
-    read -r count policy <<<"$restart"
+  if restart=$(docker inspect -f '{{.RestartCount}} {{.HostConfig.RestartPolicy.Name}} {{.HostConfig.RestartPolicy.MaximumRetryCount}}' "$name" 2>/dev/null); then
+    read -r count policy max_retry <<<"$restart"
     if [ "${count:-0}" -gt 0 ]; then warn "stack.$service-restarts" "restarted $count time(s) by Docker since it was created"; fi
-    if [ "$policy" != unless-stopped ]; then
-      fail "stack.$service-restart-policy" "restart policy '${policy:-no}', not unless-stopped as docker-compose.production.yml ships: was the stack started without the production overlays?"
+    if [ "$policy" != on-failure ] || [ "${max_retry:-0}" != 5 ]; then
+      fail "stack.$service-restart-policy" "restart policy '${policy:-no}:${max_retry:-0}', not on-failure:5 as docker-compose.production.yml ships: was the stack started without the production overlays?"
     fi
   else
     # Said, rather than skipped with no line at all.

@@ -7,6 +7,13 @@
 # that script. REQUIRES a real Linux host with systemd and iptables; refuses
 # safely everywhere else (this is never run on the macOS dev machine).
 #
+# Step 4 installs (but never starts or restarts) the fail-closed startup
+# gate: jtt-compose-guard.service and the jtt-kind-recovery.service.d
+# controlled-recovery drop-in. It assumes jtt-host-firewall.service,
+# jtt-kind-firewall.service and jtt-kind-recovery.service are already
+# installed and active, and refuses if they are not — this script only adds
+# the layer on top, never the base firewall units themselves.
+#
 #   sudo scripts/harden-production-host.sh              # apply, keep sshd as configured
 #   sudo scripts/harden-production-host.sh --disable-sshd # also stop+disable sshd entirely
 #
@@ -140,6 +147,71 @@ else
   else
     log "no $SSHD_CONFIG found — sshd is not installed; nothing to harden"
   fi
+fi
+
+# --- 4. Fail-closed startup: compose-guard + controlled kind recovery ------
+#
+# Installs the scripts, the service and the drop-in; enables the service for
+# the *next* boot. Deliberately never starts or restarts anything here —
+# `systemctl enable` (no --now) only wires the unit into multi-user.target,
+# and the drop-in is installed without restarting jtt-kind-recovery.service,
+# so this step changes no running container, compose stack or kind node,
+# matching this script's existing contract. Restarting jtt-kind-recovery.service
+# to pick up the new ExecStart (and, on the very first install, enabling and
+# starting jtt-compose-guard.service to bring the stack up under the gate for
+# the first time) is the operator's explicit next step — see the install
+# comments inside each of the two new unit files.
+for unit in jtt-host-firewall.service jtt-kind-firewall.service jtt-kind-recovery.service; do
+  systemctl is-active --quiet "$unit" || die "$unit is not active — install and start it before running this step (it is not this script's job to)"
+done
+
+repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+install -m 0750 "$repo_root/scripts/host-metadata-firewall.sh" /usr/local/sbin/jtt-host-firewall
+security_dir=/usr/local/lib/jumptotech
+
+install -d -o root -g root -m 0755 "$security_dir"
+install -d -o root -g root -m 0755 "$security_dir/lib"
+
+install -o root -g root -m 0644 "$repo_root/scripts/production-host-lib.sh" "$security_dir/production-host-lib.sh"
+install -o root -g root -m 0644 "$repo_root/scripts/lib/security-rules-check.sh" "$security_dir/lib/security-rules-check.sh"
+
+install -o root -g root -m 0755 "$repo_root/scripts/wait-for-security-ready.sh" "$security_dir/wait-for-security-ready.sh"
+install -o root -g root -m 0755 "$repo_root/scripts/verify-kind-recovery-rules.sh" "$security_dir/verify-kind-recovery-rules.sh"
+
+ln -sfn "$security_dir/wait-for-security-ready.sh" /usr/local/bin/wait-for-security-ready.sh
+install -m 0755 "$repo_root/scripts/compose-guard-start.sh" /usr/local/bin/compose-guard-start.sh
+install -m 0755 "$repo_root/scripts/kind-controlled-recovery.sh" /usr/local/bin/kind-controlled-recovery.sh
+install -m 0644 "$repo_root/infrastructure/systemd/jtt-compose-guard.service" /etc/systemd/system/jtt-compose-guard.service
+mkdir -p /etc/systemd/system/jtt-kind-recovery.service.d
+install -m 0644 "$repo_root/infrastructure/systemd/jtt-kind-recovery.service.d/10-controlled-recovery.conf" \
+  /etc/systemd/system/jtt-kind-recovery.service.d/10-controlled-recovery.conf
+systemctl daemon-reload
+systemctl enable jtt-compose-guard.service
+log "installed jtt-compose-guard.service (enabled for next boot, not started) and the kind-recovery controlled-recovery drop-in (loaded, not yet active — restart jtt-kind-recovery.service to pick it up)"
+
+# Disables Docker's OWN autonomous restart of the kind node container.
+# Verified host fact: that container currently carries restart policy
+# on-failure:1, set independently of this repository. Left in place, Docker's
+# restart manager can bring the kind container back on its own the moment it
+# exits non-zero — entirely bypassing jtt-kind-recovery.service and
+# scripts/kind-controlled-recovery.sh, which is the only path that reapplies
+# and re-verifies firewall rules against the (possibly new) kind interface.
+# `docker update --restart=no` changes only the stored policy; it does not
+# start, stop or restart the container, matching this script's existing
+# "no running state changes" contract. After this, the only thing that can
+# bring the kind container back is the existing jtt-kind-recovery.service
+# trigger, which this script neither installs nor controls.
+kind_container=${JTT_KIND_CONTAINER:-jumptotech-labs-control-plane}
+if docker inspect "$kind_container" >/dev/null 2>&1; then
+  docker update --restart=no "$kind_container" >/dev/null
+  policy=$(docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' "$kind_container")
+  # Docker's "no restart policy" reports literally as the string "no", not
+  # an empty string — an empty-string check here would never actually fire
+  # and would silently accept the policy still being on-failure.
+  [ "$policy" = "no" ] || die "could not disable the kind container's own restart policy (still '$policy') — autonomous Docker restart remains possible"
+  log "disabled Docker's own restart policy on $kind_container (was on-failure:1) — jtt-kind-recovery.service is now the only recovery path"
+else
+  log "WARNING: kind container '$kind_container' not found — nothing to disable yet; re-run this step once it exists"
 fi
 
 log "done. Verify from a lab shell (deployment runbook §5.9): nc -zv -w3 <public-ip> 22 should fail or time out, and curl -m3 http://169.254.169.254/ should fail."

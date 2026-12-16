@@ -53,8 +53,9 @@
 
 # ## Unattended restart
 #
-# The same `restart: unless-stopped` the platform services get in
-# docker-compose.production.yml, for the same reason: on a host nobody is
+# The same `restart: on-failure:5` the platform services get in
+# docker-compose.production.yml (see that file's "Unattended restart" section
+# for why not `unless-stopped`), for the same reason: on a host nobody is
 # watching, monitoring that died is monitoring that stays dead, and it is the
 # one component whose absence no alert can report.
 #
@@ -104,7 +105,7 @@ services:
           create_host_path: true
 
   prometheus:
-    restart: unless-stopped
+    restart: on-failure:5
     logging: *rotated-logs
     # The whole command, replaced: loopback inside the namespace, and no
     # --web.enable-lifecycle. Reload rules with `kill -s HUP` (runbook §6).
@@ -118,7 +119,7 @@ services:
       - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
 
   alertmanager:
-    restart: unless-stopped
+    restart: on-failure:5
     logging: *rotated-logs
     command:
       - --config.file=/etc/alertmanager/alertmanager.yml
@@ -127,7 +128,7 @@ services:
       - --cluster.listen-address=
 
   grafana:
-    restart: unless-stopped
+    restart: on-failure:5
     logging: *rotated-logs
     environment:
       # The HTTP API with a password is not needed by an operator using the UI,
