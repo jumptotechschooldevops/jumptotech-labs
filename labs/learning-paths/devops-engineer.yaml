@@ -733,6 +733,54 @@ stages:
         why: Responds to Terraform state committed to git — rotation planning, repository hygiene, and why rewriting history is not the fix.
 
   # ---------------------------------------------------------------------------
+  - id: terraform-interview-challenges
+    title: Terraform Independent Technical Interview Challenges
+    summary: >-
+      Five practical, interview-format challenges — refactoring, combined
+      state recovery and drift diagnosis, reusable multi-environment
+      modules, a stale-plan deployment failure, and a comprehensive final
+      assessment — each built or diagnosed from minimal guidance, with
+      written technical and stakeholder communication graded alongside
+      the technical fix.
+    why: >-
+      A real interview or review almost never hands you a labeled
+      problem — it hands you a symptom, a one-paragraph spec, or a
+      diff, and expects you to work the rest out yourself, then explain
+      your reasoning. These five labs are the first in this curriculum
+      scored on that independence directly.
+    objectives:
+      - Refactor working infrastructure without destroying what is already running
+      - Diagnose two unrelated problems from one ambiguous plan output
+      - Build a reusable module and call it correctly for multiple environments
+      - Recognize and recover from a stale saved-plan deployment failure
+      - Build a complete configuration from a written spec with no starter code
+    prerequisites:
+      - stage: terraform
+        kind: required
+    skills:
+      - terraform.interview-readiness
+    labs:
+      - lab: TF-049
+        skills: [terraform.interview-readiness]
+        why: Diagnoses a silent, genuinely reproducible stale-saved-plan deployment failure and recovers by replanning against the current configuration.
+      - lab: TF-046
+        optional: true
+        skills: [terraform.interview-readiness]
+        why: Refactors three copy-pasted resource blocks into one for_each-driven resource with zero destroy/recreate, confirmed by plan.
+      - lab: TF-047
+        optional: true
+        skills: [terraform.interview-readiness]
+        why: Diagnoses which of two identically-reported resources needs import and which needs drift reconciliation, from one ambiguous plan.
+      - lab: TF-048
+        optional: true
+        skills: [terraform.interview-readiness]
+        why: Builds one reusable module and calls it three times for dev, staging, and production, with nothing environment-specific inside the module.
+      - lab: TF-050
+        optional: true
+        skills: [terraform.interview-readiness]
+        why: The curriculum's comprehensive final assessment — build from a spec, defend three technical decisions in writing, and explain the work in plain English.
+
+  # ---------------------------------------------------------------------------
   - id: kubernetes
     title: Kubernetes
     summary: >-

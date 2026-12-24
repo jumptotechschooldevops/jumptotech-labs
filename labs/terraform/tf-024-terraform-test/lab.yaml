@@ -103,8 +103,9 @@ task:
     Work in the `terraform` directory of your lab environment. It already
     contains `main.tf` and `versions.tf` — a module taking `service_name`
     and `replica_count`, each with a `validation` rule, that writes a
-    config file and publishes its path. Do not change `main.tf`. Every
-    check in this lab reads only the `.tftest.hcl` file you write.
+    config file and publishes its path. Do not change `main.tf`. The grader
+    checks your test structure and exported summary. It cannot verify
+    that the export came from this run or execute your tests for you.
 
     Write `main.tftest.hcl` with **at least five** `run` blocks:
 
@@ -192,15 +193,15 @@ requirements:
 
   - type: file_exists
     path: terraform/test-results.json
-    label: The real terraform test -json output was exported as evidence
+    label: The test-results.json export exists
   - type: file_content
     path: terraform/test-results.json
     contains: '"type":"test_summary"'
-    label: The exported file is genuine Terraform test output, not hand-written
+    label: The export contains a Terraform test summary marker
   - type: file_content
     path: terraform/test-results.json
     contains: '"test_summary":{"status":"pass"'
-    label: Terraform's own summary reports every run passed
+    label: The exported summary contains a passing status
 
 hints:
   - level: 1

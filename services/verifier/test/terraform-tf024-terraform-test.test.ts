@@ -224,13 +224,13 @@ describe('TF-024 — execution evidence (TF-EXPANSION-005, Priority 4)', () => {
   it('fails when test-results.json was never exported, even with a perfect test file', async () => {
     const w = world();
     delete w.files['terraform/test-results.json'];
-    expect(await statusOf('The real terraform test -json output was exported as evidence', w)).toBe('fail');
+    expect(await statusOf('The test-results.json export exists', w)).toBe('fail');
   });
 
-  it('fails when the exported file is hand-written, not genuine terraform test output', async () => {
+  it('fails when the export lacks the summary marker', async () => {
     const fake = '{"status": "pass", "passed": 5, "failed": 0}';
     expect(
-      await statusOf('The exported file is genuine Terraform test output, not hand-written', world({ 'terraform/test-results.json': fake })),
+      await statusOf('The export contains a Terraform test summary marker', world({ 'terraform/test-results.json': fake })),
     ).toBe('fail');
   });
 
@@ -240,7 +240,7 @@ describe('TF-024 — execution evidence (TF-EXPANSION-005, Priority 4)', () => {
       '"test_summary":{"status":"fail","passed":4,"failed":1,"errored":0,"skipped":0}',
     );
     expect(
-      await statusOf("Terraform's own summary reports every run passed", world({ 'terraform/test-results.json': failingSummary })),
+      await statusOf("The exported summary contains a passing status", world({ 'terraform/test-results.json': failingSummary })),
     ).toBe('fail');
   });
 });

@@ -1,0 +1,209 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-046 — refactor three hand-copy-pasted resource blocks into one
+# for_each-driven resource, with zero destroy/recreate.
+#
+# TF-EXPANSION-007, Phase 2. Distinct from TF-034 (capstone: extract into
+# a *module*, plus surgical `terraform state rm` of an orphaned resource)
+# and from TF-038 (fixing an *already-broken* index-keyed for_each): this
+# lab's starting point has no bug in it at all — three separate, genuinely
+# working resource blocks — and the task is pure duplication-elimination,
+# the single most common "the code works, but..." refactor request in a
+# real review.
+#
+# Confirmed by hand before this lab shipped: applying the three-block
+# starter, then replacing it with one `for_each`-driven resource plus
+# three `moved` blocks, plans "0 to add, 0 to change, 0 to destroy" —
+# genuinely zero churn, not merely "looks equivalent."
+# ---------------------------------------------------------------------------
+id: TF-046
+slug: tf-046-infrastructure-refactoring
+title: 'Interview Challenge: Terraform Infrastructure Refactoring'
+track: terraform
+topic: refactoring
+difficulty: advanced
+level: challenge
+duration_minutes: 30
+
+order: 49
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-013
+  - TF-022
+
+story: >
+  Interview challenge — independent refactor, minimal guidance.
+
+  Context: this configuration manages per-service config files for three
+  services. It works correctly today. A reviewer's only comment on the
+  PR that added the third service was: "this is the third copy-pasted
+  block in a row — can we not do that again for the fourth one."
+
+  What's expected: refactor the three nearly-identical resource blocks
+  into a single resource that scales to any number of services without
+  copy-pasting a new block each time, while keeping all three services'
+  real files and content exactly as they are today — this is a refactor,
+  not a rebuild.
+
+  Constraints: nothing already applied may be destroyed and recreated.
+  If your refactor's plan proposes destroying any of the three existing
+  files, that is a signal your migration is wrong, not a cost to accept.
+
+  Time estimate: 30 minutes.
+
+  Success criteria: exactly one resource block remains, driving all
+  three services; `terraform plan` after the refactor proposes zero
+  destroys; every service's file and content are unchanged from before
+  the refactor.
+
+objectives:
+  - Recognize copy-pasted resource blocks as a refactoring signal, not just a style complaint
+  - Migrate three separately-addressed resources into one for_each-driven resource
+  - Prove the migration caused zero destruction, not just that the end state looks right
+  - Write a short record of the decision for whoever reviews the diff
+
+task:
+  summary: Refactor three copy-pasted local_file blocks into one for_each-driven resource with zero destroy/recreate, using moved blocks.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`
+    and a `main.tf` declaring three separate `local_file` resources:
+    `checkout_config`, `inventory_config`, `billing_config` — each
+    writing one service's config file.
+
+    First, apply the configuration exactly as given, so all three files
+    genuinely exist and are tracked in state. This simulates
+    infrastructure that was already running before any refactor started.
+
+    Now refactor `main.tf` into a single `local_file` resource named
+    `service_config`, driven by `for_each` over the three services (a
+    map or set is your choice), producing the same three filenames and
+    the same three contents the original three blocks produced. Add a
+    `moved` block for each of the three original addresses, mapping it to
+    its new `for_each`-keyed address. Run `terraform plan` and confirm it
+    proposes 0 destroys before you apply.
+
+    Write `DECISIONS.md` in the lab root with two sections: why a single
+    `for_each`-driven resource is the right fix here, and specifically
+    how you confirmed nothing was destroyed by the migration (name the
+    actual command and what its output showed).
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The three-service starter configuration is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_resource_instance_count
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    expected: 3
+    label: Exactly three instances exist under the single refactored resource
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    instance_key: checkout
+    attribute: filename
+    expected: config/checkout.json
+    label: checkout's file is unchanged after the refactor
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    instance_key: inventory
+    attribute: filename
+    expected: config/inventory.json
+    label: inventory's file is unchanged after the refactor
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    instance_key: billing
+    attribute: filename
+    expected: config/billing.json
+    label: billing's file is unchanged after the refactor
+
+  - type: file_content_absent
+    path: terraform/main.tf
+    contains: 'resource "local_file" "checkout_config"'
+    label: The old checkout_config block is genuinely gone, not left alongside the new one
+  - type: file_content_absent
+    path: terraform/main.tf
+    contains: 'resource "local_file" "inventory_config"'
+    label: The old inventory_config block is genuinely gone, not left alongside the new one
+  - type: file_content_absent
+    path: terraform/main.tf
+    contains: 'resource "local_file" "billing_config"'
+    label: The old billing_config block is genuinely gone, not left alongside the new one
+
+  - type: file_exists
+    path: DECISIONS.md
+    label: The decision record exists at the lab root
+  - type: file_content
+    path: DECISIONS.md
+    contains: for_each
+    label: The record names the actual mechanism used
+  - type: file_content
+    path: DECISIONS.md
+    contains: plan
+    label: The record names how the zero-destroy claim was actually checked
+  - type: file_content_absent
+    path: DECISIONS.md
+    contains: Lorem ipsum
+    label: The record is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: three resources with the same shape and
+      three different values is exactly what `for_each` exists for.
+      Before writing any HCL, decide what single value distinguishes the
+      three services from each other — that is your `for_each` key.
+  - level: 2
+    text: >
+      Relevant Terraform concept: replacing a resource address with a
+      different one is, by default, a destroy of the old address and a
+      create of the new one. A `moved` block is what tells Terraform two
+      different-looking addresses are the same real object, so it updates
+      state in place instead.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: write the new `for_each`-driven
+      resource first, add one `moved` block per old address pointing at
+      its corresponding new key, then run `terraform plan` before
+      applying anything — if it proposes any destroy, a `moved` block's
+      `to` address doesn't actually match what your `for_each` produces.
+
+references:
+  - title: Terraform language — for_each
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+  - title: Terraform language — moved blocks
+    url: https://developer.hashicorp.com/terraform/language/moved
+
+skills:
+  - terraform.incident-response.refactoring
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '5'

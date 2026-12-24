@@ -1,0 +1,9 @@
+Checkout service — port allocation record
+Allocated by hand during the original platform migration, before this
+service's infrastructure was ever brought under Terraform management.
+
+  port: 8750
+
+Policy: platform port range is 8000-9000. Do not change this value — it
+is hardcoded into the checkout service's load balancer rules and the
+on-call runbook's health-check URL.

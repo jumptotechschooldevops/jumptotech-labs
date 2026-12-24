@@ -258,6 +258,9 @@ skills:
   - id: terraform.incident-response
     title: Production incident response
     description: Investigating a realistic production ticket from its symptoms, reproducing it safely, and fixing it without destroying the infrastructure it protects.
+  - id: terraform.interview-readiness
+    title: Independent technical interview challenges
+    description: Building, diagnosing, and explaining Terraform work independently from minimal guidance — refactoring, state recovery, reusable modules, deployment troubleshooting, and defending technical decisions in writing, the way a real interview or review does.
 
   # --- Kubernetes --------------------------------------------------------------
   - id: kubernetes.pods

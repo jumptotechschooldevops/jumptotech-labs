@@ -1,0 +1,260 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-050 — the final comprehensive practical assessment for the
+# Terraform curriculum. Build from a one-paragraph spec with zero
+# starter scaffolding beyond provider requirements, answer three
+# genuine short technical questions in writing, and translate the work
+# into a summary a non-technical stakeholder could actually read.
+#
+# TF-EXPANSION-007, Phase 2. Grading is entirely outcome-based for the
+# build itself (fixed output names and fixed expected values the spec
+# dictates, exactly as TF-050 was designed for in
+# docs/terraform-expansion/22-advanced-labs-design.md §2's original
+# "build from a verbal spec" format) — the student's internal resource
+# type and name are never checked, only the two outputs the spec
+# promises and the variable-level guarantees (validation, sensitivity)
+# it requires. The written register-shift grading (rejecting Terraform
+# jargon in the stakeholder summary) is new to this curriculum.
+# ---------------------------------------------------------------------------
+id: TF-050
+slug: tf-050-senior-devops-interview-challenge
+title: 'Senior DevOps Terraform Interview Challenge'
+track: terraform
+topic: capstone
+difficulty: advanced
+level: challenge
+duration_minutes: 45
+
+order: 53
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-025
+  - TF-020
+
+story: >
+  Interview challenge — comprehensive final assessment, minimal
+  guidance, independent build.
+
+  Context: this is the final practical round of a senior DevOps
+  interview. You are given a one-paragraph requirement, no starter
+  code, and asked to build it, defend three technical decisions in
+  writing, and then explain what you built to someone non-technical —
+  the same three things a real senior engineer does in a real review.
+
+  What's expected: a working Terraform configuration satisfying the
+  spec below, built with nothing handed to you but provider
+  requirements; three short, specific written answers to real technical
+  questions; and a plain-English summary of the deployment for a
+  stakeholder who has never heard of Terraform.
+
+  The spec: deploy a service manifest. The deployment takes an
+  `environment` input that must be restricted to exactly `dev`,
+  `staging`, or `production` — nothing else should be accepted. It also
+  takes a `database_password` input that must never be capable of
+  appearing in this tool's own command-line output. The deployment must
+  publish two results: the manifest's file path, and its configured
+  replica count, which must be exactly `3`.
+
+  Constraints: use only what this sandbox has mirrored — no network
+  access is available or needed. Everything here is synthetic training
+  data; no real credential of any kind belongs anywhere in this lab.
+
+  Time estimate: 45 minutes.
+
+  Success criteria: the configuration applies cleanly; both published
+  results match the spec exactly; the `environment` input is
+  structurally restricted to the three allowed values; the
+  `database_password` input is marked so the CLI never displays it;
+  all three written deliverables are complete and specific.
+
+objectives:
+  - Build a correct configuration directly from a written requirement, with no starter scaffolding
+  - Restrict an input to a fixed set of valid values
+  - Protect a sensitive input from CLI display
+  - Answer specific technical questions correctly and concisely in writing
+  - Translate a technical deployment into a plain-English stakeholder summary
+
+task:
+  summary: Build the deployment described in the spec from scratch, answer three technical questions, and write a jargon-free stakeholder summary.
+  description: >
+    Work in the `terraform` directory. It already contains
+    `versions.tf` — nothing else. Build the configuration described in
+    the spec above entirely yourself: declare `environment` (string,
+    restricted to `dev`/`staging`/`production` via a `validation`
+    block — give it a default within that set so `apply` runs without
+    interactive input) and `database_password` (string, marked
+    `sensitive`), declare whatever resource you judge fits "deploy a
+    service manifest" (the grading does not check its type or name —
+    only the two outputs below and the two variable-level guarantees
+    above), and publish two outputs: `manifest_path` (the real file
+    path your resource writes to) and `replica_count`, set to exactly
+    `3`.
+
+    Then write three files in the lab root:
+
+    `ANSWERS.md`, with three short, specific answers:
+
+      1. Why does Terraform's state file always store a `sensitive`
+         value in plaintext, even when the variable or output carrying
+         it is marked `sensitive`?
+      2. Why is committing a provider dependency lock file good
+         practice, even though it can cause a checksum mismatch between
+         two machines' environments?
+      3. Why can applying a previously-saved Terraform plan file be
+         dangerous if time has passed since it was saved?
+
+    `DECISIONS.md`, explaining what resource and structure you chose
+    for the manifest and why.
+
+    `STAKEHOLDER-SUMMARY.md`, a short, plain-English summary of what was
+    deployed and why it matters, written for someone who has never used
+    Terraform and never will — do not use the words "Terraform", "HCL",
+    "resource", "state", or "apply" anywhere in it.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_variable_validation
+    dir: terraform
+    name: environment
+    min_rules: 1
+    condition_mentions:
+      - environment
+      - dev
+      - staging
+      - production
+    label: The environment input is structurally restricted to dev, staging, and production
+
+  - type: terraform_variable_declared
+    dir: terraform
+    name: database_password
+    has_sensitive: true
+    label: The database_password input is marked sensitive
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: replica_count
+    value: '3'
+    label: replica_count publishes exactly 3, as the spec requires
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: manifest_path
+    value: deploy/manifest.json
+    label: manifest_path publishes the real file path the spec requires
+
+  - type: file_exists
+    path: ANSWERS.md
+    label: The written technical answers exist at the lab root
+  - type: file_content
+    path: ANSWERS.md
+    contains: plaintext
+    label: Question 1's answer correctly names why state storage is unaffected by sensitive marking
+  - type: file_content
+    path: ANSWERS.md
+    contains: checksum
+    label: Question 2's answer correctly engages with checksum verification
+  - type: file_content
+    path: ANSWERS.md
+    contains: stale
+    label: Question 3's answer correctly names the actual failure mode
+  - type: file_content_absent
+    path: ANSWERS.md
+    contains: Lorem ipsum
+    label: The answers are genuinely written, not placeholder text
+
+  - type: file_exists
+    path: DECISIONS.md
+    label: The design decision record exists at the lab root
+  - type: file_content_absent
+    path: DECISIONS.md
+    contains: Lorem ipsum
+    label: The decision record is genuinely written, not placeholder text
+
+  - type: file_exists
+    path: STAKEHOLDER-SUMMARY.md
+    label: The stakeholder summary exists at the lab root
+  - type: file_content_absent
+    path: STAKEHOLDER-SUMMARY.md
+    contains: Terraform
+    label: The summary never names the tool itself
+  - type: file_content_absent
+    path: STAKEHOLDER-SUMMARY.md
+    contains: HCL
+    label: The summary never uses the configuration language's name
+  - type: file_content_absent
+    path: STAKEHOLDER-SUMMARY.md
+    contains: resource
+    label: The summary never uses the word resource
+  - type: file_content_absent
+    path: STAKEHOLDER-SUMMARY.md
+    contains: state
+    label: The summary never uses the word state
+  - type: file_content_absent
+    path: STAKEHOLDER-SUMMARY.md
+    contains: apply
+    label: The summary never uses the word apply
+  - type: file_content_absent
+    path: STAKEHOLDER-SUMMARY.md
+    contains: Lorem ipsum
+    label: The summary is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: there is no bug to find here — this is a
+      build-from-spec challenge. Read the spec once fully before writing
+      any code, and list, in your own head, every guarantee it actually
+      asks for before deciding how to satisfy each one.
+  - level: 2
+    text: >
+      Relevant Terraform concepts: a `validation` block inside a
+      `variable` is how you restrict its allowed values; `sensitive =
+      true` on a variable keeps it out of CLI output (not out of state —
+      that distinction matters for one of the three written questions).
+      An output's name and value are the only public contract a grading
+      check like this one can see — your resource's own name is yours to
+      choose freely.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: give `environment` a default
+      value that already satisfies your own validation rule, so
+      `terraform apply` never needs interactive input. For the
+      stakeholder summary, write it as if explaining to someone who has
+      never heard the word "Terraform" what changed and why it matters —
+      if a sentence only makes sense to someone who already knows this
+      tool, rewrite it.
+
+references:
+  - title: Terraform language — custom conditions
+    url: https://developer.hashicorp.com/terraform/language/expressions/custom-conditions
+  - title: Terraform language — sensitive values
+    url: https://developer.hashicorp.com/terraform/language/values/outputs#sensitive-suppressing-values-in-cli-output
+  - title: Terraform language — outputs
+    url: https://developer.hashicorp.com/terraform/language/values/outputs
+
+skills:
+  - terraform.incident-response.senior-capstone
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '1'
