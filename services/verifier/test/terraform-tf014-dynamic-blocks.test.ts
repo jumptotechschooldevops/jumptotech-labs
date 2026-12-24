@@ -107,11 +107,22 @@ describe('TF-014 — reference solution (genuine plan, kubernetes provider)', ()
     const checks = await checksFor(world());
     const failed = checks.filter((c) => c.status !== 'pass');
     expect(failed.map((c) => ({ label: c.label, detail: c.detail }))).toEqual([]);
-    expect(checks.length).toBeGreaterThanOrEqual(8);
+    expect(checks).toHaveLength(10);
   });
 });
 
 describe('TF-014 — incomplete / incorrect submissions', () => {
+  it.each([
+    ['ledger-api', 'unrelated'],
+    ['info', 'debug'],
+    ['local', 'other'],
+    ['kubernetes_pod.app', 'kubernetes_pod.unrelated'],
+  ])('rejects a plan with the right keys but incorrect %s', async (expected, replacement) => {
+    const changed = REFERENCE_PLAN_JSON.replaceAll(expected, replacement);
+    const checks = await checksFor(world({ 'terraform/plan.json': changed }));
+    expect(checks.some((check) => check.status === 'fail')).toBe(true);
+  });
+
   it('fails when the env dynamic block only generated one entry instead of three', async () => {
     const incompletePlan = JSON.stringify({
       format_version: '1.2',
@@ -123,7 +134,7 @@ describe('TF-014 — incomplete / incorrect submissions', () => {
       },
     });
     expect(
-      await statusOf("The service_env map's LOG_LEVEL entry was generated into a real env block", world({ 'terraform/plan.json': incompletePlan })),
+      await statusOf("The exported plan includes LOG_LEVEL=info as an environment entry", world({ 'terraform/plan.json': incompletePlan })),
     ).toBe('fail');
   });
 
@@ -135,7 +146,7 @@ describe('TF-014 — incomplete / incorrect submissions', () => {
 
   it('fails when the file exists but is not a genuine plan document', async () => {
     const notAPlan = world({ 'terraform/plan.json': '{"hand":"typed","not":"terraform"}' });
-    expect(await statusOf('The exported plan is a genuine Terraform plan document', notAPlan)).toBe('fail');
+    expect(await statusOf('The export contains the resource_changes field', notAPlan)).toBe('fail');
   });
 });
 
@@ -143,6 +154,6 @@ describe('TF-014 — filename-only submission', () => {
   it('fails every check with no Terraform run at all', async () => {
     const filenameOnly: World = { files: { 'terraform/plan.json': '{}' } };
     expect(await statusOf('Terraform is initialised in the terraform directory', filenameOnly)).toBe('fail');
-    expect(await statusOf('The exported plan is a genuine Terraform plan document', filenameOnly)).toBe('fail');
+    expect(await statusOf('The export contains the resource_changes field', filenameOnly)).toBe('fail');
   });
 });

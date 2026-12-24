@@ -37,7 +37,9 @@
 # Grading reads the saved plan's exported JSON — the exact pattern TF-004,
 # TF-011, and TF-022 already use for the same reason: a plan, not only a
 # later apply, is what proves a dynamic block expanded correctly, and nothing
-# here needs the verifier to execute anything.
+# here needs the verifier to execute anything. These checks read compact
+# terraform show output. They cannot authenticate the export or distinguish
+# dynamic blocks from equivalent hand-written entries.
 # ---------------------------------------------------------------------------
 id: TF-014
 slug: tf-014-dynamic-blocks
@@ -137,20 +139,24 @@ requirements:
   - type: file_content
     path: terraform/plan.json
     contains: '"resource_changes"'
-    label: The exported plan is a genuine Terraform plan document
+    label: The export contains the resource_changes field
+  - type: file_content
+    path: terraform/plan.json
+    contains: '"address":"kubernetes_pod.app"'
+    label: The export includes the requested pod address
 
   - type: file_content
     path: terraform/plan.json
-    contains: '"SERVICE_NAME"'
-    label: The service_env map's SERVICE_NAME entry was generated into a real env block
+    contains: '"name":"SERVICE_NAME","value":"ledger-api"'
+    label: The exported plan includes SERVICE_NAME=ledger-api as an environment entry
   - type: file_content
     path: terraform/plan.json
-    contains: '"LOG_LEVEL"'
-    label: The service_env map's LOG_LEVEL entry was generated into a real env block
+    contains: '"name":"LOG_LEVEL","value":"info"'
+    label: The exported plan includes LOG_LEVEL=info as an environment entry
   - type: file_content
     path: terraform/plan.json
-    contains: '"REGION"'
-    label: The service_env map's REGION entry was generated into a real env block
+    contains: '"name":"REGION","value":"local"'
+    label: The exported plan includes REGION=local as an environment entry
 
   - type: file_content
     path: terraform/plan.json
