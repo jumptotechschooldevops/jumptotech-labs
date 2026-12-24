@@ -1,0 +1,9 @@
+# This disposable training repository's .gitignore, exactly as a
+# teammate wrote it: it excludes the obvious build noise, but nobody
+# ever added Terraform's own state and working-directory files to it —
+# so every `git add .` since this repo's first commit has picked up
+# `terraform.tfstate`, plaintext credential and all.
+
+node_modules/
+*.log
+.DS_Store

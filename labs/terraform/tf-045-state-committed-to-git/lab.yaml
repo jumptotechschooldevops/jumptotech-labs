@@ -1,0 +1,247 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-045 — Terraform state committed to a git repository, with a
+# synthetic credential sitting in it in plaintext.
+#
+# TF-EXPANSION-006, Phase 1. No `git` binary exists in this sandbox image
+# (confirmed: not installed by infrastructure/docker/sandbox-linux.Dockerfile),
+# so this lab represents the committed repository entirely as plain files —
+# a seeded `terraform.tfstate`, a `.gitignore` that was missing the entry
+# that would have stopped this, and a plain-text `COMMIT-HISTORY.txt`
+# standing in for real `git log` output — rather than asking the platform
+# to run real git inside the sandbox. Every value is fictional training
+# data; nothing here is or was a real credential, and no real git history
+# is touched anywhere by this lab.
+#
+# Deliberately distinct from TF-041 (Sensitive Data Exposure): TF-041
+# teaches marking a variable/output `sensitive` so the CLI stops printing
+# it and investigating what that marking does and does not protect in
+# state. TF-045 is the next incident over — the value is *already*
+# sitting in a file a version-control system has captured forever — and
+# teaches the response that actually matters once that has happened:
+# recognizing it, assessing the blast radius, planning to rotate the
+# real-world credential (never re-deriving or re-using the leaked one),
+# fixing the repository's hygiene going forward, and communicating the
+# incident — not attempting to surgically rewrite history, which this
+# lab explicitly treats as the wrong instinct once a repository may
+# already be cloned or shared.
+# ---------------------------------------------------------------------------
+id: TF-045
+slug: tf-045-state-committed-to-git
+title: 'Incident: Terraform State Committed to Git'
+track: terraform
+topic: state
+difficulty: advanced
+level: challenge
+duration_minutes: 40
+
+order: 48
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-004
+  - TF-020
+
+story: >
+  INC-9521 — Severity: SEV-1 (a real-world credential must be treated as
+  compromised).
+
+  Business scenario: EstateFlow's platform team keeps a small internal
+  tools repository. `terraform.tfstate` has been committed to it three
+  times now — nobody added it to `.gitignore`, so `git add .` has
+  quietly picked it up every time. The committed state holds a database
+  administrator password in plaintext, exactly the way Terraform state
+  always stores every value regardless of `sensitive` marking.
+
+  Business impact: this repository has had read access from the whole
+  platform team and a CI runner for five weeks. The real credential
+  this synthetic value stands in for must be treated as exposed to
+  everyone who ever had access — not just whoever happened to notice.
+
+  Symptoms: nobody reported anything breaking. This is not an outage;
+  it is a committed file holding a value that should never have left
+  Terraform's own state.
+
+  Available evidence: the repository's current files — `terraform.tfstate`,
+  `.gitignore`, and `COMMIT-HISTORY.txt` standing in for `git log --stat`
+  — are everything you have. There is no real credential to actually
+  rotate; this is a training incident about the pattern and the response.
+
+  Investigation objectives: identify what was exposed and for how long,
+  understand why rewriting git history does not undo this once a
+  repository may be cloned elsewhere, and write a response a real
+  on-call engineer could act on as-is.
+
+  Expected outcome: the repository stops repeating the mistake, and a
+  complete incident response document exists — recognition, impact,
+  rotation planning, state protection, and communication.
+
+  Time estimate: 40 minutes.
+
+  Success criteria: `.gitignore` excludes Terraform's state and working
+  files; `INCIDENT-RESPONSE.md` has every required section, names the
+  exposed credential and the plan to rotate it, and explains why
+  rewriting history is not the fix being proposed here.
+
+objectives:
+  - Recognize committed Terraform state as a credential-exposure incident, not a bug
+  - Assess the real blast radius of a committed secret (who had access, for how long)
+  - Plan credential rotation as the actual fix, separate from any git cleanup
+  - Fix the repository's hygiene going forward
+  - Write an incident response a teammate could act on without more context
+
+task:
+  summary: Stop this repository from committing Terraform state again, and write a complete incident response for the credential it already exposed.
+  description: >
+    The lab root contains the disposable training repository's current
+    files: `terraform.tfstate` (holding a plaintext, synthetic database
+    password — it is a training fixture, never a real value),
+    `.gitignore` (missing the entries that would have stopped this),
+    and `COMMIT-HISTORY.txt` (standing in for real `git log --stat`
+    output, since no git history actually exists in this environment).
+
+    First, fix `.gitignore` so Terraform's own state and working-directory
+    files are excluded going forward: add entries for `*.tfstate`,
+    `*.tfstate.backup`, and `.terraform/`.
+
+    Then write `INCIDENT-RESPONSE.md` in the lab root with these exact
+    section headings, each filled in specifically rather than generically:
+
+      ## Incident summary
+      ## Business impact
+      ## Root cause
+      ## Credential rotation plan
+      ## State protection going forward
+      ## Why we do not rewrite history
+      ## Communication plan
+
+    Your rotation plan must name the specific credential that was
+    exposed (`db_admin_password`) and state plainly that it must be
+    rotated — never re-used, never just removed from future commits.
+    Your "why we do not rewrite history" section must explain, in your
+    own words, why rewriting git history does not actually undo an
+    exposure once a repository may already be cloned or shared
+    elsewhere — this lab is explicitly not asking you to run any history-
+    rewriting command, real or simulated.
+
+setup:
+  files:
+    - source: setup/terraform.tfstate
+      path: terraform.tfstate
+      mode: '644'
+    - source: setup/.gitignore
+      path: .gitignore
+      mode: '644'
+    - source: setup/COMMIT-HISTORY.txt
+      path: COMMIT-HISTORY.txt
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform.tfstate
+      label: The committed (leaked) state file is present
+    - type: file_exists
+      path: .gitignore
+      label: The repository's current .gitignore is present
+
+requirements:
+  - type: file_content
+    path: .gitignore
+    contains: '*.tfstate'
+    label: .gitignore now excludes Terraform state files
+  - type: file_content
+    path: .gitignore
+    contains: .terraform/
+    label: .gitignore now excludes the Terraform working directory
+
+  - type: file_exists
+    path: INCIDENT-RESPONSE.md
+    label: The incident response document exists at the lab root
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: '## Incident summary'
+    label: The response has an incident summary section
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: '## Business impact'
+    label: The response has a business impact section
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: '## Root cause'
+    label: The response has a root cause section
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: '## Credential rotation plan'
+    label: The response has a credential rotation plan section
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: db_admin_password
+    label: The rotation plan specifically names the exposed credential
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: rotate
+    label: The rotation plan actually says the credential must be rotated
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: '## State protection going forward'
+    label: The response has a state protection section
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: '## Why we do not rewrite history'
+    label: The response explains why history rewriting is not the proposed fix
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: cloned
+    label: The history-rewriting section specifically engages with a repository already being cloned or shared
+  - type: file_content
+    path: INCIDENT-RESPONSE.md
+    contains: '## Communication plan'
+    label: The response has a communication plan section
+  - type: file_content_absent
+    path: INCIDENT-RESPONSE.md
+    contains: Lorem ipsum
+    label: The response is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: this is not a Terraform bug to fix —
+      `terraform.tfstate` always stores every value in plaintext, by
+      design, regardless of `sensitive` marking (that part is TF-041's
+      lesson). The incident here is that this particular file ended up
+      somewhere it should never have been able to reach at all.
+  - level: 2
+    text: >
+      Relevant Terraform concepts: a `.gitignore` entry only stops
+      *future* commits — it does nothing to a value already captured in
+      history. Those are two separate problems with two separate fixes:
+      repository hygiene going forward, and rotating the real-world
+      credential the leaked value represents.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: write the rotation plan as if
+      you were handing it to the on-call engineer who actually owns the
+      real database — name the specific credential, say explicitly that
+      it must be rotated (not just hidden going forward), and explain
+      plainly why rewriting git history would not undo anyone who
+      already has a clone of this repository.
+
+references:
+  - title: Terraform language — state
+    url: https://developer.hashicorp.com/terraform/language/state
+  - title: GitHub docs — removing sensitive data from a repository
+    url: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
+  - title: Terraform language — sensitive values
+    url: https://developer.hashicorp.com/terraform/language/values/outputs#sensitive-suppressing-values-in-cli-output
+
+skills:
+  - terraform.incident-response.state-exposure
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'

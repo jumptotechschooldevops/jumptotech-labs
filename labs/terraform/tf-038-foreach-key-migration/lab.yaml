@@ -1,0 +1,224 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-038 — removing one item from an index-keyed for_each destroys
+# everything after it, not just the one that's actually gone.
+#
+# TF-EXPANSION-006, Phase 1. Per the design in
+# docs/terraform-expansion/22-advanced-labs-design.md §1: "A count-to-
+# for_each migration done with the wrong key (index instead of a stable
+# name) causes unwanted destroy/recreate; diagnosing 'Plan: 1 to destroy,
+# 1 to add' when it should read '0 changes' — deepens TF-013 into an
+# incident rather than re-teaching it."
+#
+# Confirmed by hand before this lab shipped: with three services keyed by
+# stringified list index, removing the first one from the list genuinely
+# plans "2 to add, 0 to change, 3 to destroy" — all three, for removing
+# one — because every key downstream of the removed entry now points at a
+# different real value. The fix (a name-keyed for_each plus two `moved`
+# blocks for the two services that didn't actually change) genuinely
+# plans "0 to add, 0 to change, 1 to destroy" against the exact same
+# intent.
+# ---------------------------------------------------------------------------
+id: TF-038
+slug: tf-038-foreach-key-migration
+title: 'Incident: for_each Key Migration Failure'
+track: terraform
+topic: meta-arguments
+difficulty: advanced
+level: challenge
+duration_minutes: 45
+
+order: 41
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-013
+  - TF-022
+
+story: >
+  INC-6630 — Severity: SEV-1 (plan proposes destroying infrastructure
+  nobody asked to remove).
+
+  Business scenario: FinTrust's internal developer platform team
+  maintains a small registry of backend services as a `for_each`-driven
+  Terraform configuration. This week, the `legacy-batch` service is being
+  decommissioned — one line removed from a list, nothing else intended to
+  change.
+
+  Business impact: a teammate ran `terraform plan` ahead of the change
+  window and refused to proceed — the plan proposed destroying and
+  recreating services that were never supposed to be touched, which
+  would have caused a real outage for `checkout-api` and `inventory-api`
+  if it had been applied.
+
+  Symptoms: `terraform plan` reports far more destroys and creates than
+  the one decommissioning should ever cause.
+
+  Available evidence: the current configuration (already applied, all
+  three services running), and the one-line diff that was supposed to be
+  the entire change.
+
+  Investigation objectives: understand exactly why removing one list
+  entry cascades into recreating resources that were never meant to
+  change, and make the registry's `for_each` keying immune to this in the
+  future — not just patch this one incident.
+
+  Expected outcome: the decommissioning applies cleanly, destroying
+  exactly the one service that is actually gone and nothing else.
+
+  Time estimate: 45 minutes.
+
+  Success criteria: a saved migration plan shows zero unexpected
+  creates, zero unexpected changes, and exactly one destroy — the
+  decommissioned service, by name.
+
+objectives:
+  - Understand why a for_each keyed by list position is unstable under any list edit
+  - Diagnose a plan that proposes destroying resources that should be untouched
+  - Migrate a for_each to a stable key without destroying what did not change
+  - Use moved blocks to carry existing resources across a key-scheme change
+
+task:
+  summary: Decommission legacy-batch from this index-keyed for_each registry without destroying or recreating the two services that are not actually changing.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`
+    and a `main.tf` declaring `local_file.service_config` with
+    `for_each = toset([for idx, name in var.services : tostring(idx)])` —
+    each instance keyed by its position in the list, not by anything
+    about the service itself.
+
+    First, apply this configuration exactly as given, so all three
+    services genuinely exist in state. Confirm with `terraform state
+    list` that the three addresses are `service_config["0"]`,
+    `["1"]`, and `["2"]`.
+
+    Now remove `"legacy-batch"` from the `services` list — the only
+    change the business actually asked for. Run `terraform plan` and
+    read it carefully before doing anything else: notice how many
+    resources it proposes destroying and creating for what should be a
+    one-service change, and understand why — a key of `"1"` or `"2"` was
+    never about *which service*, only about *where it sat in the list*,
+    and every service after the removed one now sits somewhere else.
+
+    Fix it properly: change `for_each` to use a stable key — the
+    service's own name — instead of its position
+    (`for_each = toset(var.services)`, keyed and addressed by
+    `each.key`/`each.value` directly). Add `moved` blocks mapping the two
+    services that are not actually changing from their old index-based
+    addresses to their new name-based ones. Do not add a `moved` block
+    for the decommissioned service — it is genuinely gone, not moved.
+
+    Save the migration plan (`terraform plan -out=migration.tfplan`,
+    `terraform show -json migration.tfplan > migration-plan.json`) and
+    confirm it proposes exactly one destroy and nothing else. Apply it.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The index-keyed service registry is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  # A for_each resource's type+name is the same across every instance, so
+  # `terraform_state_absent` (which matches on type+name only, never a
+  # specific instance key) cannot tell "the old index keys are gone" apart
+  # from "the resource still has other instances" — an instance count plus
+  # instance-scoped attribute checks are what actually proves the old
+  # three-instance, index-keyed set was replaced by exactly two,
+  # name-keyed, genuinely-migrated instances.
+  - type: terraform_resource_instance_count
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    expected: 2
+    label: Exactly two instances remain - the decommissioned service and nothing else was lost or duplicated
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    instance_key: checkout-api
+    attribute: filename
+    expected: config/checkout-api.json
+    label: checkout-api survived the migration at a stable, name-keyed address
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    instance_key: inventory-api
+    attribute: filename
+    expected: config/inventory-api.json
+    label: inventory-api survived the migration at a stable, name-keyed address
+
+  - type: file_exists
+    path: terraform/migration-plan.json
+    label: The migration plan was saved and exported as JSON evidence
+  - type: file_content
+    path: terraform/migration-plan.json
+    contains: '"resource_changes"'
+    label: The exported plan is a genuine Terraform plan document
+  - type: file_content_absent
+    path: terraform/migration-plan.json
+    contains: '"create"'
+    label: The migration plan proposes no unexpected creates
+  - type: file_content
+    path: terraform/migration-plan.json
+    contains: 'service_config[\"checkout-api\"]'
+    label: The exported plan accounts for checkout-api's new stable address
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: look at exactly which addresses the plan
+      proposes destroying, not just the count. Ask what each one's key
+      actually meant before you decide the plan is wrong — or right.
+  - level: 2
+    text: >
+      Relevant Terraform concept: `for_each` over `toset([for idx, name
+      in list : tostring(idx)])` keys every instance by its *position*.
+      Terraform has no way to know that key `"1"` is "about" `checkout-api`
+      specifically — removing an earlier list entry changes what `"1"`
+      even refers to, from Terraform's point of view, even though nothing
+      about `checkout-api` itself changed.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: `for_each = toset(var.services)`
+      keys each instance by the service's own name — stable regardless of
+      what else is added or removed from the list. `moved { from =
+      local_file.service_config["1"] to =
+      local_file.service_config["checkout-api"] }` tells Terraform these
+      are the same object under the new scheme, the same way TF-022 moved
+      a resource into a module.
+
+references:
+  - title: Terraform language — for_each
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+  - title: Terraform language — refactoring with moved blocks
+    url: https://developer.hashicorp.com/terraform/language/modules/develop/refactoring
+  - title: Terraform CLI — state list
+    url: https://developer.hashicorp.com/terraform/cli/commands/state/list
+
+skills:
+  - terraform.meta-arguments.stable-keys
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'
+      - '6'

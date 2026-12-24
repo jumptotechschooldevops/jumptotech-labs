@@ -1,0 +1,207 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-041 — a sensitive value nobody marked sensitive, printing in plain
+# text in every apply log.
+#
+# TF-EXPANSION-006, Phase 1. Per the design in
+# docs/terraform-expansion/22-advanced-labs-design.md §1: "A data
+# source's output appears unredacted in terraform plan's own text output
+# because sensitive = true was never set; incident response and a
+# written note on the exposure window." Reuses TF-020's `sensitive`
+# mechanism, framed here as finding and closing a real leak rather than
+# declaring sensitivity from scratch.
+#
+# Confirmed by hand before this lab shipped: the starter genuinely prints
+# `database_password_output = "training-fixture-value-never-real"` in
+# plain text on `terraform apply`; the fix (marking both the variable and
+# the output `sensitive = true`) genuinely redacts it to `<sensitive>`.
+# The value itself is a disposable, fictional training string, stated as
+# such in the configuration's own comment — never a real credential.
+# ---------------------------------------------------------------------------
+id: TF-041
+slug: tf-041-sensitive-data-exposure
+title: 'Incident: Sensitive Data Exposure'
+track: terraform
+topic: sensitive-data
+difficulty: intermediate
+level: challenge
+duration_minutes: 35
+
+order: 44
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-020
+
+story: >
+  INC-8140 — Severity: SEV-2 (a real credential class was printed to a
+  log every team member and every CI job can read).
+
+  Business scenario: FinTrust's ledger service configuration publishes a
+  database password as a Terraform output, for a downstream automation
+  step that needs it. The engineer who wrote it never marked the
+  variable or the output `sensitive`.
+
+  Business impact: every `terraform apply` run against this
+  configuration — in every environment, by every engineer, and in every
+  CI job's own log output — has printed this value in plain text since
+  the day it was written. Anyone with read access to any of those logs
+  has been able to read it.
+
+  Symptoms: a routine log review noticed `database_password_output`
+  printed in full in a build log.
+
+  Available evidence: the configuration itself, and the fact that this
+  value is a disposable training fixture for this exercise, never a real
+  credential — stated here so you investigate it the same way you would
+  a real one, without the value itself being one.
+
+  Investigation objectives: find exactly where the leak is coming from,
+  close it correctly, and write down what you would tell a real incident
+  channel about how long the exposure window was and what has to happen
+  about it next.
+
+  Expected outcome: the configuration no longer prints the value in plain
+  text anywhere in its own CLI output, and a short incident note exists
+  describing the exposure and the remediation.
+
+  Time estimate: 35 minutes.
+
+  Success criteria: both the input variable and the output are marked
+  sensitive, a real `terraform apply` genuinely redacts the value to
+  `<sensitive>`, and the written note states — correctly — that marking
+  something sensitive changes what the CLI *displays*, not what the
+  state file *contains*.
+
+objectives:
+  - Find an unmarked sensitive value from its actual symptom, not a code review guess
+  - Mark both the variable and the output sensitive, and understand why both matter
+  - Confirm a fix by genuinely reading CLI output, not by assuming the edit worked
+  - State the real, remaining risk correctly - sensitive hides display, not storage
+
+task:
+  summary: Find and close the unmarked sensitive-value leak in this configuration, confirm the fix with a real apply, and write an incident note on the exposure window and remaining risk.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`
+    and a `main.tf` publishing `database_password_output`. Run
+    `terraform init` and `terraform apply`, and read the real output —
+    you should see the password printed in plain text; that is the leak,
+    reproduced for real.
+
+    Fix it: mark `variable "database_password"` with `sensitive = true`,
+    and mark `output "database_password_output"` with `sensitive = true`
+    as well — both matter, because an unmarked output can still expose an
+    otherwise-sensitive variable's value if the output itself does not
+    say so.
+
+    Run `terraform apply` again and confirm the CLI now prints
+    `<sensitive>` instead of the real value.
+
+    Write `INCIDENT-NOTE.md` in the lab root with two short, specific
+    sections (use these exact headings):
+
+      - `## Exposure window` — state plainly that every apply run before
+        this fix printed the value in plain text, and that logs already
+        captured from before the fix still contain it (marking a value
+        sensitive today does not retroactively redact yesterday's logs).
+      - `## What sensitive does not fix` — state, correctly, that
+        `sensitive = true` changes what the CLI *displays*; it does not
+        remove the value from `terraform.tfstate`, which still records it
+        in plain text and must be protected as a secret in its own right.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The leaking configuration is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_variable_declared
+    dir: terraform
+    name: database_password
+    has_sensitive: true
+    label: The database_password variable is now marked sensitive
+  - type: terraform_output_sensitive
+    dir: terraform
+    name: database_password_output
+    expected: true
+    label: The database_password_output output is now marked sensitive
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: service_manifest
+    label: The service manifest resource is still applied
+
+  - type: file_exists
+    path: INCIDENT-NOTE.md
+    label: The incident note exists at the lab root
+  - type: file_content
+    path: INCIDENT-NOTE.md
+    contains: '## Exposure window'
+    label: The note addresses the exposure window
+  - type: file_content
+    path: INCIDENT-NOTE.md
+    contains: '## What sensitive does not fix'
+    label: The note addresses what sensitive marking does not protect
+  - type: file_content
+    path: INCIDENT-NOTE.md
+    contains: terraform.tfstate
+    label: The note correctly names the state file as still holding the real value
+  - type: file_content_absent
+    path: INCIDENT-NOTE.md
+    contains: Lorem ipsum
+    label: The note is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: run the apply yourself and read the real
+      CLI output before changing anything — the leak is visible exactly
+      where a log reviewer would have found it, in plain text, right
+      there in the outputs section.
+  - level: 2
+    text: >
+      Relevant Terraform concept: `sensitive` can be set on a variable,
+      an output, or both — and they are independent switches. An output
+      with no `sensitive = true` of its own can still print a sensitive
+      variable's value in full, because the output decides what the CLI
+      shows at the point it is printed.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: after adding `sensitive = true`
+      in both places, run `terraform apply` again rather than assuming
+      the edit worked — the genuine proof is `<sensitive>` appearing in
+      real CLI output, not that the file now contains the word
+      "sensitive" somewhere.
+
+references:
+  - title: Terraform language — sensitive input variables
+    url: https://developer.hashicorp.com/terraform/language/values/variables#suppressing-values-in-cli-output
+  - title: Terraform language — sensitive output values
+    url: https://developer.hashicorp.com/terraform/language/values/outputs#sensitive-suppressing-values-in-cli-output
+  - title: Terraform language — sensitive data in state
+    url: https://developer.hashicorp.com/terraform/language/state/sensitive-data
+
+skills:
+  - terraform.sensitive-data.incident-response
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'

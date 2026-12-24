@@ -1,0 +1,185 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-040 — a real dependency cycle, and the right way to break it.
+#
+# TF-EXPANSION-006, Phase 1. Per the design in
+# docs/terraform-expansion/22-advanced-labs-design.md §1: "A real
+# 'Cycle:' error from two resources that reference each other's
+# attributes; breaking the cycle correctly (introducing a third value,
+# not deleting the relationship)."
+#
+# Confirmed by hand before this lab shipped: two `local_file` resources
+# each reading the other's `filename` genuinely fail `terraform validate`
+# with `Cycle: local_file.secondary, local_file.primary`. The correct fix
+# — both resources deriving from one shared `local` value instead of
+# referencing each other — genuinely applies with zero errors.
+# ---------------------------------------------------------------------------
+id: TF-040
+slug: tf-040-dependency-cycle
+title: 'Incident: Terraform Dependency Cycle'
+track: terraform
+topic: resources
+difficulty: intermediate
+level: challenge
+duration_minutes: 35
+
+order: 43
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-005
+  - TF-006
+
+story: >
+  INC-7311 — Severity: SEV-3 (blocks every plan, no live impact yet).
+
+  Business scenario: EstateFlow's ledger service runs a primary and a
+  secondary replica, each with its own configuration record. A previous
+  engineer wanted both records to state plainly that they are paired with
+  each other, and wired that up by having each record read the other's
+  filename directly.
+
+  Business impact: nothing in this configuration can be planned or
+  applied at all — not just the pairing, the entire configuration is
+  blocked, including any unrelated future change.
+
+  Symptoms: `terraform validate` fails immediately with a "Cycle" error
+  naming both resources.
+
+  Available evidence: the configuration itself, and the real
+  requirement behind it — the two records do genuinely need to record
+  that they are paired with each other; that requirement is legitimate
+  and must survive the fix.
+
+  Investigation objectives: understand exactly why Terraform refuses to
+  build a dependency graph with a cycle in it, and resolve the pairing
+  requirement without creating one — and without quietly dropping the
+  pairing information just to make the error go away.
+
+  Expected outcome: both records apply successfully and both still state
+  that they are paired, correctly.
+
+  Time estimate: 35 minutes.
+
+  Success criteria: `terraform apply` succeeds, both resources still
+  exist, and both derive their pairing information from one shared value
+  — never from reading each other directly.
+
+objectives:
+  - Diagnose a dependency cycle from Terraform's own error message
+  - Understand why Terraform refuses to resolve a graph with a cycle in it
+  - Break a cycle by introducing a shared value both sides derive from
+  - Reject the shortcut of deleting one side of a real, required relationship
+
+task:
+  summary: Fix the dependency cycle between the primary and secondary ledger records without deleting either resource or losing the pairing information both are meant to record.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`
+    and a `main.tf` declaring `local_file.primary` and
+    `local_file.secondary`, each reading the other's `filename` attribute
+    directly.
+
+    Run `terraform validate` and read the exact error — it names a
+    "Cycle" and both resources' addresses. This is not a resource that
+    failed to apply; Terraform refuses to even build a plan, because a
+    dependency graph with a cycle in it has no valid order to create
+    anything in.
+
+    Fix it properly. Both records genuinely need to state that they are
+    paired — that requirement is real and must survive. The correct fix
+    is a `locals` block declaring one shared value (for example,
+    `pairing_id`), with both `local_file.primary` and
+    `local_file.secondary`'s `content` reading *that* value instead of
+    reading each other. Neither resource should reference the other
+    directly anywhere in the fixed configuration.
+
+    Run `terraform apply` to confirm the fix works for real.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The cyclic pairing configuration is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised — the cycle was broken and the configuration genuinely loads
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: primary
+    label: The primary record still exists - the cycle was not fixed by deleting it
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: secondary
+    label: The secondary record still exists - the cycle was not fixed by deleting it
+
+  - type: terraform_resource_references
+    dir: terraform
+    resource_type: local_file
+    name: primary
+    attribute: content
+    references: local.pairing_id
+    label: The primary record's pairing information is derived from a shared local value, not from reading the secondary resource
+  - type: terraform_resource_references
+    dir: terraform
+    resource_type: local_file
+    name: secondary
+    attribute: content
+    references: local.pairing_id
+    label: The secondary record's pairing information is derived from the same shared local value, not from reading the primary resource
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: read the Cycle error literally — it names
+      exactly the two resources involved. The question to answer is not
+      "which one is wrong," it's "why does each one need something the
+      other can only produce after it exists."
+  - level: 2
+    text: >
+      Relevant Terraform concept: Terraform builds a directed graph from
+      every reference in your configuration and applies resources in an
+      order that graph allows. A reference from A to B, and from B back
+      to A, has no valid order — Terraform cannot create A before B and B
+      before A at the same time, so it refuses outright rather than
+      guess.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: a `locals` block value that
+      exists independently of either resource — computed once, from
+      nothing either resource produces — is what both sides can safely
+      depend on instead of depending on each other. Both resources then
+      depend on the local value, and the local value depends on neither
+      of them.
+
+references:
+  - title: Terraform language — resource dependencies and the graph
+    url: https://developer.hashicorp.com/terraform/language/resources/behavior
+  - title: Terraform internals — resource graph
+    url: https://developer.hashicorp.com/terraform/internals/graph
+  - title: Terraform language — local values
+    url: https://developer.hashicorp.com/terraform/language/values/locals
+
+skills:
+  - terraform.resources.dependency-cycles
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'

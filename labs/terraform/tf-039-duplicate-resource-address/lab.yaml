@@ -1,0 +1,184 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-039 — two files, merged independently, both declaring the same
+# resource address.
+#
+# TF-EXPANSION-006, Phase 1. Per the design in
+# docs/terraform-expansion/22-advanced-labs-design.md §1: "Two .tf files
+# in the same configuration each declare resource 'local_file'
+# 'same_name'; diagnosing 'already declared' against a real multi-file
+# layout."
+#
+# Confirmed by hand before this lab shipped: `terraform validate` against
+# two files each declaring `resource "local_file" "service_manifest"`
+# genuinely fails with "Duplicate resource ... configuration," naming
+# both files' exact line numbers. The realistic twist deliberately goes
+# one step further than "delete the duplicate": each file's block carries
+# a real, distinct piece of configuration nobody wants to lose — this
+# teaches that the fix is "merge the two sub-teams' intent into one
+# surviving block," not "whichever file loads first wins."
+# ---------------------------------------------------------------------------
+id: TF-039
+slug: tf-039-duplicate-resource-address
+title: 'Incident: Duplicate Resource Address'
+track: terraform
+topic: troubleshooting
+difficulty: intermediate
+level: challenge
+duration_minutes: 35
+
+order: 42
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-005
+  - TF-010
+
+story: >
+  INC-7024 — Severity: SEV-3 (blocks every plan against this
+  configuration, no live impact yet).
+
+  Business scenario: NexaMarket's `payments-api` configuration is split
+  across several files by area of ownership — `network.tf` for networking
+  concerns, `app.tf` for application concerns, and others. Two different
+  sub-teams each opened a pull request this week recording a real,
+  independent piece of configuration about the same service. Both PRs
+  were reviewed and merged separately, by different reviewers, neither of
+  whom noticed the other.
+
+  Business impact: nobody can run `terraform plan` against this
+  configuration at all — every single run fails before anything about the
+  actual infrastructure is even evaluated, blocking any future change
+  until this is fixed, including unrelated ones.
+
+  Symptoms: `terraform validate` fails immediately with a duplicate
+  resource error, naming two files.
+
+  Available evidence: both files, as merged, and what each sub-team was
+  actually trying to add — read the comment at the top of each file.
+
+  Investigation objectives: determine what each of the two conflicting
+  blocks was genuinely trying to accomplish, and resolve the conflict in a
+  way that keeps both sub-teams' real configuration — not just whichever
+  file happens to load first.
+
+  Expected outcome: exactly one `local_file.service_manifest` resource
+  remains, declared once, carrying everything both original blocks were
+  trying to record.
+
+  Time estimate: 35 minutes.
+
+  Success criteria: `terraform validate` passes, `terraform apply`
+  succeeds, and the applied manifest contains the service name, the
+  region, and the replica count — nothing either sub-team added is lost.
+
+objectives:
+  - Diagnose a duplicate-resource-declaration error precisely from its own message
+  - Understand that Terraform resource names must be unique per type, per module, full stop
+  - Resolve a merge conflict between two files by combining real intent, not deleting one side
+  - Confirm a fix with a real apply, not just a file that no longer errors
+
+task:
+  summary: Resolve the duplicate local_file.service_manifest declaration across network.tf and app.tf, keeping every real value each file was trying to add.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`,
+    `network.tf`, and `app.tf` — the last two both declare
+    `resource "local_file" "service_manifest"`, each with content the
+    other does not have.
+
+    Run `terraform validate` and read the exact error — it names both
+    files and both line numbers. This is a load-time configuration error,
+    not a runtime one: nothing about the resource's values matters yet,
+    only that its name is declared twice.
+
+    Fix it by keeping exactly one `local_file.service_manifest` block,
+    combining both files' intent: the manifest's content must include
+    `service` (`"payments-api"`), `region` (`"eu-west-1"`, from the
+    networking team's original block), and `replicas` (`3`, from the
+    application team's original block). You may keep the surviving block
+    in either file, as long as the other file no longer declares a
+    `local_file.service_manifest` resource of its own.
+
+    Run `terraform init`, then `terraform apply` to confirm the merged
+    configuration genuinely works.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/network.tf
+      path: terraform/network.tf
+      mode: '644'
+    - source: setup/app.tf
+      path: terraform/app.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/network.tf
+      label: The networking team's file is present
+    - type: file_exists
+      path: terraform/app.tf
+      label: The application team's file is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised — the duplicate declaration was resolved and the configuration genuinely loads
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: service_manifest
+    label: Exactly one service_manifest resource was applied
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: service_manifest
+    attribute: content
+    expected: '{"region":"eu-west-1","replicas":3,"service":"payments-api"}'
+    label: The merged manifest keeps both teams' real configuration, not just one side's
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: before deciding which file to edit, read
+      what each one's comment says it was actually for. Deleting the
+      "wrong" one silently removes a real requirement someone opened a
+      genuine PR for.
+  - level: 2
+    text: >
+      Relevant Terraform concept: `resource "type" "name"` is Terraform's
+      entire addressing scheme within one module — there is no notion of
+      "the file it's in" once configuration is loaded. Two blocks sharing
+      a type and name are the same address twice, which Terraform refuses
+      outright, regardless of what each one's arguments say.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: pick one file to keep the
+      resource block in, write its `content` as the union of both
+      original blocks' keys, and remove the resource block (not
+      necessarily the whole file, if it has other content) from the
+      other.
+
+references:
+  - title: Terraform language — resources
+    url: https://developer.hashicorp.com/terraform/language/resources/syntax
+  - title: Terraform CLI — validate
+    url: https://developer.hashicorp.com/terraform/cli/commands/validate
+  - title: Terraform language — multiple configuration files
+    url: https://developer.hashicorp.com/terraform/language/files
+
+skills:
+  - terraform.troubleshooting.duplicate-declarations
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '3'
+      - '4'

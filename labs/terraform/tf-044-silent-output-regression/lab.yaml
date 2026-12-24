@@ -1,0 +1,171 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-044 — a refactor left one output silently wrong instead of failing.
+#
+# TF-EXPANSION-006, Phase 1. Confirmed by hand before this lab shipped:
+# `try(jsondecode(resource.content).typo_key, fallback)` applies cleanly
+# — no error, no warning — and silently returns `fallback` forever,
+# because Terraform cannot distinguish a typo'd JSON key from a
+# genuinely absent one at the point `try()` catches the lookup. This is
+# the opposite failure mode from TF-037/TF-039/TF-040/TF-043: those all
+# make `terraform apply` refuse to run; this one makes it succeed with a
+# wrong answer nobody is told about.
+# ---------------------------------------------------------------------------
+id: TF-044
+slug: tf-044-silent-output-regression
+title: 'Incident: Silent Terraform Output Regression'
+track: terraform
+topic: outputs
+difficulty: advanced
+level: challenge
+duration_minutes: 30
+
+order: 47
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-003
+  - TF-010
+
+story: >
+  INC-9502 — Severity: SEV-3 (wrong number in a dashboard, nothing down).
+
+  Business scenario: NexaMarket's capacity-planning dashboard reads
+  `manifest_replicas` straight out of this module's Terraform output. A
+  teammate refactored the module's `outputs.tf` last sprint and wrapped
+  every lookup in `try(..., 0)` "to be defensive." The refactor shipped
+  clean — `terraform apply` succeeded, no errors, no plan warnings.
+
+  Business impact: the dashboard has shown `0` replicas for this service
+  for a week. Nobody paged, because `0` doesn't look like an error — it
+  looks like a service that was scaled to zero. Capacity planning has
+  been working from a quietly wrong number this whole time.
+
+  Symptoms: `terraform apply` succeeds. No errors, no warnings. One
+  output you can directly compare against the resource's own real,
+  applied content is simply wrong.
+
+  Available evidence: the applied Terraform state, the current
+  `outputs.tf`, and the resource it reads from — everything needed to
+  compare "what the output says" against "what is actually true" is
+  already right here.
+
+  Investigation objectives: find the output that disagrees with the real
+  applied data, and understand exactly why `try()` let a typo through
+  silently instead of failing loudly.
+
+  Expected outcome: the output reports the real, correct value, and
+  nothing about `try()`'s legitimate use elsewhere was removed in a way
+  that would make an actually-missing key start hard-failing instead.
+
+  Time estimate: 30 minutes.
+
+  Success criteria: `manifest_replicas` matches the resource's real,
+  applied `replicas` value; `manifest_path` still matches the resource's
+  real, applied filename; the fix corrects the lookup rather than
+  hardcoding a number that happens to currently be right.
+
+objectives:
+  - Recognize that a clean `terraform apply` does not guarantee a correct output
+  - Compare an output's value directly against the real resource it claims to describe
+  - Understand why `try()` cannot distinguish a typo'd key from a genuinely missing one
+  - Fix the lookup itself, not just the symptom
+
+task:
+  summary: Find the output silently disagreeing with the resource it claims to read, and fix the lookup that produces it.
+  description: >
+    Work in the `terraform` directory. `main.tf` applies one `local_file`
+    resource whose JSON content genuinely contains `replicas = 3`.
+    `outputs.tf` exposes two outputs read from that same resource:
+    `manifest_path` and `manifest_replicas`.
+
+    Run `terraform apply`. It will succeed cleanly. Then compare each
+    output's value against the resource's own real, applied content —
+    one of the two disagrees with it, with no error anywhere to point
+    you at which.
+
+    Fix `outputs.tf` so the broken output's lookup reads the correct
+    field out of the manifest's real content, rather than hardcoding
+    whatever number currently happens to be correct. Leave the other
+    output and the `try()` pattern itself alone — `try()` is legitimate
+    here as a genuine defensive read; the bug is the key it was told to
+    read, not the fact that it is defensive at all.
+
+setup:
+  files:
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/outputs.tf
+      path: terraform/outputs.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/outputs.tf
+      label: The refactored outputs.tf is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialized in the terraform directory
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: manifest_replicas
+    value: '3'
+    label: manifest_replicas now correctly reports the resource's real applied replica count
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: manifest_path
+    value: generated/service-manifest.json
+    label: manifest_path still correctly reports the resource's real applied filename
+
+  - type: file_content_absent
+    path: terraform/outputs.tf
+    contains: replica_count
+    label: The typo'd key is gone from outputs.tf, not just coincidentally overridden
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: a clean `terraform apply` only proves your
+      configuration was internally consistent enough to run — it proves
+      nothing about whether an output's value matches reality. Compare
+      each output's printed value against the resource's own real
+      content directly.
+  - level: 2
+    text: >
+      Relevant Terraform concept: `try()` catches runtime evaluation
+      errors — like indexing a map or object key that doesn't exist — and
+      silently returns its fallback instead. It has no way to know the
+      difference between "this key is legitimately absent" and "this key
+      was typed wrong."
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: `jsondecode(...)` on the
+      resource's `content` gives you back the real JSON object that was
+      actually applied. Compare the field name `manifest_replicas` reads
+      against the field names that object genuinely has, character by
+      character.
+
+references:
+  - title: Terraform functions — try
+    url: https://developer.hashicorp.com/terraform/language/functions/try
+  - title: Terraform functions — jsondecode
+    url: https://developer.hashicorp.com/terraform/language/functions/jsondecode
+  - title: Terraform language — outputs
+    url: https://developer.hashicorp.com/terraform/language/values/outputs
+
+skills:
+  - terraform.incident-response.output-regression
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '8'

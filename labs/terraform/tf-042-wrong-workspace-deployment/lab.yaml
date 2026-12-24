@@ -1,0 +1,224 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-042 — diagnosing and recovering from a deploy that landed in the
+# wrong workspace.
+#
+# TF-EXPANSION-006, Phase 1. Per the design in
+# docs/terraform-expansion/22-advanced-labs-design.md §1: "Applying to
+# the wrong terraform workspace; first genuinely hands-on lab using
+# terraform workspace new/select/list as a safety practice, not just
+# contrasted conceptually (TF-019 only contrasts tfvars vs. workspaces in
+# prose)." Deliberately distinct from TF-019: that lab teaches building
+# three independent workspaces correctly from scratch; this one hands the
+# student an already-wrong production workspace and asks for diagnosis,
+# recovery and a written prevention control — the skill of noticing and
+# fixing the mistake, not avoiding it from a blank state.
+#
+# No new verifier capability needed: `dir:` pointing directly at
+# `terraform.tfstate.d/<workspace>` already works for every existing
+# requirement type (the same mechanism TF-019 already proved). The
+# incident itself is genuinely pre-seeded, not simulated after the fact:
+# both workspaces' `terraform.tfstate.d/<name>/terraform.tfstate` files
+# were captured from a real `terraform apply` (confirmed by hand before
+# this lab shipped that `terraform workspace list`/`select` discover a
+# pre-seeded `terraform.tfstate.d/` directory with no prior
+# `workspace new` call at all).
+# ---------------------------------------------------------------------------
+id: TF-042
+slug: tf-042-wrong-workspace-deployment
+title: 'Incident: Wrong Workspace Deployment'
+track: terraform
+topic: environments
+difficulty: advanced
+level: challenge
+duration_minutes: 40
+
+order: 45
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-019
+
+story: >
+  INC-9015 — Severity: SEV-1 (production configuration does not match
+  what was intended, discovered after the fact).
+
+  Business scenario: NexaMarket runs one Terraform configuration across
+  `staging` and `production` workspaces, selecting `-var-file` to match.
+  An engineer, working quickly near the end of a shift, applied the
+  `staging` variable file while the CLI still had the `production`
+  workspace selected from an earlier command.
+
+  Business impact: production currently reports `staging`'s replica
+  count and environment label — a visible, wrong configuration that
+  nobody intended, discovered only when a teammate happened to check.
+
+  Symptoms: `terraform output` in the `production` workspace reports
+  values that belong to staging.
+
+  Available evidence: both workspaces already exist with real applied
+  state; `environments/staging.tfvars` and `environments/production.tfvars`
+  describe what each workspace is actually supposed to hold.
+
+  Investigation objectives: confirm, using `terraform workspace`
+  commands, which workspace is currently selected and what it actually
+  contains — not what you assume it should contain — then recover
+  production to its correct configuration, and write down a concrete
+  control that would have caught this before it happened.
+
+  Expected outcome: `production` reports its own correct values;
+  `staging` is untouched; a written prevention note exists.
+
+  Time estimate: 40 minutes.
+
+  Success criteria: both workspaces report their own, correct
+  environment and replica count, and the prevention note names a
+  specific, checkable practice — not a vague "be more careful."
+
+objectives:
+  - Use terraform workspace list/show/select to confirm reality instead of assuming it
+  - Recognize a workspace holding the wrong environment's applied values
+  - Recover a specific workspace without disturbing any other workspace's state
+  - Propose one concrete, checkable control that prevents a repeat
+
+task:
+  summary: Diagnose which workspace is holding the wrong environment's values, recover production to its correct configuration, and write a concrete preventive control.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`,
+    `main.tf`, and `environments/staging.tfvars` /
+    `environments/production.tfvars`. Two workspaces already exist with
+    real applied state, seeded exactly as a real incident would leave
+    them.
+
+    Run `terraform init`, then `terraform workspace list` to see both
+    workspaces. Select `production` and run `terraform output` — read
+    what it actually reports, and compare it against
+    `environments/production.tfvars`. Do the same for `staging`.
+
+    Recover `production`: while the `production` workspace is selected,
+    run `terraform apply -var-file=environments/production.tfvars`. Do
+    not touch the `staging` workspace at all — its own state is correct
+    and must stay exactly as it is.
+
+    Write `PREVENTION.md` in the lab root with one short, specific
+    section (use this exact heading):
+
+      - `## Preventive control` — name one concrete, checkable practice
+        that would have caught this before the wrong apply happened (for
+        example, a script that refuses to run `apply` unless
+        `terraform workspace show` matches the `-var-file` name being
+        passed). A vague "be more careful" or "review PRs more
+        carefully" does not count — name something that could actually
+        run and refuse the wrong combination.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/environments/staging.tfvars
+      path: terraform/environments/staging.tfvars
+      mode: '644'
+    - source: setup/environments/production.tfvars
+      path: terraform/environments/production.tfvars
+      mode: '644'
+    - source: setup/terraform.tfstate.d/staging/terraform.tfstate
+      path: terraform/terraform.tfstate.d/staging/terraform.tfstate
+      mode: '644'
+    - source: setup/terraform.tfstate.d/production/terraform.tfstate
+      path: terraform/terraform.tfstate.d/production/terraform.tfstate
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/terraform.tfstate.d/production/terraform.tfstate
+      label: The pre-existing (incorrect) production workspace state is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_output_equals
+    dir: terraform/terraform.tfstate.d/production
+    name: environment_name
+    value: production
+    label: 'production: the environment_name output now correctly reads production'
+  - type: terraform_output_equals
+    dir: terraform/terraform.tfstate.d/production
+    name: replica_count_output
+    value: '6'
+    label: 'production: the replica count now correctly matches production.tfvars'
+
+  - type: terraform_output_equals
+    dir: terraform/terraform.tfstate.d/staging
+    name: environment_name
+    value: staging
+    label: 'staging: untouched and still correct - the fix did not disturb the other workspace'
+  - type: terraform_output_equals
+    dir: terraform/terraform.tfstate.d/staging
+    name: replica_count_output
+    value: '2'
+    label: 'staging: replica count untouched and still correct'
+
+  - type: file_exists
+    path: PREVENTION.md
+    label: The prevention note exists at the lab root
+  - type: file_content
+    path: PREVENTION.md
+    contains: '## Preventive control'
+    label: The note states a preventive control
+  - type: file_content
+    path: PREVENTION.md
+    contains: workspace
+    label: The proposed control actually engages with workspace selection, not a generic process statement
+  - type: file_content_absent
+    path: PREVENTION.md
+    contains: Lorem ipsum
+    label: The note is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: don't trust which workspace you think is
+      selected — run `terraform workspace show` and read its answer
+      before doing anything else. The incident exists precisely because
+      someone trusted their memory instead of checking.
+  - level: 2
+    text: >
+      Relevant Terraform concept: a workspace's state lives at
+      `terraform.tfstate.d/<name>/terraform.tfstate`, entirely separate
+      from every other workspace's. Applying in the wrong workspace
+      doesn't corrupt anything else's state — it just means the selected
+      workspace's own state is now wrong, which is both the whole problem
+      and the whole fix.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: `terraform workspace select
+      production` first, confirm with `terraform workspace show`, then
+      `terraform apply -var-file=environments/production.tfvars` —
+      exactly the mirror image of the mistake, done correctly and
+      confirmed before acting.
+
+references:
+  - title: Terraform CLI — workspaces
+    url: https://developer.hashicorp.com/terraform/cli/workspaces
+  - title: Terraform CLI — workspace command
+    url: https://developer.hashicorp.com/terraform/cli/commands/workspace
+  - title: Terraform language — multiple environments with workspaces
+    url: https://developer.hashicorp.com/terraform/language/state/workspaces
+
+skills:
+  - terraform.incident-response.workspace-recovery
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '6'

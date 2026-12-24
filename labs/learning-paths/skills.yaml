@@ -255,6 +255,9 @@ skills:
   - id: terraform.capstone
     title: Capstone synthesis
     description: Combining variables, resources, dependencies, outputs and troubleshooting from across the track into one exercise with no new individual feature to learn.
+  - id: terraform.incident-response
+    title: Production incident response
+    description: Investigating a realistic production ticket from its symptoms, reproducing it safely, and fixing it without destroying the infrastructure it protects.
 
   # --- Kubernetes --------------------------------------------------------------
   - id: kubernetes.pods

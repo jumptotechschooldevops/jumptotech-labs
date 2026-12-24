@@ -667,6 +667,72 @@ stages:
         why: Final capstone - a broken pipeline, real drift, and a real lock conflict in one incident.
 
   # ---------------------------------------------------------------------------
+  - id: terraform-incidents
+    title: Terraform Production Incident Response
+    summary: >-
+      Ten realistic production-incident tickets — a stuck apply, a broken
+      provider upgrade, a destructive for_each migration, a duplicate
+      declaration, a dependency cycle, a sensitive-data leak, a wrong-
+      workspace deploy, a lock-file mismatch, a silent output regression,
+      and state committed to git. Each is investigated from symptoms, not
+      handed a diagnosis.
+    why: >-
+      Reading an error message and reproducing a stuck pipeline are real,
+      distinct skills from writing correct Terraform the first time — most
+      of an experienced engineer's actual week is the former, not the
+      latter.
+    objectives:
+      - Investigate a production-shaped incident from symptoms before being told the cause
+      - Distinguish a slow-but-healthy operation from a genuinely stuck one
+      - Fix a real Terraform failure without deleting the infrastructure it protects
+      - Write an incident note or diagnosis that states real evidence, not a guess
+    prerequisites:
+      - stage: terraform
+        kind: required
+    skills:
+      - terraform.incident-response
+    labs:
+      - lab: TF-040
+        skills: [terraform.incident-response]
+        why: Breaks a genuine dependency cycle using a shared local value, without deleting either side of a real relationship.
+      - lab: TF-036
+        optional: true
+        skills: [terraform.incident-response]
+        why: Distinguishes a genuinely stuck apply from one that is merely slow, using real progress output and evidence.
+      - lab: TF-037
+        optional: true
+        skills: [terraform.incident-response]
+        why: Diagnoses and fixes a genuine, offline-reproducible provider version-resolution failure.
+      - lab: TF-038
+        optional: true
+        skills: [terraform.incident-response]
+        why: Fixes an index-keyed for_each that destroys untouched resources, migrating to a stable key with moved blocks.
+      - lab: TF-039
+        optional: true
+        skills: [terraform.incident-response]
+        why: Resolves a genuine duplicate-resource-declaration error across two merged files without losing either team's intent.
+      - lab: TF-041
+        optional: true
+        skills: [terraform.incident-response]
+        why: Finds and closes a real unmarked-sensitive-value leak, confirmed by reading genuine CLI output before and after.
+      - lab: TF-042
+        optional: true
+        skills: [terraform.incident-response]
+        why: Diagnoses and recovers a production workspace holding the wrong environment's applied values, without disturbing staging.
+      - lab: TF-043
+        optional: true
+        skills: [terraform.incident-response]
+        why: Tells a checksum-mismatch error apart from a missing-provider error and regenerates a stale lock file without disabling verification.
+      - lab: TF-044
+        optional: true
+        skills: [terraform.incident-response]
+        why: Finds an output that silently disagrees with the resource it claims to read, and fixes the lookup rather than hardcoding the current right answer.
+      - lab: TF-045
+        optional: true
+        skills: [terraform.incident-response]
+        why: Responds to Terraform state committed to git — rotation planning, repository hygiene, and why rewriting history is not the fix.
+
+  # ---------------------------------------------------------------------------
   - id: kubernetes
     title: Kubernetes
     summary: >-
