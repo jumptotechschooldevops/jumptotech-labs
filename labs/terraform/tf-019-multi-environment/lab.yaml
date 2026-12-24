@@ -148,7 +148,7 @@ requirements:
     dir: terraform/terraform.tfstate.d/dev
     name: environment_name
     value: dev
-    label: 'dev: the environment_name output is correct'
+    label: The first workspace reports its environment
   - type: terraform_resource_attribute_equals
     dir: terraform/terraform.tfstate.d/dev
     resource_type: local_file
@@ -169,7 +169,7 @@ requirements:
     dir: terraform/terraform.tfstate.d/stage
     name: environment_name
     value: stage
-    label: 'stage: the environment_name output is correct'
+    label: The pre-release workspace reports its environment
   - type: terraform_resource_attribute_equals
     dir: terraform/terraform.tfstate.d/stage
     resource_type: local_file
@@ -190,7 +190,7 @@ requirements:
     dir: terraform/terraform.tfstate.d/prod
     name: environment_name
     value: prod
-    label: 'prod: the environment_name output is correct'
+    label: The live workspace reports its environment
   - type: terraform_resource_attribute_equals
     dir: terraform/terraform.tfstate.d/prod
     resource_type: local_file

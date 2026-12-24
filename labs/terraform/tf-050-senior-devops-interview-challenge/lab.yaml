@@ -152,7 +152,7 @@ requirements:
     dir: terraform
     name: replica_count
     value: '3'
-    label: replica_count publishes exactly 3, as the spec requires
+    label: The replica_count output matches the specification
 
   - type: terraform_output_equals
     dir: terraform

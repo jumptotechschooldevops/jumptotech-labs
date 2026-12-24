@@ -149,7 +149,7 @@ requirements:
     dir: terraform/terraform.tfstate.d/production
     name: environment_name
     value: production
-    label: 'production: the environment_name output now correctly reads production'
+    label: The repaired workspace reports the correct environment
   - type: terraform_output_equals
     dir: terraform/terraform.tfstate.d/production
     name: replica_count_output
@@ -160,7 +160,7 @@ requirements:
     dir: terraform/terraform.tfstate.d/staging
     name: environment_name
     value: staging
-    label: 'staging: untouched and still correct - the fix did not disturb the other workspace'
+    label: The other workspace retains its original environment
   - type: terraform_output_equals
     dir: terraform/terraform.tfstate.d/staging
     name: replica_count_output

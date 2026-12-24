@@ -239,7 +239,7 @@ requirements:
     dir: terraform
     name: imported_port
     value: '8443'
-    label: The adopted port is 8443, not a freshly generated value
+    label: The adopted port matches the legacy record
 
   - type: file_exists
     path: terraform/port-record.txt
