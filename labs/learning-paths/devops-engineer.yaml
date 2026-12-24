@@ -526,7 +526,7 @@ stages:
       - terraform.drift
       - terraform.troubleshooting
     coming_soon: >-
-      There are no labs yet for modules, drift, or troubleshooting a failed plan or apply.
+      There are no labs yet for infrastructure drift.
     labs:
       - lab: TF-001
         skills: [terraform.workflow, terraform.providers, terraform.resources]
@@ -550,6 +550,10 @@ stages:
         optional: true
         skills: [terraform.state]
         why: Moves state to a new location with the local backend without losing it.
+      - lab: TF-009
+        optional: true
+        skills: [terraform.state]
+        why: Adopts an existing value into Terraform state with import, instead of recreating it.
       - lab: TF-005
         skills: [terraform.resources]
         why: Builds resources that depend on each other and reads the order Terraform chose.
@@ -568,6 +572,17 @@ stages:
         optional: true
         skills: [terraform.expressions]
         why: Computes values with for expressions and built-in functions.
+      - lab: TF-007
+        skills: [terraform.modules]
+        why: Extracts a reusable module and calls it twice with different inputs.
+      - lab: TF-008
+        optional: true
+        skills: [terraform.modules]
+        why: Configures prevent_destroy, create_before_destroy and ignore_changes.
+      - lab: TF-010
+        optional: true
+        skills: [terraform.troubleshooting]
+        why: Diagnoses and repairs a broken configuration someone else left behind.
       - lab: TF-025
         optional: true
         skills: [terraform.validation]

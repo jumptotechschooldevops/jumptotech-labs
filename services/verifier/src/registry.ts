@@ -243,6 +243,7 @@ import {
 import {
   terraformInitialized,
   terraformOutputEquals,
+  terraformResourceAttributeEquals,
   terraformResourceExists,
   terraformStateAbsent,
 } from './handlers/terraform.js';
@@ -252,8 +253,11 @@ import {
   terraformCheckDeclared,
   terraformDataSourceDeclared,
   terraformLocalsDeclared,
+  terraformModuleExists,
+  terraformModuleInput,
   terraformResourceCondition,
   terraformResourceDependsOn,
+  terraformResourceLifecycle,
   terraformResourceLiteralAbsent,
   terraformResourceReferences,
   terraformOutputReferences,
@@ -452,6 +456,7 @@ const SANDBOX_HANDLERS: { [K in SandboxRequirementType]: SandboxVerifierHandler<
   terraform_initialized: terraformInitialized,
   terraform_resource_exists: terraformResourceExists,
   terraform_output_equals: terraformOutputEquals,
+  terraform_resource_attribute_equals: terraformResourceAttributeEquals,
   terraform_state_absent: terraformStateAbsent,
 
   terraform_resource_references: terraformResourceReferences,
@@ -463,6 +468,9 @@ const SANDBOX_HANDLERS: { [K in SandboxRequirementType]: SandboxVerifierHandler<
   terraform_resource_depends_on: terraformResourceDependsOn,
   terraform_variable_validation: terraformVariableValidation,
   terraform_resource_condition: terraformResourceCondition,
+  terraform_resource_lifecycle: terraformResourceLifecycle,
+  terraform_module_exists: terraformModuleExists,
+  terraform_module_input: terraformModuleInput,
   terraform_check_declared: terraformCheckDeclared,
 
   iam_policy_document: iamPolicyDocument,

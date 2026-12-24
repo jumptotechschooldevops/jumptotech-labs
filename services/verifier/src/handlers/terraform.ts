@@ -84,6 +84,25 @@ async function readStateDocument(
   return parseTerraformState(read.content);
 }
 
+/**
+ * The address a failure message may name — module path plus type and name,
+ * never an attribute or a value. See `docs/terraform-expansion/07-module-state-support.md`
+ * for the matching semantics this implements: a resource's `module` is
+ * compared for exact equality (`undefined` for the root module is a value in
+ * its own right, not a wildcard), so `module.ledger.local_file.app_manifest`
+ * and `module.accounts.local_file.app_manifest` — or either one and the root
+ * `local_file.app_manifest` — are three distinct addresses that never satisfy
+ * one another.
+ */
+function resourceAddress(resource: { module?: string; type: string; name: string }): string {
+  return resource.module ? `${resource.module}.${resource.type}.${resource.name}` : `${resource.type}.${resource.name}`;
+}
+
+/** Exact module match. `undefined` (root) only matches `undefined`. */
+function sameModule(resourceModule: string | undefined, requirementModule: string | undefined): boolean {
+  return resourceModule === requirementModule;
+}
+
 export const terraformResourceExists: SandboxVerifierHandler<'terraform_resource_exists'> = {
   type: 'terraform_resource_exists',
   label: (r) => `Terraform state contains ${r.resource_type}.${r.name}`,
@@ -100,21 +119,21 @@ export const terraformResourceExists: SandboxVerifierHandler<'terraform_resource
       (resource) =>
         resource.mode === 'managed' &&
         resource.type === requirement.resource_type &&
-        resource.name === requirement.name,
+        resource.name === requirement.name &&
+        sameModule(resource.module, requirement.module),
     );
     if (!match) {
-      const present = state.resources
-        .filter((r) => r.mode === 'managed')
-        .map((r) => `${r.type}.${r.name}`);
+      const present = state.resources.filter((r) => r.mode === 'managed').map(resourceAddress);
+      const wanted = resourceAddress({ module: requirement.module, type: requirement.resource_type, name: requirement.name });
       return fail(
         present.length > 0
-          ? `Terraform state holds ${present.join(', ')}, but not ${requirement.resource_type}.${requirement.name}`
+          ? `Terraform state holds ${present.join(', ')}, but not ${wanted}`
           : `Terraform state holds no managed resources yet`,
       );
     }
     if (match.instanceCount === 0) {
       return fail(
-        `${requirement.resource_type}.${requirement.name} is declared but has no instance in state — the apply did not create it`,
+        `${resourceAddress(match)} is declared but has no instance in state — the apply did not create it`,
       );
     }
     return pass();
@@ -348,6 +367,194 @@ function renderOutput(value: unknown): string {
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (value === null || value === undefined) return '';
   return JSON.stringify(value);
+}
+
+/**
+ * `terraform_resource_attribute_equals` — a managed resource's own
+ * attribute, read from applied state, equals a typed value.
+ *
+ * TF-EXPANSION-002, Phase 1. This is the primitive
+ * `docs/terraform-expansion/03-gap-analysis.md` §3 and §5 identified as
+ * missing: `terraform_resource_exists` only proves presence, and
+ * `terraform_output_equals` only reads outputs, so neither could grade a
+ * computed attribute like an imported `random_integer`'s `min`/`max`/`result`
+ * directly. See `docs/terraform-expansion/06-verifier-upgrade.md` for the
+ * full design, and its explicit statement of what this check cannot prove:
+ * final state, not the sequence of commands that produced it.
+ *
+ * ## PLATFORM-SEC — same discipline as `terraform_output_equals`
+ *
+ * Neither the expected value nor the actual value is ever written into a
+ * failure's `detail`. An expected value is the answer; an actual value may be
+ * a secret the lab author never thought to mark `sensitive` — Terraform's own
+ * `sensitive_attributes` list on the instance only tells you about the values
+ * *someone remembered to flag*, so this handler treats every attribute as
+ * unsafe to repeat, not only the flagged ones. Failures name the resource
+ * address, the module (if any), the attribute, and — for a shape mismatch —
+ * the *type* of what was found, exactly as `terraform_output_equals` already
+ * does for outputs.
+ */
+export const terraformResourceAttributeEquals: SandboxVerifierHandler<'terraform_resource_attribute_equals'> = {
+  type: 'terraform_resource_attribute_equals',
+  label: (r) => `${r.resource_type}.${r.name}'s ${r.attribute} has the required value`,
+  async run(requirement, reader) {
+    const state = await readStateDocument(reader, requirement.dir, requirement.state_file);
+    if (!state) {
+      const where = requirement.state_file
+        ? `'${reader.join(requirement.dir, requirement.state_file)}'`
+        : `'${requirement.dir}'`;
+      return fail(`No readable Terraform state at ${where} — nothing has been applied there yet`);
+    }
+
+    // Matched on type + name + module, all three exact. A resource in one
+    // module never satisfies a requirement naming a different module —
+    // including the root, which is `module: undefined`, a value in its own
+    // right rather than "anywhere". See resourceAddress()/sameModule() above
+    // and docs/terraform-expansion/07-module-state-support.md.
+    const matches = state.resources.filter(
+      (resource) =>
+        resource.mode === 'managed' &&
+        resource.type === requirement.resource_type &&
+        resource.name === requirement.name &&
+        sameModule(resource.module, requirement.module),
+    );
+
+    const wanted = resourceAddress({ module: requirement.module, type: requirement.resource_type, name: requirement.name });
+
+    if (matches.length === 0) {
+      const present = state.resources.filter((r) => r.mode === 'managed').map(resourceAddress);
+      return fail(
+        present.length > 0
+          ? `Terraform state holds ${present.join(', ')}, but not ${wanted}`
+          : `Terraform state holds no managed resources yet`,
+      );
+    }
+    // Defensive only: a valid Terraform state never repeats one address, so
+    // this is unreachable against real state. Treated as ambiguous rather
+    // than silently taking the first match, consistent with instance
+    // ambiguity below.
+    if (matches.length > 1) {
+      return fail(`${wanted} matched more than one resource entry in state — cannot grade an ambiguous match`);
+    }
+
+    const resource = matches[0]!;
+    if (resource.instanceCount === 0) {
+      return fail(`${wanted} is declared but has no instance in state — the apply did not create it`);
+    }
+
+    const instance = selectInstance(resource.instances, requirement.instance_key);
+    if (instance === 'ambiguous') {
+      return fail(
+        `${wanted} has ${resource.instances.length} applied instances (count/for_each) — this check needs 'instance_key' to say which one`,
+      );
+    }
+    if (instance === 'not_found') {
+      return fail(`${wanted} has no instance matching the requested instance_key`);
+    }
+
+    const actual = readAttributePath(instance.attributes, requirement.attribute);
+    if (actual === undefined) {
+      const known = Object.keys(instance.attributes);
+      return fail(
+        known.length > 0
+          ? `${wanted} has no attribute '${requirement.attribute}' (it declares: ${known.join(', ')})`
+          : `${wanted}'s instance carries no readable attributes`,
+      );
+    }
+
+    if (attributeMatches(actual, requirement.expected)) return pass();
+
+    const sensitive = isAttributeSensitive(instance, requirement.attribute);
+    if (sensitive) {
+      return fail(
+        `${wanted}'s ${requirement.attribute} does not match the required value. It is a sensitive attribute, so the platform does not read its value into this message.`,
+      );
+    }
+    return fail(
+      `${wanted}'s ${requirement.attribute} does not match the required value (found ${describeShape(actual)}).`,
+    );
+  },
+};
+
+/**
+ * Pick the one instance a requirement means.
+ *
+ * - No `instance_key` and exactly one instance → that instance (the common
+ *   case: a resource declared without `count`/`for_each`).
+ * - No `instance_key` and more than one instance → `'ambiguous'`. Guessing
+ *   which `count`/`for_each` instance a lab meant would make the check's
+ *   answer depend on array order rather than on anything the lab author
+ *   wrote, so this fails closed instead.
+ * - `instance_key` given → matched against the instance's recorded
+ *   `count` index or `for_each` key, comparing both as the requirement wrote
+ *   it and, for a numeric-looking string against a numeric index, as numbers
+ *   — `instance_key: "0"` and `instance_key: 0` are both how a lab author
+ *   might reasonably write a `count` index.
+ */
+function selectInstance(
+  instances: Array<{ indexKey?: string | number; attributes: Record<string, unknown> }>,
+  instanceKey: string | number | undefined,
+): { indexKey?: string | number; attributes: Record<string, unknown> } | 'ambiguous' | 'not_found' {
+  if (instanceKey === undefined) {
+    if (instances.length === 1) return instances[0]!;
+    return 'ambiguous';
+  }
+  const found = instances.find((instance) => {
+    if (instance.indexKey === undefined) return false;
+    if (instance.indexKey === instanceKey) return true;
+    // Allow "0" to match the numeric count index 0, and vice versa.
+    return String(instance.indexKey) === String(instanceKey);
+  });
+  return found ?? 'not_found';
+}
+
+/** Read a dotted path (`triggers.environment_id`) out of a state instance's attributes. */
+function readAttributePath(attributes: Record<string, unknown>, path: string): unknown {
+  const segments = path.split('.');
+  let current: unknown = attributes;
+  for (const segment of segments) {
+    if (typeof current !== 'object' || current === null || Array.isArray(current)) return undefined;
+    current = (current as Record<string, unknown>)[segment];
+  }
+  return current;
+}
+
+/**
+ * Does Terraform's recorded attribute carry the expected typed value?
+ *
+ * Type-aware rather than a blind string comparison: a `number`/`boolean`
+ * `expected` requires the actual attribute to be that same type, not merely a
+ * string that looks like it (`expected: 8000` does not match a `"8000"`
+ * string attribute, which Terraform would never produce for an integer
+ * argument but a hand-crafted state could). A `string` `expected` is more
+ * permissive, matching the canonical rendering of a number or boolean
+ * attribute too — the same rule `terraform_output_equals` already applies to
+ * outputs, kept consistent here.
+ */
+export function attributeMatches(actual: unknown, expected: string | number | boolean): boolean {
+  if (typeof expected === 'boolean') return typeof actual === 'boolean' && actual === expected;
+  if (typeof expected === 'number') return typeof actual === 'number' && actual === expected;
+  if (typeof actual === 'string') return actual === expected;
+  if (typeof actual === 'number' || typeof actual === 'boolean') return String(actual) === expected;
+  return false;
+}
+
+/**
+ * Was this attribute marked sensitive in the instance Terraform wrote?
+ *
+ * Reads the state's own `sensitive_attributes` list — an array of attribute
+ * paths, each written as `[{ type: "get_attr", value: "<name>" }, ...]` for
+ * a nested path. Only a direct, top-level name match is recognised; a dotted
+ * `requirement.attribute` is compared against the first segment, which is
+ * the conservative direction (more things treated as sensitive, never
+ * fewer).
+ */
+function isAttributeSensitive(
+  instance: { attributes: Record<string, unknown>; sensitivePaths?: readonly string[] },
+  attribute: string,
+): boolean {
+  const topLevel = attribute.split('.')[0];
+  return (instance.sensitivePaths ?? []).includes(topLevel ?? attribute);
 }
 
 export { TERRAFORM_STATE_FILE };

@@ -1,0 +1,300 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-009 — adopting something that already exists, instead of recreating it.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 7 "Maintain and transform Terraform
+#   infrastructure"
+#   7a — "Use CLI commands to prevent destructive actions on Terraform state"
+#        (import is the companion skill: adopt a real object instead of
+#        letting Terraform create a conflicting one)
+#
+# Official sources, read on 2026-12-23:
+#   · Terraform CLI — Importing infrastructure
+#   · Terraform CLI — terraform import
+#   · random_integer resource — its documented `id` format for import
+#
+# ## Recovered from origin/platform-terraform, adapted to this platform
+#
+# This lab previously existed on an unmerged branch (`origin/platform-terraform`,
+# TF-009), graded by asserting that `random_integer.service_port`'s `result`,
+# `min` and `max` attributes held specific values, using a requirement type
+# (arbitrary resource-attribute equality) that did not exist on this platform
+# when this lab was first recovered (TF-EXPANSION-001).
+#
+# TF-EXPANSION-002, Phase 1/2 added that primitive —
+# `terraform_resource_attribute_equals` — and this lab now uses it directly
+# for `min`, `max`, `result`, and the port record's `content`, closing the
+# gap the first recovery pass documented and shipped with as a known,
+# disclosed limitation. See docs/terraform-expansion/06-verifier-upgrade.md
+# for the primitive's design and docs/terraform-expansion/03-gap-analysis.md
+# §3 for the limitation this closes.
+#
+# The reference checks and `terraform_resource_literal_absent` requirements
+# from the first recovery pass are kept exactly as they were — they prove
+# the *mechanism* (derived, not typed in) that an attribute-equals check
+# cannot by itself distinguish, since state alone cannot tell a derived
+# `8443` from a hand-typed one. The new attribute checks prove the *result*
+# with the precision the historical lab had; the old checks still prove the
+# result wasn't reached by typing the answer in.
+#
+# ## What this lab still cannot prove, and why
+#
+# Every check here — new and old — reads `terraform.tfstate` and the
+# student's `.tf` files after the fact. None of it, including the new
+# `terraform_resource_attribute_equals` checks, can observe that
+# `terraform import` was the command that ran. A state with
+# `min: 8000, max: 9000, result: 8443` is consistent with a genuine import
+# and is *also* consistent with any other sequence of commands that happened
+# to leave Terraform's state in that same shape — state is a snapshot of
+# the end result, not a log of the commands that produced it. What narrows
+# the space of explanations to "this took a real import" is the combination
+# of exact bounds (now graded) with the student never having written `8443`
+# into their own configuration (`terraform_resource_literal_absent`, kept) —
+# together they make every remaining way to reach this state either a
+# hand-import or a search space (re-running `apply` hoping for 8443 inside a
+# wide range) too narrow to call "not importing". See
+# docs/terraform-expansion/06-verifier-upgrade.md §"State vs. command
+# execution" for the general statement of this limit, which applies to
+# every state-based check on this platform, not only this lab's.
+#
+# Nothing here is destructive. `terraform import` only writes to state, and
+# the state it writes to is this session's own — no other student's
+# workspace, and no real infrastructure, is reachable from this sandbox.
+# ---------------------------------------------------------------------------
+id: TF-009
+slug: tf-009-import-state
+title: Importing Existing Resources
+track: terraform
+topic: state
+difficulty: advanced
+level: challenge
+duration_minutes: 45
+order: 15
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-004
+
+story: >
+  During the Q1 migration, someone on call picked port 8443 for the
+  settlement service at 02:40 and wrote it down in a text file. It is now
+  hardcoded into the service's firewall rules and three runbooks, and it must
+  not change.
+
+  The platform team is bringing everything under Terraform. The obvious
+  move — declare the port as a Terraform resource and apply — would generate
+  a *new* port and break the firewall rules. What the team needs is for
+  Terraform to adopt the value that already exists, and then leave it alone.
+
+objectives:
+  - Bring an existing resource under Terraform management without recreating it
+  - Verify an import produced a clean plan
+  - Publish an imported resource's value through an output, rather than retyping it
+
+task:
+  summary: Adopt an existing port allocation into Terraform state with terraform import, without changing the value.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains `legacy-port.txt` and a `versions.tf`, and every check in this
+    lab looks at that directory.
+
+    `terraform import` associates an existing object with a resource address
+    in your state. It writes to state only: it does not create anything, and
+    it does not write your configuration for you. You declare the resource,
+    import the existing object into it, and then confirm that the plan is
+    empty — which is what proves your configuration matches what is really
+    there.
+
+    `legacy-port.txt` is the hand-written record of the allocation. Read it:
+    the port is 8443, and the platform port policy allows 8000 to 9000.
+
+    First, declare a `random_integer` resource named `service_port` with
+    `min` set to 8000 and `max` set to 9000. Do not apply yet — applying
+    would generate a fresh port somewhere in that range, which is exactly the
+    outcome the team is trying to avoid, and do not write `8443` anywhere in
+    this resource's own arguments either, for the same reason.
+
+    Instead, import the existing allocation. The `random_integer` resource
+    documents its own import ID format; look it up in the registry and work
+    out what to pass. Then run `terraform plan` and confirm it reports no
+    changes.
+
+    Finally, add a `local_file` resource named `port_record` writing to
+    `port-record.txt`, whose content is the port taken from the imported
+    resource's `result` attribute — not typed in as `8443` — and an output
+    named `imported_port` publishing that same attribute. Apply, and confirm
+    the file and the output both read 8443.
+
+setup:
+  files:
+    - source: setup/legacy-port.txt
+      path: terraform/legacy-port.txt
+      mode: '644'
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/legacy-port.txt
+      label: The hand-written allocation record is present
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: The workspace is initialised
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: random_integer
+    name: service_port
+    label: The port allocation is under Terraform management
+
+  # TF-EXPANSION-002: the declared range is now graded exactly, closing the
+  # narrowed-range gap (e.g. min=8440/max=8450) the first recovery pass
+  # could only partially block with the literal-absent check below.
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: random_integer
+    name: service_port
+    attribute: min
+    expected: 8000
+    label: The allowed range starts at exactly 8000
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: random_integer
+    name: service_port
+    attribute: max
+    expected: 9000
+    label: The allowed range ends at exactly 9000
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: random_integer
+    name: service_port
+    attribute: result
+    expected: 8443
+    label: The adopted result is exactly 8443
+
+  # Still blocks the obvious shortcut — writing the known answer into the
+  # resource's own arguments instead of importing it — as defense in depth
+  # alongside the exact-range check above. Kept from the first recovery pass.
+  - type: terraform_resource_literal_absent
+    dir: terraform
+    resource_type: random_integer
+    name: service_port
+    literals:
+      - '8443'
+    label: The port allocation was adopted by import, not hardcoded
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: port_record
+    label: Terraform manages a local_file named port_record
+
+  # TF-EXPANSION-002: content graded exactly against the required value, in
+  # addition to the reference check below that proves it wasn't typed in.
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: port_record
+    attribute: content
+    expected: '8443'
+    label: The port record's content is exactly 8443
+
+  - type: terraform_resource_references
+    dir: terraform
+    resource_type: local_file
+    name: port_record
+    attribute: content
+    references: random_integer.service_port
+    referenced_attribute: result
+    label: The port record's content is derived from the imported resource, not typed in
+
+  - type: terraform_resource_literal_absent
+    dir: terraform
+    resource_type: local_file
+    name: port_record
+    literals:
+      - '8443'
+    label: The port record does not hardcode the port
+
+  - type: terraform_output_references
+    dir: terraform
+    name: imported_port
+    reaches:
+      - random_integer.service_port
+    label: The imported_port output is derived from the imported resource
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: imported_port
+    value: '8443'
+    label: The adopted port is 8443, not a freshly generated value
+
+  - type: file_exists
+    path: terraform/port-record.txt
+    label: port-record.txt was created
+
+  - type: file_content
+    path: terraform/port-record.txt
+    contains: '8443'
+    label: port-record.txt carries the adopted port
+
+hints:
+  - level: 1
+    text: >
+      Terraform will not adopt something it has no address for. The resource
+      has to be declared in the configuration first — importing tells
+      Terraform that a declared resource already exists, and what it
+      currently is.
+  - level: 2
+    text: >
+      Read the official "Import" CLI page, then the `random_integer` resource
+      page in the registry — scroll to its import section, which documents
+      the exact ID format this resource expects. Terraform 1.5 and later also
+      support declaring imports with an `import` block in configuration;
+      either approach is fine here.
+  - level: 3
+    text: >
+      The import ID for `random_integer` is comma-separated and carries the
+      result together with the bounds the resource was created with — the
+      registry page gives the exact order. After importing, `terraform plan`
+      must report "No changes"; if it wants to replace the resource, the
+      `min` or `max` in your configuration does not match what you imported.
+      The output and the file content both need to read
+      `random_integer.service_port.result`, not the literal `8443` — write
+      the reference even though you already know the number.
+
+references:
+  - title: Terraform CLI — terraform import
+    url: https://developer.hashicorp.com/terraform/cli/commands/import
+  - title: Terraform CLI — Importing infrastructure
+    url: https://developer.hashicorp.com/terraform/cli/import
+  - title: Terraform language — The import block
+    url: https://developer.hashicorp.com/terraform/language/import
+  - title: random_integer resource
+    url: https://registry.terraform.io/providers/hashicorp/random/3.6.3/docs/resources/integer
+  - title: Terraform CLI — terraform state rm
+    url: https://developer.hashicorp.com/terraform/cli/commands/state/rm
+
+skills:
+  - terraform.state.import
+  - terraform.state.manipulate
+  - terraform.plan.interpret
+  - terraform.state.inspect
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '7'

@@ -434,6 +434,163 @@ export const terraformResourceCondition: SandboxVerifierHandler<'terraform_resou
   },
 };
 
+/**
+ * `terraform_resource_lifecycle` — TF-EXPANSION-002, Phase 4.
+ *
+ * Reads a resource's `lifecycle` block the same way `terraformResourceCondition`
+ * reads one above it: via the real block/argument structure `hcl.ts` builds
+ * (a lexer, not a regex over file text), so a comment that happens to contain
+ * the word `prevent_destroy`, an unrelated resource with the same setting, or
+ * a lifecycle rule written with different spacing all resolve correctly —
+ * see `docs/terraform-expansion/08-lifecycle-validation.md` for the specific
+ * cases this was tested against.
+ *
+ * ## What this cannot prove
+ *
+ * This reads configuration only. It can prove a resource's `lifecycle` block
+ * *asks* for `prevent_destroy`, `create_before_destroy`, or a particular
+ * `ignore_changes` list; it cannot prove Terraform *enforced* that request at
+ * runtime — that a `terraform destroy` was actually refused, that a replace
+ * actually created the new instance before destroying the old one. None of
+ * that leaves a trace in `terraform.tfstate` for a state-based check to read,
+ * which is exactly why this lives in the configuration family rather than
+ * the state one. See docs/terraform-expansion/08-lifecycle-validation.md.
+ */
+export const terraformResourceLifecycle: SandboxVerifierHandler<'terraform_resource_lifecycle'> = {
+  type: 'terraform_resource_lifecycle',
+  label: (r) => `${r.resource_type}.${r.name}'s lifecycle sets ${r.setting}`,
+  async run(requirement, reader) {
+    return withConfig(reader, requirement.dir, (config) => {
+      const block = resourceBlock(config, requirement.resource_type, requirement.name, requirement.mode);
+      if (!block) {
+        const noun = requirement.mode === 'data' ? 'data source' : 'resource';
+        return fail(`No ${noun} '${requirement.resource_type}.${requirement.name}' is declared`);
+      }
+
+      const lifecycle = findNestedBlock(block, 'lifecycle');
+      if (!lifecycle) {
+        return fail(`'${requirement.resource_type}.${requirement.name}' declares no lifecycle block`);
+      }
+
+      const expression = argumentValue(lifecycle, requirement.setting);
+      if (expression === null) {
+        return fail(
+          `The lifecycle block on '${requirement.resource_type}.${requirement.name}' does not set ${requirement.setting}`,
+        );
+      }
+
+      if (requirement.setting === 'ignore_changes') {
+        if (requirement.all === true) {
+          return expression === 'all'
+            ? pass()
+            : fail(
+                `ignore_changes on '${requirement.resource_type}.${requirement.name}' is not the literal 'all'`,
+              );
+        }
+        const missing = (requirement.attributes ?? []).filter((attribute) => !mentions(expression, attribute));
+        if (missing.length > 0) {
+          return fail(
+            `ignore_changes on '${requirement.resource_type}.${requirement.name}' does not list ${missing.join(', ')}`,
+          );
+        }
+        return pass();
+      }
+
+      // prevent_destroy / create_before_destroy — a static boolean only.
+      // This scanner evaluates nothing (see hcl.ts), so `var.x`, `local.y`, or
+      // a conditional expression here is unresolvable, not false.
+      const normalized = expression.trim();
+      if (normalized !== 'true' && normalized !== 'false') {
+        return fail(
+          `${requirement.setting} on '${requirement.resource_type}.${requirement.name}' is not a literal true/false, so it cannot be checked without evaluating the expression — which this platform does not do`,
+        );
+      }
+      const actual = normalized === 'true';
+      if (actual !== requirement.expected) {
+        return fail(`${requirement.setting} on '${requirement.resource_type}.${requirement.name}' is not set to the required value`);
+      }
+      return pass();
+    });
+  },
+};
+
+// ============================================================== modules
+
+/**
+ * `terraform_module_exists` — TF-EXPANSION-002, Phase 5.
+ *
+ * A `module "name" { source = ... }` block is declared, optionally with a
+ * required `source`. Configuration-only, like every check in this file:
+ * whether a module was genuinely called or its body copy-pasted inline is
+ * identical in state, so this reads the `module` block directly.
+ */
+export const terraformModuleExists: SandboxVerifierHandler<'terraform_module_exists'> = {
+  type: 'terraform_module_exists',
+  label: (r) => `module "${r.name}" is called${r.source ? ` from ${r.source}` : ''}`,
+  async run(requirement, reader) {
+    return withConfig(reader, requirement.dir, (config) => {
+      const block = findBlock(config, 'module', requirement.name);
+      if (!block) {
+        const declared = blocksOfType(config, 'module')
+          .map((candidate) => candidate.labels[0])
+          .filter((label): label is string => Boolean(label));
+        return fail(
+          declared.length > 0
+            ? `No 'module \"${requirement.name}\"' block — the configuration calls: ${declared.slice(0, 6).join(', ')}`
+            : `The configuration calls no modules`,
+        );
+      }
+      if (requirement.source !== undefined) {
+        const sourceArgument = block.arguments.find((argument) => argument.name === 'source');
+        const sourceLiteral = sourceArgument?.literals.length === 1 ? sourceArgument.literals[0] : undefined;
+        if (sourceLiteral !== requirement.source) {
+          return fail(`module "${requirement.name}" does not source from the required path`);
+        }
+      }
+      return pass();
+    });
+  },
+};
+
+/**
+ * `terraform_module_input` — TF-EXPANSION-002, Phase 5.
+ *
+ * A module call passes a given input argument, optionally requiring a
+ * specific value. Reads the call's own arguments; never resolves what the
+ * module itself does with the value.
+ */
+export const terraformModuleInput: SandboxVerifierHandler<'terraform_module_input'> = {
+  type: 'terraform_module_input',
+  label: (r) => `module "${r.module}" is given ${r.input}`,
+  async run(requirement, reader) {
+    return withConfig(reader, requirement.dir, (config) => {
+      const block = findBlock(config, 'module', requirement.module);
+      if (!block) {
+        return fail(`No 'module "${requirement.module}"' block is declared`);
+      }
+      const argument = block.arguments.find((candidate) => candidate.name === requirement.input);
+      if (!argument) {
+        const given = block.arguments.map((candidate) => candidate.name).filter((name) => name !== 'source');
+        return fail(
+          given.length > 0
+            ? `module "${requirement.module}" passes ${given.join(', ')}, but not ${requirement.input}`
+            : `module "${requirement.module}" passes no inputs`,
+        );
+      }
+      if (requirement.expected === undefined) return pass();
+
+      const matches =
+        typeof requirement.expected === 'string'
+          ? argument.literals.length === 1 && argument.literals[0] === requirement.expected
+          : argument.value.trim() === String(requirement.expected);
+      if (!matches) {
+        return fail(`module "${requirement.module}"'s ${requirement.input} does not carry the required value`);
+      }
+      return pass();
+    });
+  },
+};
+
 export const terraformCheckDeclared: SandboxVerifierHandler<'terraform_check_declared'> = {
   type: 'terraform_check_declared',
   label: (r) => `A check block named ${r.name} is declared`,

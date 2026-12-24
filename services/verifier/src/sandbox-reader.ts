@@ -147,8 +147,28 @@ export interface TerraformStateSnapshot {
     mode: string;
     type: string;
     name: string;
+    /**
+     * The module path Terraform's own state JSON carries for a resource
+     * declared inside a `module` block, e.g. `module.ledger` or, nested,
+     * `module.ledger.module.nested`. Absent for a root resource — never an
+     * empty string, so "no module" and "module with an empty name" (which
+     * Terraform would never produce) cannot be confused.
+     */
+    module?: string;
     provider?: string;
     instanceCount: number;
+    /**
+     * One entry per applied instance. `indexKey` is the `count` index
+     * (`number`) or `for_each` key (`string`) Terraform recorded for that
+     * instance; absent for a resource declared without either meta-argument,
+     * which always has exactly one instance.
+     */
+    instances: Array<{
+      indexKey?: string | number;
+      attributes: Record<string, unknown>;
+      /** Top-level attribute names Terraform's own state marks sensitive for this instance. */
+      sensitivePaths?: readonly string[];
+    }>;
   }>;
   outputs: Record<string, { value: unknown; type?: unknown; sensitive?: boolean }>;
 }
@@ -424,6 +444,27 @@ export class SandboxReader {
 }
 
 /** Parse a Terraform state document defensively. Returns null on anything odd. */
+/**
+ * Terraform writes `sensitive_attributes` as an array of paths, each path an
+ * array of steps shaped `{ type: "get_attr", value: "<name>" }` (or an
+ * index step for a collection element, which this does not need to resolve
+ * — only the top-level name matters for the conservative "treat as
+ * sensitive" check it feeds). Anything not matching this shape is ignored
+ * rather than thrown on, consistent with the rest of this parser.
+ */
+function parseSensitiveAttributePaths(raw: unknown): readonly string[] {
+  if (!Array.isArray(raw)) return [];
+  const names: string[] = [];
+  for (const path of raw) {
+    if (!Array.isArray(path) || path.length === 0) continue;
+    const firstStep = path[0];
+    if (typeof firstStep !== 'object' || firstStep === null) continue;
+    const value = (firstStep as Record<string, unknown>).value;
+    if (typeof value === 'string') names.push(value);
+  }
+  return names;
+}
+
 export function parseTerraformState(text: string): TerraformStateSnapshot | null {
   let parsed: unknown;
   try {
@@ -441,12 +482,40 @@ export function parseTerraformState(text: string): TerraformStateSnapshot | null
     if (typeof entry !== 'object' || entry === null) continue;
     const resource = entry as Record<string, unknown>;
     if (typeof resource.type !== 'string' || typeof resource.name !== 'string') continue;
+
+    const rawInstances = Array.isArray(resource.instances) ? resource.instances : [];
+    const instances: TerraformStateSnapshot['resources'][number]['instances'] = rawInstances.map(
+      (rawInstance): TerraformStateSnapshot['resources'][number]['instances'][number] => {
+        if (typeof rawInstance !== 'object' || rawInstance === null) return { attributes: {} };
+        const instance = rawInstance as Record<string, unknown>;
+        const attributes =
+          typeof instance.attributes === 'object' && instance.attributes !== null
+            ? (instance.attributes as Record<string, unknown>)
+            : {};
+        const indexKey =
+          typeof instance.index_key === 'string' || typeof instance.index_key === 'number'
+            ? instance.index_key
+            : undefined;
+        const sensitivePaths = parseSensitiveAttributePaths(instance.sensitive_attributes);
+        return {
+          attributes,
+          ...(indexKey === undefined ? {} : { indexKey }),
+          ...(sensitivePaths.length > 0 ? { sensitivePaths } : {}),
+        };
+      },
+    );
+
     resources.push({
       mode: typeof resource.mode === 'string' ? resource.mode : 'managed',
       type: resource.type,
       name: resource.name,
+      // Non-empty only: a resource with no `module` key is at the root, and
+      // Terraform never writes an empty string here, so the two cases stay
+      // distinguishable.
+      ...(typeof resource.module === 'string' && resource.module.length > 0 ? { module: resource.module } : {}),
       ...(typeof resource.provider === 'string' ? { provider: resource.provider } : {}),
-      instanceCount: Array.isArray(resource.instances) ? resource.instances.length : 0,
+      instanceCount: instances.length,
+      instances,
     });
   }
 

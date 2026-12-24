@@ -1,0 +1,248 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-008 — lifecycle rules: writing down what the team actually meant.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 4 "Terraform configuration"
+#   4f — "Define resource dependencies in configuration" (lifecycle sits
+#        alongside depends_on as a meta-argument shaping how Terraform plans
+#        a resource, which is where the 004 exam groups it)
+#
+# Official sources, read on 2026-12-24:
+#   · Terraform — The lifecycle meta-argument (prevent_destroy,
+#     create_before_destroy, ignore_changes)
+#   · Terraform — Resource behaviour (replacement, the default
+#     destroy-then-create order)
+#   · Terraform CLI — terraform destroy
+#
+# ## TF-EXPANSION-003: built on the TF-EXPANSION-002 lifecycle handler
+#
+# This lab was blocked after TF-EXPANSION-001 because no verifier handler
+# read a resource's `lifecycle` block. TF-EXPANSION-002 shipped
+# `terraform_resource_lifecycle`, built on the same real HCL block/argument
+# scanner every other configuration check already uses — not a regular
+# expression over file text — so a comment mentioning `prevent_destroy`, or
+# a different resource that happens to set the same setting, cannot satisfy
+# a check naming this lab's actual resources. See
+# docs/terraform-expansion/08-lifecycle-validation.md for the handler and
+# docs/terraform-expansion/12-tf008-lifecycle-lab.md for this lab's design,
+# interview questions, and instructor reference solution.
+#
+# ## Why hashicorp/null is not used here
+#
+# The historical version of this lab (origin/platform-terraform) used
+# `null_resource.config_watch` for the `ignore_changes` exercise — a
+# provider not in this platform's offline mirror. Investigating it found
+# the lesson only ever needs a `keepers`-shaped map argument with no side
+# effect, which `random_pet` already has built in. `random_pet.incident_watcher`
+# teaches the identical lesson with no new provider and no sandbox change.
+#
+# ## What grading proves, and what it cannot
+#
+# Every requirement below reads the student's configuration. It can prove a
+# resource's `lifecycle` block *asks* for a behaviour. It cannot prove
+# Terraform *delivered* that behaviour at runtime — that a destroy was
+# genuinely refused, that a replace genuinely created before it destroyed,
+# that a drift was genuinely ignored on a real plan. Those three things were
+# each verified by hand against this lab's own reference solution, using the
+# real Terraform CLI, before this lab shipped — see
+# docs/terraform-expansion/12-tf008-lifecycle-lab.md §"Runtime verification"
+# for the transcripts — but that verification is a one-time check on the
+# lab's design, not something the automated grader repeats for every
+# submission. Task TF-008 asks the student to run the same experiments
+# themselves, for the same reason.
+# ---------------------------------------------------------------------------
+id: TF-008
+slug: tf-008-lifecycle
+title: Resource Lifecycle Rules
+track: terraform
+topic: lifecycle
+difficulty: intermediate
+level: practice
+duration_minutes: 45
+order: 17
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-005
+
+story: >
+  Three incidents in one quarter, all from the same root cause: Terraform
+  did exactly what the configuration told it to, and the configuration
+  never said what the team actually meant.
+
+  An engineer ran `terraform destroy` against the compliance environment
+  last month and the audit log went with it — the regulator noticed before
+  anyone here did. A release identifier gets replaced by destroying the old
+  one first, leaving a window where nothing has a valid value. And an
+  incident-drill process keeps rewriting a watcher's configuration, so every
+  plan since has shown a pending change nobody actually wants to apply.
+
+  All three are lifecycle problems. Your task is to write down what the
+  team meant, one resource at a time.
+
+objectives:
+  - Explain Terraform's default behaviour when a resource must be replaced
+  - Protect a resource from accidental destruction with prevent_destroy
+  - Order a replacement safely with create_before_destroy
+  - Stop Terraform fighting an externally-managed value with ignore_changes
+  - Read a Terraform plan and recognise which lifecycle rule is in effect
+  - State the limits of what a lifecycle rule actually protects against
+
+task:
+  summary: Add lifecycle rules to three resources so Terraform's plans match what the team actually intends, then prove each one with a real plan.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains the compliance environment's configuration and a `versions.tf`,
+    and every check in this lab looks at that directory.
+
+    A `lifecycle` block is a nested block inside a resource that changes how
+    Terraform plans changes to it — never what gets created, only how
+    Terraform gets there.
+
+    Run `terraform init` and `terraform apply` first, so you have something
+    real to reason about. Then add exactly one lifecycle rule to each of
+    the three seeded resources:
+
+      - `local_file.audit_log` must refuse to be destroyed — a
+        `terraform destroy` against it should fail with an error rather
+        than removing it.
+      - `random_pet.release` must be created before its old instance is
+        destroyed whenever it has to be replaced, so there is never a
+        moment with no valid identifier.
+      - `random_pet.incident_watcher` must ignore changes to its `keepers`
+        argument, so the drill process rewriting it does not show up as a
+        pending change forever.
+
+    Then prove each one, because reading about a rule is not the same as
+    watching it work:
+
+      - Run `terraform destroy` and read the error `prevent_destroy`
+        produces.
+      - Change `random_pet.release`'s `length` and read the order of
+        "Creating" and "Destroying" in the plan and apply output.
+      - Change the `drill_marker` variable's default and confirm the next
+        plan reports no changes, where it would otherwise have proposed
+        replacing the watcher.
+
+    Leave all three resources applied and in state when you finish.
+
+setup:
+  files:
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The compliance environment's configuration is present
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_resource_lifecycle
+    dir: terraform
+    resource_type: local_file
+    name: audit_log
+    setting: prevent_destroy
+    expected: true
+    label: The audit log is protected from destruction
+
+  - type: terraform_resource_lifecycle
+    dir: terraform
+    resource_type: random_pet
+    name: release
+    setting: create_before_destroy
+    expected: true
+    label: The release identifier is replaced without a gap
+
+  - type: terraform_resource_lifecycle
+    dir: terraform
+    resource_type: random_pet
+    name: incident_watcher
+    setting: ignore_changes
+    attributes:
+      - keepers
+    label: The incident watcher ignores changes to its keepers
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: audit_log
+    label: The audit log is still managed
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: random_pet
+    name: release
+    label: The release identifier is still managed
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: random_pet
+    name: incident_watcher
+    label: The incident watcher is still managed
+
+  - type: file_exists
+    path: terraform/audit.log
+    label: audit.log still exists
+  - type: file_content
+    path: terraform/audit.log
+    contains: 'audit trail opened'
+    label: audit.log still records the opening entry
+
+hints:
+  - level: 1
+    text: >
+      All three answers are the same kind of block — a nested `lifecycle {}`
+      inside the resource it applies to — holding one argument each. The
+      three arguments have different shapes: two take a boolean, one takes
+      a list of attribute names.
+  - level: 2
+    text: >
+      Read the official "The lifecycle Meta-Argument" page. It covers all
+      three arguments, and is explicit about what each one does *not* do —
+      `prevent_destroy` does not stop every kind of removal, and
+      `ignore_changes` does not stop the first creation.
+  - level: 3
+    text: >
+      Each rule goes inside the resource block it applies to, not at the top
+      level of the file. `ignore_changes` takes a list of bare attribute
+      references, not quoted strings — `ignore_changes = [keepers]`, not
+      `["keepers"]`. If `terraform destroy` still removes the audit log,
+      check that the lifecycle block is inside
+      `resource "local_file" "audit_log"` and not a neighbouring resource.
+      Run `terraform validate` after each change — a lifecycle block in the
+      wrong place is usually a validation error, not a silent no-op.
+
+references:
+  - title: Terraform language — The lifecycle meta-argument
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle
+  - title: Terraform language — Resource behaviour
+    url: https://developer.hashicorp.com/terraform/language/resources/behavior
+  - title: Terraform CLI — terraform destroy
+    url: https://developer.hashicorp.com/terraform/cli/commands/destroy
+  - title: random_pet resource — keepers
+    url: https://registry.terraform.io/providers/hashicorp/random/3.6.3/docs/resources/pet
+
+skills:
+  - terraform.lifecycle.prevent-destroy
+  - terraform.lifecycle.create-before-destroy
+  - terraform.lifecycle.ignore-changes
+  - terraform.plan.interpret
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'

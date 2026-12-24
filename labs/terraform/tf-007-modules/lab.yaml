@@ -1,0 +1,334 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-007 — one module, called twice, instead of two near-identical blocks.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 5 "Terraform modules"
+#   5a — "Contrast and use different module source options"
+#   5b — "Interact with module inputs and outputs"
+#   5c — "Describe variable scope between modules and child modules"
+#
+# Official sources, read on 2026-12-24:
+#   · Terraform — Modules overview
+#   · Terraform — Module blocks (calling a module, source, inputs)
+#   · Terraform — Module development: Module structure
+#   · Terraform CLI — Resource addressing (module.<name>.<type>.<label>)
+#
+# ## TF-EXPANSION-003: built on the TF-EXPANSION-002 verification upgrade
+#
+# This lab was blocked after TF-EXPANSION-001 because the verifier could not
+# tell `module.ledger.local_file.app_manifest` apart from
+# `module.accounts.local_file.app_manifest` — both would satisfy either
+# check, which would have made the lab's two module-scoped assertions
+# meaningless. TF-EXPANSION-002 fixed that: `parseTerraformState()` now
+# preserves each resource's `module` path, and `terraform_resource_exists` /
+# `terraform_resource_attribute_equals` both accept an optional `module`
+# field that is compared exactly — "no module" and "the wrong module" both
+# fail a check scoped to the right one. See
+# docs/terraform-expansion/07-module-state-support.md for the full
+# semantics and docs/terraform-expansion/11-tf007-modules-lab.md for this
+# lab's design notes, interview questions and reference solution.
+#
+# ## Why a root-level duplicate cannot pass
+#
+# Every state-based requirement below names a `module:`. A student who
+# declares `local_file.app_manifest` at the root instead of inside a module
+# call has a resource with no `module` key at all — which is itself a
+# distinct value, not a wildcard — so it satisfies neither
+# `module.ledger`-scoped nor `module.accounts`-scoped checks. And because
+# each module call is its own exact address, a single module call (however
+# it's labelled) can only ever satisfy one of the two sets of checks: there
+# is no way for one module instance to be both `module.ledger` and
+# `module.accounts` at once.
+# ---------------------------------------------------------------------------
+id: TF-007
+slug: tf-007-modules
+title: Building a Reusable Module
+track: terraform
+topic: modules
+difficulty: intermediate
+level: challenge
+duration_minutes: 45
+order: 16
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-003
+  - TF-005
+
+story: >
+  JumpToTech Bank's platform team onboards a new application every few
+  weeks, and each one gets the same treatment: a manifest file recording
+  the application's name, its environment, and the port it listens on. The
+  ledger service has one. The accounts service has an almost identical one,
+  written by someone else, in a slightly different style, with one field
+  misspelled.
+
+  Your engineering manager has asked you to stop this before a third
+  application copies the same mistake forward. The fix is a module: one
+  definition of what an application's infrastructure looks like, called
+  once per application with the values that make it that application.
+
+objectives:
+  - Structure a local module with its own variables, resources, and outputs
+  - Call the same module more than once with different inputs
+  - Read a module's output back into the root configuration
+  - Recognise a module-scoped resource address in Terraform state
+  - Explain why calling a module twice is not the same as writing its body twice
+
+task:
+  summary: Extract a reusable application module, then onboard the ledger and accounts services from it with different configuration.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains a `versions.tf` declaring the providers you may use. Every
+    check in this lab looks at that directory and the module you create
+    inside it.
+
+    A module is a directory of Terraform configuration with a defined
+    interface: variables it accepts, and outputs it publishes. Calling one
+    is a `module` block that names where it lives (its `source`) and what
+    values to pass in.
+
+    Build a module in `modules/application`, with its own `variables.tf`,
+    `main.tf`, and `outputs.tf`:
+
+      - Declare three input variables: `application_name` (string, no
+        default — every caller must name their application),
+        `application_port` (number, no default), and `environment` (string,
+        defaulting to `production`).
+      - Declare a `local_file` resource named `app_manifest`. Its filename
+        must be built from the application name and the environment, in the
+        form `<name>-<environment>.json` — so two calls with different
+        names or different environments never write the same file. Its
+        content must be the JSON encoding of an object recording the
+        application name, the environment, and the port.
+      - Publish an output named `manifest_path`, the filename the resource
+        actually wrote.
+
+    Then, in the root configuration, call that module twice:
+
+      - a module named `ledger`, onboarding `application_name = "ledger"`
+        on port `8080`, using the module's default environment;
+      - a module named `accounts`, onboarding `application_name = "accounts"`
+        on port `8081`, with `environment = "staging"` explicitly overridden.
+
+    Publish two root outputs, `ledger_manifest` and `accounts_manifest`,
+    each the corresponding module's `manifest_path`.
+
+    Run `terraform init` again after adding the module blocks — Terraform
+    installs a module, even a local one, before it can plan with it. Apply,
+    then run `terraform state list` and look at how the module's resources
+    are addressed: `module.ledger.local_file.app_manifest` and
+    `module.accounts.local_file.app_manifest` are two different resources,
+    not one resource with two names.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  # Both module calls exist, from the reusable module, not two unrelated ones.
+  - type: terraform_module_exists
+    dir: terraform
+    name: ledger
+    source: ./modules/application
+    label: The ledger service is onboarded from the reusable application module
+
+  - type: terraform_module_exists
+    dir: terraform
+    name: accounts
+    source: ./modules/application
+    label: The accounts service is onboarded from the same reusable module
+
+  # Required inputs are configured, with application-specific values.
+  - type: terraform_module_input
+    dir: terraform
+    module: ledger
+    input: application_name
+    expected: ledger
+    label: The ledger call names its application
+
+  - type: terraform_module_input
+    dir: terraform
+    module: ledger
+    input: application_port
+    expected: 8080
+    label: The ledger call sets its port
+
+  - type: terraform_module_input
+    dir: terraform
+    module: accounts
+    input: application_name
+    expected: accounts
+    label: The accounts call names its application
+
+  - type: terraform_module_input
+    dir: terraform
+    module: accounts
+    input: application_port
+    expected: 8081
+    label: The accounts call sets its port
+
+  - type: terraform_module_input
+    dir: terraform
+    module: accounts
+    input: environment
+    expected: staging
+    label: The accounts call overrides the environment
+
+  # Each module-scoped resource is applied — and module-scoped means exactly
+  # that: a root-level local_file.app_manifest, or one inside the wrong
+  # module, does not satisfy either of these.
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    module: module.ledger
+    label: The ledger module's manifest resource was applied
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    module: module.accounts
+    label: The accounts module's manifest resource was applied
+
+  # The applied result carries the right, application-specific values — and
+  # because the two calls require different filenames, a module whose
+  # resource ignores its own inputs cannot satisfy both at once.
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    module: module.ledger
+    attribute: filename
+    expected: ledger-production.json
+    label: The ledger manifest's filename reflects its own inputs
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    module: module.accounts
+    attribute: filename
+    expected: accounts-staging.json
+    label: The accounts manifest's filename reflects its own inputs
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    module: module.ledger
+    attribute: content
+    expected: '{"app":"ledger","environment":"production","port":8080}'
+    label: The ledger manifest's content is correct
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    module: module.accounts
+    attribute: content
+    expected: '{"app":"accounts","environment":"staging","port":8081}'
+    label: The accounts manifest's content is correct
+
+  # Root outputs publish each module's own result — not a value typed in by
+  # hand, and not the other module's result.
+  - type: terraform_output_references
+    dir: terraform
+    name: ledger_manifest
+    reaches:
+      - module.ledger
+    label: The ledger_manifest output is derived from the ledger module
+
+  - type: terraform_output_references
+    dir: terraform
+    name: accounts_manifest
+    reaches:
+      - module.accounts
+    label: The accounts_manifest output is derived from the accounts module
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: ledger_manifest
+    value: ledger-production.json
+    label: The root publishes the ledger manifest path
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: accounts_manifest
+    value: accounts-staging.json
+    label: The root publishes the accounts manifest path
+
+  - type: file_exists
+    path: terraform/ledger-production.json
+    label: ledger-production.json was created
+
+  - type: file_exists
+    path: terraform/accounts-staging.json
+    label: accounts-staging.json was created
+
+hints:
+  - level: 1
+    text: >
+      A module is an ordinary directory of configuration with variables
+      going in and outputs coming out. What makes it reusable is that
+      something calls it more than once with different values — not that it
+      is clever inside.
+  - level: 2
+    text: >
+      Read the official "Modules" overview, then "Module blocks" for how a
+      caller passes inputs and names a local `source`, and "Module
+      development: Module structure" for the conventional `main.tf` /
+      `variables.tf` / `outputs.tf` split. Remember to run `terraform init`
+      again once you add a `module` block — Terraform has to install it,
+      even from a local path.
+  - level: 3
+    text: >
+      Both calls must use the same `source`, `./modules/application` — if
+      you copy the directory instead of calling it twice, you have
+      reproduced the duplication you were asked to remove. The filename
+      must be built from `var.application_name` and `var.environment`
+      together, or the ledger and accounts calls will try to write the same
+      file the moment they share an environment. A root output reads a
+      module's result as `module.<name>.<output>`; if yours comes out
+      empty, check that name and that the module actually declares the
+      output.
+
+references:
+  - title: Terraform language — Modules overview
+    url: https://developer.hashicorp.com/terraform/language/modules
+  - title: Terraform language — Module blocks
+    url: https://developer.hashicorp.com/terraform/language/modules/syntax
+  - title: Terraform language — Module development structure
+    url: https://developer.hashicorp.com/terraform/language/modules/develop/structure
+  - title: Terraform functions — jsonencode
+    url: https://developer.hashicorp.com/terraform/language/functions/jsonencode
+  - title: Terraform CLI — Resource address syntax
+    url: https://developer.hashicorp.com/terraform/cli/state/resource-addressing
+
+skills:
+  - terraform.modules.author
+  - terraform.modules.call
+  - terraform.modules.inputs
+  - terraform.modules.outputs
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '5'
