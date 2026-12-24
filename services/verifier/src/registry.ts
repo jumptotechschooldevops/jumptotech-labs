@@ -243,8 +243,10 @@ import {
 import {
   terraformInitialized,
   terraformOutputEquals,
+  terraformOutputSensitive,
   terraformResourceAttributeEquals,
   terraformResourceExists,
+  terraformResourceInstanceCount,
   terraformStateAbsent,
 } from './handlers/terraform.js';
 import { neighbourState } from './handlers/neighbours.js';
@@ -255,12 +257,17 @@ import {
   terraformLocalsDeclared,
   terraformModuleExists,
   terraformModuleInput,
+  terraformMovedDeclared,
+  terraformProviderRequirement,
+  terraformRequiredVersionDeclared,
   terraformResourceCondition,
   terraformResourceDependsOn,
   terraformResourceLifecycle,
   terraformResourceLiteralAbsent,
   terraformResourceReferences,
   terraformOutputReferences,
+  terraformTestRunDeclared,
+  terraformTestSuiteDeclared,
   terraformVariableDeclared,
   terraformVariableValidation,
 } from './handlers/terraform-config.js';
@@ -456,7 +463,9 @@ const SANDBOX_HANDLERS: { [K in SandboxRequirementType]: SandboxVerifierHandler<
   terraform_initialized: terraformInitialized,
   terraform_resource_exists: terraformResourceExists,
   terraform_output_equals: terraformOutputEquals,
+  terraform_output_sensitive: terraformOutputSensitive,
   terraform_resource_attribute_equals: terraformResourceAttributeEquals,
+  terraform_resource_instance_count: terraformResourceInstanceCount,
   terraform_state_absent: terraformStateAbsent,
 
   terraform_resource_references: terraformResourceReferences,
@@ -471,6 +480,11 @@ const SANDBOX_HANDLERS: { [K in SandboxRequirementType]: SandboxVerifierHandler<
   terraform_resource_lifecycle: terraformResourceLifecycle,
   terraform_module_exists: terraformModuleExists,
   terraform_module_input: terraformModuleInput,
+  terraform_required_version_declared: terraformRequiredVersionDeclared,
+  terraform_provider_requirement: terraformProviderRequirement,
+  terraform_moved_declared: terraformMovedDeclared,
+  terraform_test_suite_declared: terraformTestSuiteDeclared,
+  terraform_test_run_declared: terraformTestRunDeclared,
   terraform_check_declared: terraformCheckDeclared,
 
   iam_policy_document: iamPolicyDocument,

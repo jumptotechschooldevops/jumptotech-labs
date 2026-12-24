@@ -1,0 +1,216 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-024 — automated Terraform testing with terraform test.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 3 "Core Terraform workflow"
+#   (terraform test is the CLI's own validation layer, exercising the same
+#   plan/apply workflow domain 3 already covers, against assertions the
+#   student writes)
+#
+# TF-EXPANSION-004. Grading uses two new config-based checks,
+# `terraform_test_suite_declared` and `terraform_test_run_declared`, built
+# on a small, additive extension to `SandboxReader`
+# (`terraformTestConfig()`/`terraformTestPaths()`) that scans `.tftest.hcl`
+# files as their own separate document — never merged with the root `.tf`
+# scan, so a test file's own assertion text can never satisfy a check meant
+# to read the real configuration. See
+# docs/terraform-expansion/17-task004-lab-designs.md and
+# docs/terraform-expansion/18-task004-verification-coverage.md.
+#
+# ## What is, and is not, automatically graded here — stated in full
+#
+# This platform's verifier never executes anything — that rule has no
+# exception for this lab. What it CAN grade is the *structure* of the
+# student's `.tftest.hcl` file: how many `run` blocks exist, whether each
+# names the right `command`, whether it declares the right number of
+# `assert` blocks whose conditions genuinely mention something real (never
+# `condition = true`), and whether the negative scenarios declare
+# `expect_failures`. What it CANNOT grade is whether running
+# `terraform test` against the student's own test file actually reports
+# "Success! N passed, 0 failed" — that would mean the verifier running
+# student-authored Terraform, which this platform does not do anywhere,
+# for any lab.
+#
+# This is a genuine, documented architectural gap, not an oversight: the
+# same `inspectionCommands` capability gap that defers `terraform_formatted`
+# (TF-EXPANSION-002) is what blocks trusted execution-based grading here
+# too. The reference solution's own tests were run for real — a genuine
+# `terraform test` against this exact lab's reference configuration reports
+# "Success! 5 passed, 0 failed," and a deliberately wrong assertion in that
+# same file genuinely fails ("Failure! 3 passed, 2 failed") — proving the
+# lesson is real and the reference solution works, which is different from
+# the automated grader re-proving it for every submission. See
+# docs/terraform-expansion/19-task004-test-report.md for both transcripts.
+# ---------------------------------------------------------------------------
+id: TF-024
+slug: tf-024-terraform-test
+title: Automated Testing with terraform test
+track: terraform
+topic: testing
+difficulty: advanced
+level: challenge
+duration_minutes: 60
+order: 27
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-025
+
+story: >
+  JumpToTech's platform team wants every module change reviewed by CI
+  before it reaches a real environment — not just "does it apply," but
+  "does it still do what we think it does." A module with no tests has
+  been quietly wrong twice this year, both times caught by a human
+  noticing the applied output looked off, well after the change had
+  already merged.
+
+  Your task is to write the tests that would have caught both — proving
+  the module produces the right result for valid input, and genuinely
+  refuses invalid input, not just that it runs without error.
+
+objectives:
+  - Write a .tftest.hcl file with run blocks and assert blocks
+  - Use command = apply for tests that check a real applied result
+  - Use command = plan with expect_failures for tests that prove invalid input is rejected
+  - Supply variables per test run, overriding a module's own defaults
+  - Explain why a terraform test result is not the same thing as a passing terraform apply
+  - Recognise an assertion that proves nothing, versus one that proves something real
+
+task:
+  summary: Write a terraform test suite for the seeded module, with genuine positive and negative scenarios.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains `main.tf` and `versions.tf` — a module taking `service_name`
+    and `replica_count`, each with a `validation` rule, that writes a
+    config file and publishes its path. Do not change `main.tf`. Every
+    check in this lab reads only the `.tftest.hcl` file you write.
+
+    Write `main.tftest.hcl` with **at least five** `run` blocks:
+
+      - **Three positive scenarios**, each `command = apply`, each
+        supplying valid `variables` and asserting something genuinely true
+        about the result — the written file's name, the published output,
+        and the rendered content's own values. An assertion that would
+        pass no matter what the module did (`condition = true`) proves
+        nothing and will not satisfy this lab.
+      - **Two negative, input-validation scenarios**, each
+        `command = plan`, each supplying a variable value the module's own
+        `validation` rule rejects (an empty `service_name`, a
+        `replica_count` of zero or less), and each declaring
+        `expect_failures` naming the variable that should fail.
+
+    Run `terraform test` yourself and read the result. A genuine test
+    suite sometimes fails while you're still writing it — that is useful
+    information, not a problem to work around by weakening the assertion.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+    - type: file_exists
+      path: terraform/main.tf
+      label: The module under test is present
+
+requirements:
+  - type: terraform_test_suite_declared
+    dir: terraform
+    min_run_blocks: 5
+    label: At least five test runs are declared
+
+  - type: terraform_test_run_declared
+    dir: terraform
+    name: creates_expected_file
+    command: apply
+    condition_mentions:
+      - filename
+    label: 'creates_expected_file: a real apply scenario asserting the written filename'
+
+  - type: terraform_test_run_declared
+    dir: terraform
+    name: output_matches_expected
+    command: apply
+    condition_mentions:
+      - output
+    label: 'output_matches_expected: a real apply scenario asserting a published output'
+
+  - type: terraform_test_run_declared
+    dir: terraform
+    name: content_records_replica_count
+    command: apply
+    condition_mentions:
+      - content
+    label: 'content_records_replica_count: a real apply scenario asserting the rendered content'
+
+  - type: terraform_test_run_declared
+    dir: terraform
+    name: rejects_zero_replica_count
+    command: plan
+    min_assertions: 0
+    expect_failures: true
+    label: 'rejects_zero_replica_count: a negative, input-validation scenario expecting rejection'
+
+  - type: terraform_test_run_declared
+    dir: terraform
+    name: rejects_empty_service_name
+    command: plan
+    min_assertions: 0
+    expect_failures: true
+    label: 'rejects_empty_service_name: a second negative, input-validation scenario expecting rejection'
+
+hints:
+  - level: 1
+    text: >
+      A `.tftest.hcl` file is itself HCL, with `run "<name>" { ... }`
+      blocks, each naming a `command` (`plan` or `apply`), an optional
+      `variables` block overriding the module's own inputs, and one or
+      more `assert` blocks. A `plan`-based run that expects the plan
+      itself to fail declares `expect_failures`, naming the variable (or
+      resource condition) that should reject it.
+  - level: 2
+    text: >
+      Read the official "Tests" page. `assert.condition` can reference the
+      resources and outputs the same way a real configuration would —
+      `local_file.app_config.filename`, `output.config_path`. A
+      `validation` block on a variable is what `expect_failures` actually
+      exercises; this module already has one on each variable.
+  - level: 3
+    text: >
+      `expect_failures = [var.replica_count]` names the *variable* whose
+      validation is expected to fail that run's plan — not a resource, and
+      not a string. Each positive run's `variables` block must supply a
+      value that satisfies both variables' validation rules, or the
+      "positive" run will fail for the wrong reason. Run `terraform test`
+      after every change — if a run you expected to pass fails, read why
+      before assuming the grading is wrong.
+
+references:
+  - title: Terraform CLI — Tests
+    url: https://developer.hashicorp.com/terraform/language/tests
+  - title: Terraform CLI — terraform test
+    url: https://developer.hashicorp.com/terraform/cli/commands/test
+  - title: Terraform language — Custom conditions (validation, expect_failures)
+    url: https://developer.hashicorp.com/terraform/language/expressions/custom-conditions
+
+skills:
+  - terraform.testing.run-blocks
+  - terraform.testing.assertions
+  - terraform.testing.expect-failures
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '3'

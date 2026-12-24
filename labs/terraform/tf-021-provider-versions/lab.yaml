@@ -1,0 +1,188 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-021 — version constraints: the difference between "it works on my
+# machine" and "it works everywhere this runs."
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 2 "Terraform/HCP Terraform fundamentals"
+#   2a — "Explain the HCP Terraform workflow" / domain 4 — provider
+#   requirements as part of "Terraform configuration"
+#
+# TF-EXPANSION-004. Grading uses two new config-based checks —
+# `terraform_required_version_declared` and `terraform_provider_requirement`
+# — both reading the real HCL block/argument structure for the `terraform`
+# block and its nested `required_providers` block, never a text search.
+# See docs/terraform-expansion/17-task004-lab-designs.md.
+#
+# ## The incompatible constraint is real, not simulated
+#
+# This sandbox has no network access and an offline provider mirror
+# holding exactly `hashicorp/local` 2.5.2 and `hashicorp/random` 3.6.3 —
+# nothing else, and no other version of either. Asking for a version
+# outside that genuinely fails `terraform init` with a real
+# "no available releases match the given constraints" error, confirmed
+# before this lab shipped by actually requesting `hashicorp/local` 3.0.0
+# and reading the failure. The task's incompatible-constraint exercise
+# does not need to be staged — the sandbox's own limits provide it.
+# ---------------------------------------------------------------------------
+id: TF-021
+slug: tf-021-provider-versions
+title: Provider and Terraform Version Constraints
+track: terraform
+topic: versions
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+order: 22
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-001
+
+story: >
+  A new engineer joined the platform team and their first `terraform apply`
+  behaved differently from everyone else's — a different Terraform release
+  on their machine accepted syntax the CI pipeline's older version
+  rejected, and a provider silently installed a newer version with a
+  changed default. Nobody had pinned anything; every environment just used
+  "whatever `terraform init` found."
+
+  Your task is to pin what this configuration actually needs, precisely
+  enough that it behaves the same way everywhere it runs.
+
+objectives:
+  - Declare a Terraform CLI version constraint with required_version
+  - Declare provider source addresses and version constraints with required_providers
+  - Explain the difference between an exact version and a pessimistic constraint
+  - Recognise what the dependency lock file records, and why it is committed
+  - Diagnose a version constraint that cannot be satisfied in this sandbox
+
+task:
+  summary: Pin the Terraform CLI and provider versions an already-seeded configuration needs, then apply it.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains `main.tf`, using both the `local` and `random` providers — but
+    no `versions.tf` declaring what it needs. Every check in this lab
+    looks at that directory.
+
+    Write `versions.tf` with a `terraform` block declaring:
+
+      - `required_version`, constraining this configuration to Terraform
+        `>= 1.5.0`;
+      - `required_providers`, with an entry for `local` (source
+        `hashicorp/local`) and an entry for `random` (source
+        `hashicorp/random`), each using a **pessimistic** constraint
+        (`~>`) against the versions this sandbox's offline mirror actually
+        carries: `2.5.x` for `local`, `3.6.x` for `random`.
+
+    Run `terraform init`. If it fails, read the error carefully — this
+    sandbox has no network access, so a constraint asking for a version
+    outside what the offline mirror carries fails for real, the same way
+    it would in a CI pipeline with no route to the public registry. Narrow
+    or correct the constraint until `init` succeeds, then `apply`.
+
+    Afterward, open `.terraform.lock.hcl` and read what Terraform recorded
+    there. This file, not `versions.tf`, is what pins the *exact* version
+    and checksum actually selected — `versions.tf` only states the
+    acceptable range. Both belong in version control: `versions.tf` so
+    every contributor agrees on the range, `.terraform.lock.hcl` so every
+    `init` resolves to the identical version until someone deliberately
+    runs `terraform init -upgrade`.
+
+setup:
+  files:
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The seeded configuration is present
+
+requirements:
+  - type: terraform_required_version_declared
+    dir: terraform
+    contains: '>= 1.5.0'
+    label: required_version constrains the Terraform CLI to at least 1.5.0
+
+  - type: terraform_provider_requirement
+    dir: terraform
+    provider: local
+    source: hashicorp/local
+    version_contains: '2.5'
+    label: required_providers pins local to a version compatible with this sandbox's mirror
+
+  - type: terraform_provider_requirement
+    dir: terraform
+    provider: random
+    source: hashicorp/random
+    version_contains: '3.6'
+    label: required_providers pins random to a version compatible with this sandbox's mirror
+
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: deployment_manifest
+    label: The deployment manifest resource is applied
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: random_pet
+    name: release_tag
+    label: The release tag resource is applied
+
+  - type: file_exists
+    path: terraform/deployment-manifest.txt
+    label: deployment-manifest.txt was created
+
+hints:
+  - level: 1
+    text: >
+      `required_version` goes directly inside the `terraform` block, as its
+      own argument. `required_providers` is itself a nested block inside
+      `terraform`, and each provider inside *that* is written as
+      `<local_name> = { source = "...", version = "..." }`.
+  - level: 2
+    text: >
+      Read the official pages on the `terraform` block's settings and on
+      provider requirements. A pessimistic constraint operator, `~>`,
+      allows the rightmost version component to increase but not the
+      ones before it — `~> 2.5` allows `2.5.x` but not `2.6.0` or `3.0.0`.
+  - level: 3
+    text: >
+      This sandbox's offline provider mirror carries exactly
+      `hashicorp/local` 2.5.2 and `hashicorp/random` 3.6.3 — nothing newer,
+      nothing older, and no network to fetch anything else. `~> 2.5` for
+      local and `~> 3.6` for random both resolve against what is actually
+      there. If `terraform init` reports "no available releases match the
+      given constraints," the version you wrote is not one this sandbox
+      has — narrow it to match the mirror, not the public registry.
+
+references:
+  - title: Terraform language — The terraform settings block
+    url: https://developer.hashicorp.com/terraform/language/terraform
+  - title: Terraform language — Provider requirements
+    url: https://developer.hashicorp.com/terraform/language/providers/requirements
+  - title: Terraform language — Version constraints
+    url: https://developer.hashicorp.com/terraform/language/expressions/version-constraints
+  - title: Terraform CLI — Dependency lock file
+    url: https://developer.hashicorp.com/terraform/language/files/dependency-lock
+
+skills:
+  - terraform.versions.required-version
+  - terraform.versions.required-providers
+  - terraform.versions.lock-file
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'

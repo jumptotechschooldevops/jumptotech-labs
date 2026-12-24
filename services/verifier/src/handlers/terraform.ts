@@ -218,7 +218,8 @@ export const terraformStateAbsent: SandboxVerifierHandler<'terraform_state_absen
       const wantedType = requirement.address.slice(0, separator);
       const wantedName = requirement.address.slice(separator + 1);
       const match = managed.find(
-        (resource) => resource.type === wantedType && resource.name === wantedName,
+        (resource) =>
+          resource.type === wantedType && resource.name === wantedName && sameModule(resource.module, requirement.module),
       );
       // Declared but with no instance is genuine absence: nothing exists.
       if (!match || match.instanceCount === 0) return pass();
@@ -368,6 +369,87 @@ function renderOutput(value: unknown): string {
   if (value === null || value === undefined) return '';
   return JSON.stringify(value);
 }
+
+/**
+ * `terraform_resource_instance_count` — TF-EXPANSION-004, for TF-013.
+ *
+ * Distinguishes "one resource, iterated N times via count/for_each" from
+ * "N separately-declared resources": the latter has no single address with
+ * N instances, which is exactly what this reads.
+ */
+export const terraformResourceInstanceCount: SandboxVerifierHandler<'terraform_resource_instance_count'> = {
+  type: 'terraform_resource_instance_count',
+  label: (r) => `${r.resource_type}.${r.name} has ${r.expected} applied instance${r.expected === 1 ? '' : 's'}`,
+  async run(requirement, reader) {
+    const state = await readStateDocument(reader, requirement.dir, requirement.state_file);
+    if (!state) {
+      const where = requirement.state_file
+        ? `'${reader.join(requirement.dir, requirement.state_file)}'`
+        : `'${requirement.dir}'`;
+      return fail(`No readable Terraform state at ${where} — nothing has been applied there yet`);
+    }
+    const wanted = resourceAddress({ module: requirement.module, type: requirement.resource_type, name: requirement.name });
+    const match = state.resources.find(
+      (resource) =>
+        resource.mode === 'managed' &&
+        resource.type === requirement.resource_type &&
+        resource.name === requirement.name &&
+        sameModule(resource.module, requirement.module),
+    );
+    if (!match) {
+      const present = state.resources.filter((r) => r.mode === 'managed').map(resourceAddress);
+      return fail(
+        present.length > 0
+          ? `Terraform state holds ${present.join(', ')}, but not ${wanted}`
+          : `Terraform state holds no managed resources yet`,
+      );
+    }
+    if (match.instanceCount !== requirement.expected) {
+      return fail(`${wanted} has ${match.instanceCount} applied instance${match.instanceCount === 1 ? '' : 's'}, not ${requirement.expected}`);
+    }
+    return pass();
+  },
+};
+
+/**
+ * `terraform_output_sensitive` — TF-EXPANSION-004, for TF-020.
+ *
+ * Reads the same `sensitive` flag `terraform_output_equals` already
+ * consults before deciding whether a value is safe to repeat in a failure
+ * message — state-based, because that is what Terraform actually marked at
+ * apply time, not merely what a `sensitive = true` argument claims in
+ * isolation (an output composed from a sensitive value is sensitive even
+ * if the author forgot to mark the output itself — Terraform infers it;
+ * state reflects the inferred answer).
+ */
+export const terraformOutputSensitive: SandboxVerifierHandler<'terraform_output_sensitive'> = {
+  type: 'terraform_output_sensitive',
+  label: (r) => `Terraform output ${r.name} is ${r.expected ? '' : 'not '}marked sensitive`,
+  async run(requirement, reader) {
+    const state = await reader.terraformState(requirement.dir);
+    if (!state) {
+      return fail(`No readable Terraform state in '${requirement.dir}' — nothing has been applied there yet`);
+    }
+    const output = state.outputs[requirement.name];
+    if (!output) {
+      const names = Object.keys(state.outputs);
+      return fail(
+        names.length > 0
+          ? `Terraform state declares outputs ${names.join(', ')}, but not '${requirement.name}'`
+          : `Terraform state declares no outputs`,
+      );
+    }
+    const actual = output.sensitive === true;
+    if (actual !== requirement.expected) {
+      return fail(
+        requirement.expected
+          ? `Terraform output '${requirement.name}' is not marked sensitive`
+          : `Terraform output '${requirement.name}' is marked sensitive, but this lab asks for one that is not`,
+      );
+    }
+    return pass();
+  },
+};
 
 /**
  * `terraform_resource_attribute_equals` — a managed resource's own

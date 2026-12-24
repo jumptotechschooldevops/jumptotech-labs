@@ -196,6 +196,24 @@ const terraformModuleAddress = z
     'must be a module address such as module.ledger or module.ledger.module.nested',
   );
 
+/**
+ * A full resource address as a `moved` block's `from`/`to` writes it —
+ * either root (`local_file.old_name`) or module-scoped, arbitrarily nested
+ * (`module.application.local_file.app_manifest`). Deliberately its own
+ * pattern rather than reusing `terraformReferenceTarget`: a reference
+ * inside an expression never needs a *module-scoped resource* address (a
+ * reference reaches a module's *output*, never one of its resources
+ * directly), but a `moved` block's whole purpose is naming exactly that.
+ */
+const terraformMovedAddress = z
+  .string()
+  .min(3)
+  .max(300)
+  .regex(
+    /^(module\.[a-zA-Z_][a-zA-Z0-9_-]*\.)*[a-z][a-z0-9_]*\.[a-zA-Z_][a-zA-Z0-9_-]*$/,
+    'must be a resource address such as local_file.old_name or module.application.local_file.app_manifest',
+  );
+
 /** A `count` index or `for_each` key, as Terraform's state JSON records it. */
 const terraformInstanceKey = z
   .union([
@@ -1954,6 +1972,12 @@ const sandboxRequirementSchemas = {
       /** Require a `type` argument to be present — teaches typed variables. */
       has_type: z.boolean().optional(),
       /**
+       * Require (or require the deliberate absence of) `sensitive = true`.
+       * TF-EXPANSION-004 — reads the same way `has_default`/`has_type` do:
+       * a literal boolean in the variable's own block, never evaluated.
+       */
+      has_sensitive: z.boolean().optional(),
+      /**
        * A substring the declared type expression must contain, e.g.
        * `map(object(`. A substring rather than an exact match because a complex
        * type is written across several lines with the author's own spacing, and
@@ -2144,6 +2168,108 @@ const sandboxRequirementSchemas = {
     })
     .strict(),
 
+  /**
+   * The root `terraform { }` block's `required_version` argument contains a
+   * given substring. TF-EXPANSION-004, for TF-021.
+   *
+   * Substring, not exact match, for the same reason `type_contains` is a
+   * substring on `terraform_variable_declared`: `>= 1.5.0` and `>=1.5.0`
+   * are the same constraint with different spacing, and this never
+   * evaluates the constraint — it reads the literal text.
+   */
+  terraform_required_version_declared: z
+    .object({
+      type: z.literal('terraform_required_version_declared'),
+      dir: sandboxPath,
+      contains: z.string().min(1).max(64),
+      ...common,
+    })
+    .strict(),
+
+  /**
+   * One entry of the `required_providers` block inside `terraform { }` —
+   * its `source` and/or the substring its version constraint must contain.
+   * TF-EXPANSION-004, for TF-021.
+   */
+  terraform_provider_requirement: z
+    .object({
+      type: z.literal('terraform_provider_requirement'),
+      dir: sandboxPath,
+      /** The local name used in `required_providers`, e.g. `local`. */
+      provider: terraformLabel,
+      /** Exact source address, e.g. `hashicorp/local`. */
+      source: z.string().min(1).max(100).optional(),
+      /** Substring the version constraint must contain, e.g. `2.5.2` or `~>`. */
+      version_contains: z.string().min(1).max(64).optional(),
+      ...common,
+    })
+    .strict(),
+
+  /**
+   * A `moved { from = ...; to = ... }` block naming the given addresses.
+   * TF-EXPANSION-004, for TF-022.
+   *
+   * `from`/`to` are bare resource-address references, not quoted strings —
+   * compared as trimmed text, consistent with how `terraform_resource_depends_on`
+   * already reads a bare-reference argument.
+   */
+  terraform_moved_declared: z
+    .object({
+      type: z.literal('terraform_moved_declared'),
+      dir: sandboxPath,
+      from: terraformMovedAddress,
+      to: terraformMovedAddress,
+      ...common,
+    })
+    .strict(),
+
+  /**
+   * A `.tftest.hcl` file declares at least this many `run` blocks.
+   * TF-EXPANSION-004, for TF-024.
+   *
+   * Scanned separately from the root `.tf` configuration — see
+   * `SandboxReader.terraformTestConfig()` — so a `run` block's own `assert`
+   * text can never satisfy a check meant to read the real configuration,
+   * or vice versa.
+   */
+  terraform_test_suite_declared: z
+    .object({
+      type: z.literal('terraform_test_suite_declared'),
+      dir: sandboxPath,
+      min_run_blocks: z.number().int().min(1).max(50),
+      ...common,
+    })
+    .strict(),
+
+  /**
+   * One `run` block inside a `.tftest.hcl` file, by its own label.
+   * TF-EXPANSION-004, for TF-024.
+   *
+   * Reads the real block/argument structure the same way
+   * `terraform_check_declared` reads a `check` block's `assert`s — so a
+   * `condition = true` assertion that mentions nothing real does not
+   * satisfy `condition_mentions`, the same anti-always-true guarantee
+   * `terraform_check_declared` and `terraform_resource_condition` already
+   * provide, applied here to test files instead of the configuration
+   * under test.
+   */
+  terraform_test_run_declared: z
+    .object({
+      type: z.literal('terraform_test_run_declared'),
+      dir: sandboxPath,
+      name: terraformLabel,
+      /** `plan` or `apply` — required for a plan-based negative/expect_failures scenario. */
+      command: z.enum(['plan', 'apply']).optional(),
+      /** Minimum number of `assert` blocks. Defaults to 1. */
+      min_assertions: z.number().int().min(0).max(10).default(1),
+      /** Identifiers or function names the assertions' conditions must between them mention. */
+      condition_mentions: z.array(terraformLabel).min(1).max(10).optional(),
+      /** Require the run block to declare `expect_failures` — a negative/input-validation scenario. */
+      expect_failures: z.boolean().optional(),
+      ...common,
+    })
+    .strict(),
+
   /** A `check "name"` block with at least one `assert`. */
   terraform_check_declared: z
     .object({
@@ -2189,6 +2315,20 @@ const sandboxRequirementSchemas = {
           'address must be a managed resource address such as local_file.report',
         )
         .optional(),
+      /**
+       * Scope `address` to one module call, e.g. `module.application`.
+       * TF-EXPANSION-004, for TF-022.
+       *
+       * Omitted means root, not "anywhere" — the same rule
+       * `terraform_resource_exists`'s own `module` field already follows.
+       * This matters specifically for a refactor-into-a-module lab: without
+       * it, a resource moved to `module.application.local_file.x` would
+       * still satisfy `terraform_state_absent` for the *root* address
+       * `local_file.x`, because both share the same type and name — exactly
+       * backwards from what a "is the old address really gone" check needs
+       * to prove.
+       */
+      module: terraformModuleAddress.optional(),
       ...common,
     })
     .strict(),
@@ -2203,6 +2343,30 @@ const sandboxRequirementSchemas = {
         .max(128)
         .regex(/^[a-zA-Z_][a-zA-Z0-9_-]*$/, 'must be a Terraform output name'),
       value: z.string().max(1024),
+      ...common,
+    })
+    .strict(),
+
+  /**
+   * An output's `sensitive` flag, read from state — the same record
+   * `terraform_output_equals` already consults to decide whether it is safe
+   * to repeat a value in a failure message. TF-EXPANSION-004, for TF-020.
+   *
+   * State-based rather than config-based on purpose: state is what
+   * Terraform actually marked sensitive *when applied*, which is the fact
+   * that changes what the CLI and this platform print — not merely what a
+   * `sensitive = true` argument says in isolation.
+   */
+  terraform_output_sensitive: z
+    .object({
+      type: z.literal('terraform_output_sensitive'),
+      dir: sandboxPath,
+      name: z
+        .string()
+        .min(1)
+        .max(128)
+        .regex(/^[a-zA-Z_][a-zA-Z0-9_-]*$/, 'must be a Terraform output name'),
+      expected: z.boolean(),
       ...common,
     })
     .strict(),
@@ -2250,6 +2414,36 @@ const sandboxRequirementSchemas = {
       attribute: terraformAttributePath,
       /** The value the attribute must equal. Compared type-aware — see the handler. */
       expected: z.union([z.string().max(1024), z.number(), z.boolean()]),
+      ...common,
+    })
+    .strict(),
+
+  /**
+   * The number of applied instances a `count`/`for_each` resource has.
+   * TF-EXPANSION-004, for TF-013.
+   *
+   * This is the check that tells "one resource, iterated N times" apart
+   * from "N separately-declared resources": a student who writes three
+   * individual `resource` blocks instead of one with `count = 3` has three
+   * different addresses, none of which carries this instance count —
+   * `terraform_resource_exists`/`terraform_resource_attribute_equals`
+   * already prove a *specific* instance exists, but neither counts how
+   * many there are in total, which is what this adds.
+   */
+  terraform_resource_instance_count: z
+    .object({
+      type: z.literal('terraform_resource_instance_count'),
+      dir: sandboxPath,
+      state_file: z
+        .string()
+        .min(1)
+        .max(128)
+        .regex(/^[A-Za-z0-9._-]+$/, 'state_file must be a plain file name, not a path')
+        .optional(),
+      resource_type: terraformTypeName,
+      name: terraformLabel,
+      module: terraformModuleAddress.optional(),
+      expected: z.number().int().min(0).max(1000),
       ...common,
     })
     .strict(),
@@ -4502,6 +4696,13 @@ export const REQUIREMENT_FAMILIES = {
   terraform_resource_lifecycle: 'terraform',
   terraform_module_exists: 'terraform',
   terraform_module_input: 'terraform',
+  terraform_output_sensitive: 'terraform',
+  terraform_resource_instance_count: 'terraform',
+  terraform_required_version_declared: 'terraform',
+  terraform_provider_requirement: 'terraform',
+  terraform_moved_declared: 'terraform',
+  terraform_test_suite_declared: 'terraform',
+  terraform_test_run_declared: 'terraform',
   terraform_check_declared: 'terraform',
 
   // Read from a policy document on disk, parsed rather than matched. Grouped

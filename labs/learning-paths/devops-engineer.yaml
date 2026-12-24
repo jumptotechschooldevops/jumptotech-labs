@@ -523,10 +523,14 @@ stages:
       - terraform.expressions
       - terraform.validation
       - terraform.modules
+      - terraform.meta-arguments
+      - terraform.environments
+      - terraform.sensitive-data
+      - terraform.versions
+      - terraform.refactoring
+      - terraform.testing
       - terraform.drift
       - terraform.troubleshooting
-    coming_soon: >-
-      There are no labs yet for infrastructure drift.
     labs:
       - lab: TF-001
         skills: [terraform.workflow, terraform.providers, terraform.resources]
@@ -572,9 +576,28 @@ stages:
         optional: true
         skills: [terraform.expressions]
         why: Computes values with for expressions and built-in functions.
+      - lab: TF-013
+        skills: [terraform.meta-arguments]
+        why: Replaces copy-pasted blocks with count and for_each, and tells them apart.
+      - lab: TF-019
+        optional: true
+        skills: [terraform.environments]
+        why: Shows tfvars alone does not isolate state, then fixes it with workspaces.
+      - lab: TF-020
+        optional: true
+        skills: [terraform.sensitive-data]
+        why: Marks a secret sensitive end to end, and finds it still in state.
+      - lab: TF-021
+        optional: true
+        skills: [terraform.versions]
+        why: Pins the Terraform and provider versions a configuration needs.
       - lab: TF-007
         skills: [terraform.modules]
         why: Extracts a reusable module and calls it twice with different inputs.
+      - lab: TF-015
+        optional: true
+        skills: [terraform.modules]
+        why: Calls a module from inside another module, two levels of nesting deep.
       - lab: TF-008
         optional: true
         skills: [terraform.modules]
@@ -583,10 +606,22 @@ stages:
         optional: true
         skills: [terraform.troubleshooting]
         why: Diagnoses and repairs a broken configuration someone else left behind.
+      - lab: TF-022
+        optional: true
+        skills: [terraform.refactoring]
+        why: Moves existing resources into a module with zero destruction, proven by a saved plan.
+      - lab: TF-023
+        optional: true
+        skills: [terraform.drift]
+        why: Introduces real drift on purpose, reads the plan, and reconciles it.
       - lab: TF-025
         optional: true
         skills: [terraform.validation]
         why: Adds validation rules, preconditions and checks for the assumptions a configuration makes.
+      - lab: TF-024
+        optional: true
+        skills: [terraform.testing]
+        why: Writes a real terraform test suite with positive and input-validation scenarios.
 
   # ---------------------------------------------------------------------------
   - id: kubernetes

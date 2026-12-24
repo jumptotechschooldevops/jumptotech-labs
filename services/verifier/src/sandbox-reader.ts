@@ -184,6 +184,7 @@ export const TERRAFORM_WORK_DIR = '.terraform';
 export class SandboxReader {
   readonly #cache = new Map<string, Promise<SandboxPathRead | null>>();
   readonly #configs = new Map<string, Promise<HclDocument>>();
+  readonly #testConfigs = new Map<string, Promise<HclDocument>>();
   #processes: Promise<ProcessEntry[]> | undefined;
   #sockets: Promise<ListeningSocket[]> | undefined;
   #neighbours: Promise<NeighbourEntry[]> | undefined;
@@ -423,6 +424,43 @@ export class SandboxReader {
       // Only the start of this file was read. Scanned as if it were all of
       // it, a block padded past the cap was never seen: a "must not contain"
       // check passed on a configuration that did contain it.
+      if (read.truncated) throw new ConfigTooLargeError(this.join(dir, name));
+      files.push({ path: name, text: read.content });
+    }
+    return scanHclFiles(files);
+  }
+
+  /**
+   * The `.tftest.hcl` files a student wrote — TF-EXPANSION-004, for TF-024.
+   *
+   * Deliberately a separate scan from `terraformConfig()`, not a widened
+   * suffix filter on it: `.tftest.hcl` files are never part of the root
+   * module Terraform actually applies, and merging the two scans would let
+   * a `run` block's `assert` text satisfy a check meant to read the real
+   * configuration, or vice versa. Same depth and size limits as
+   * `terraformConfigPaths()`, for the same reasons.
+   */
+  async terraformTestPaths(dir: string): Promise<string[]> {
+    if (!this.port.list) throw new SandboxCapabilityMissingError('read Terraform test files');
+    return this.port
+      .list(dir, { suffix: '.tftest.hcl', maxDepth: 1, maxEntries: MAX_CONFIG_FILES })
+      .catch(unreachableIfRuntime);
+  }
+
+  terraformTestConfig(dir: string): Promise<HclDocument> {
+    const cached = this.#testConfigs.get(dir);
+    if (cached) return cached;
+    const scan = this.#scanTestConfig(dir);
+    this.#testConfigs.set(dir, scan);
+    return scan;
+  }
+
+  async #scanTestConfig(dir: string): Promise<HclDocument> {
+    const names = await this.terraformTestPaths(dir);
+    const files: Array<{ path: string; text: string }> = [];
+    for (const name of names) {
+      const read = await this.path(this.join(dir, name), { maxBytes: MAX_CONFIG_BYTES });
+      if (!read || read.type !== 'file' || read.content === undefined) continue;
       if (read.truncated) throw new ConfigTooLargeError(this.join(dir, name));
       files.push({ path: name, text: read.content });
     }

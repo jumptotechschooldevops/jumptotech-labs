@@ -222,6 +222,24 @@ skills:
   - id: terraform.modules
     title: Modules
     description: Packaging a configuration so teams can reuse it with different inputs.
+  - id: terraform.meta-arguments
+    title: Count and for_each
+    description: Iterating a resource block instead of writing it out by hand, and choosing between a position and a stable key.
+  - id: terraform.environments
+    title: Multiple environments
+    description: One codebase, environment-specific values, and independent state per environment.
+  - id: terraform.sensitive-data
+    title: Sensitive data
+    description: Marking secrets sensitive, and understanding exactly what that does and does not hide.
+  - id: terraform.versions
+    title: Version constraints
+    description: Pinning the Terraform CLI and provider versions a configuration needs, and reading the lock file.
+  - id: terraform.refactoring
+    title: Safe refactoring
+    description: Restructuring a configuration into modules without destroying or recreating what it already manages.
+  - id: terraform.testing
+    title: Automated testing
+    description: Writing terraform test run blocks and assertions that prove a module behaves correctly, including rejecting bad input.
   - id: terraform.drift
     title: Drift
     description: Noticing and resolving differences between real infrastructure and what the configuration says.

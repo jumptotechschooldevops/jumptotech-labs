@@ -76,6 +76,39 @@ async function scanned(reader: SandboxReader, dir: string): Promise<string> {
   }
 }
 
+/**
+ * Load the scanned `.tftest.hcl` files, or skip when the sandbox cannot list
+ * files. TF-EXPANSION-004 — the test-file counterpart of `withConfig`,
+ * reading `.tftest.hcl` files instead of the root `.tf` configuration; see
+ * `SandboxReader.terraformTestConfig()`.
+ */
+async function withTestConfig(
+  reader: SandboxReader,
+  dir: string,
+  use: (config: HclDocument) => HandlerOutcome | Promise<HandlerOutcome>,
+): Promise<HandlerOutcome> {
+  try {
+    return await use(await reader.terraformTestConfig(dir));
+  } catch (error) {
+    if (error instanceof SandboxCapabilityMissingError) return skip(error.message);
+    if (error instanceof ConfigTooLargeError) {
+      return fail(`${error.message} — keep .tftest.hcl files under 64 KiB so they can be verified`);
+    }
+    throw error;
+  }
+}
+
+/** A short, value-free note about which .tftest.hcl files were scanned. */
+async function scannedTests(reader: SandboxReader, dir: string): Promise<string> {
+  try {
+    const paths = await reader.terraformTestPaths(dir);
+    if (paths.length === 0) return `no .tftest.hcl files were found in '${dir}'`;
+    return `scanned ${paths.slice(0, 6).join(', ')}`;
+  } catch {
+    return `scanned '${dir}'`;
+  }
+}
+
 /** Collapse whitespace so a multi-line type expression compares sensibly. */
 const collapse = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
@@ -248,6 +281,18 @@ export const terraformVariableDeclared: SandboxVerifierHandler<'terraform_variab
             requirement.has_default
               ? `Variable '${requirement.name}' declares no default`
               : `Variable '${requirement.name}' declares a default, but this lab asks for one without`,
+          );
+        }
+      }
+
+      if (requirement.has_sensitive !== undefined) {
+        const sensitiveArg = argumentValue(block, 'sensitive');
+        const isSensitive = sensitiveArg !== null && sensitiveArg.trim() === 'true';
+        if (isSensitive !== requirement.has_sensitive) {
+          return fail(
+            requirement.has_sensitive
+              ? `Variable '${requirement.name}' is not declared sensitive`
+              : `Variable '${requirement.name}' is declared sensitive, but this lab asks for one that is not`,
           );
         }
       }
@@ -591,6 +636,124 @@ export const terraformModuleInput: SandboxVerifierHandler<'terraform_module_inpu
   },
 };
 
+// ============================================================== terraform / provider requirements
+
+/**
+ * `terraform_required_version_declared` — TF-EXPANSION-004, for TF-021.
+ *
+ * Reads the root `terraform { }` block's own `required_version` argument.
+ * There is exactly one such block per configuration by Terraform's own
+ * rules, so `findBlock(config, 'terraform')` (no labels) is unambiguous.
+ */
+export const terraformRequiredVersionDeclared: SandboxVerifierHandler<'terraform_required_version_declared'> = {
+  type: 'terraform_required_version_declared',
+  label: () => `The terraform block declares the required version`,
+  async run(requirement, reader) {
+    return withConfig(reader, requirement.dir, (config) => {
+      const block = findBlock(config, 'terraform');
+      if (!block) {
+        return fail(`The configuration declares no 'terraform' block`);
+      }
+      const argument = block.arguments.find((candidate) => candidate.name === 'required_version');
+      if (!argument) {
+        return fail(`The 'terraform' block declares no required_version`);
+      }
+      const literal = argument.literals[0] ?? argument.value;
+      if (!literal.includes(requirement.contains)) {
+        return fail(`required_version does not declare the constraint this lab asks for`);
+      }
+      return pass();
+    });
+  },
+};
+
+/**
+ * `terraform_provider_requirement` — TF-EXPANSION-004, for TF-021.
+ *
+ * `required_providers` is itself a nested block inside `terraform { }`; each
+ * provider inside it is an *argument* whose value is an object literal
+ * (`local = { source = "...", version = "..." }`), so its `source`/`version`
+ * come back as the argument's string literals, in the order they were
+ * written — reused the same way `terraform_module_input` already reads a
+ * module call's own arguments.
+ */
+export const terraformProviderRequirement: SandboxVerifierHandler<'terraform_provider_requirement'> = {
+  type: 'terraform_provider_requirement',
+  label: (r) => `required_providers declares ${r.provider}`,
+  async run(requirement, reader) {
+    return withConfig(reader, requirement.dir, (config) => {
+      const terraformBlock = findBlock(config, 'terraform');
+      if (!terraformBlock) {
+        return fail(`The configuration declares no 'terraform' block`);
+      }
+      const requiredProviders = findNestedBlock(terraformBlock, 'required_providers');
+      if (!requiredProviders) {
+        return fail(`The 'terraform' block declares no required_providers`);
+      }
+      const argument = requiredProviders.arguments.find((candidate) => candidate.name === requirement.provider);
+      if (!argument) {
+        const declared = requiredProviders.arguments.map((a) => a.name);
+        return fail(
+          declared.length > 0
+            ? `required_providers declares ${declared.join(', ')}, but not ${requirement.provider}`
+            : `required_providers declares no providers`,
+        );
+      }
+      // Written as `{ source = "...", version = "..." }` — both string
+      // literals are read off the argument in source order; neither
+      // key's own position is assumed, so either order of writing them is
+      // accepted.
+      const text = argument.value;
+      const sourceMatch = /source\s*=\s*/.test(text);
+      if (requirement.source !== undefined) {
+        const found = argument.literals.find((literal) => literal === requirement.source);
+        if (!sourceMatch || !found) {
+          return fail(`${requirement.provider}'s required_providers entry does not declare the expected source`);
+        }
+      }
+      if (requirement.version_contains !== undefined) {
+        const matches = argument.literals.some((literal) => literal.includes(requirement.version_contains!));
+        if (!matches) {
+          return fail(`${requirement.provider}'s required_providers entry does not declare the expected version constraint`);
+        }
+      }
+      return pass();
+    });
+  },
+};
+
+/**
+ * `terraform_moved_declared` — TF-EXPANSION-004, for TF-022.
+ *
+ * A `moved { from = ...; to = ... }` block naming the given addresses.
+ * `from`/`to` are bare references, never quoted strings, so they are
+ * compared as trimmed source text — consistent with how
+ * `terraform_resource_depends_on` already reads a bare-reference argument.
+ * Multiple `moved` blocks are expected (one per relocated resource), so
+ * every one is checked rather than only the first.
+ */
+export const terraformMovedDeclared: SandboxVerifierHandler<'terraform_moved_declared'> = {
+  type: 'terraform_moved_declared',
+  label: (r) => `A moved block relocates ${r.from} to ${r.to}`,
+  async run(requirement, reader) {
+    return withConfig(reader, requirement.dir, (config) => {
+      const movedBlocks = blocksOfType(config, 'moved');
+      if (movedBlocks.length === 0) {
+        return fail(`The configuration declares no moved blocks`);
+      }
+      const match = movedBlocks.some((block) => {
+        const from = argumentValue(block, 'from')?.trim();
+        const to = argumentValue(block, 'to')?.trim();
+        return from === requirement.from && to === requirement.to;
+      });
+      if (!match) {
+        return fail(`No moved block relocates ${requirement.from} to ${requirement.to}`);
+      }
+      return pass();
+    });
+  },
+};
+
 export const terraformCheckDeclared: SandboxVerifierHandler<'terraform_check_declared'> = {
   type: 'terraform_check_declared',
   label: (r) => `A check block named ${r.name} is declared`,
@@ -618,6 +781,87 @@ export const terraformCheckDeclared: SandboxVerifierHandler<'terraform_check_dec
         const missing = requirement.condition_mentions.filter((wanted) => !mentions(text, wanted));
         if (missing.length > 0) {
           return fail(`check '${requirement.name}' asserts nothing about ${missing.join(', ')}`);
+        }
+      }
+      return pass();
+    });
+  },
+};
+
+// ============================================================== terraform test
+
+/**
+ * `terraform_test_suite_declared` — TF-EXPANSION-004, for TF-024.
+ *
+ * Counts `run` blocks across every `.tftest.hcl` file in `dir` — the
+ * minimum-scenario-count half of this lab's grading. See
+ * `terraform_test_run_declared` for the per-scenario half.
+ */
+export const terraformTestSuiteDeclared: SandboxVerifierHandler<'terraform_test_suite_declared'> = {
+  type: 'terraform_test_suite_declared',
+  label: (r) => `At least ${r.min_run_blocks} test run${r.min_run_blocks === 1 ? '' : 's'} are declared`,
+  async run(requirement, reader) {
+    return withTestConfig(reader, requirement.dir, async (config) => {
+      const runs = blocksOfType(config, 'run');
+      if (runs.length < requirement.min_run_blocks) {
+        return fail(
+          `${runs.length} run block${runs.length === 1 ? '' : 's'} found (${await scannedTests(reader, requirement.dir)}), and this lab asks for at least ${requirement.min_run_blocks}`,
+        );
+      }
+      return pass();
+    });
+  },
+};
+
+/**
+ * `terraform_test_run_declared` — TF-EXPANSION-004, for TF-024.
+ *
+ * One `run` block, by its own label, inside a `.tftest.hcl` file. The same
+ * anti-always-true discipline `terraform_check_declared` already applies to
+ * `check` blocks, applied here to `assert` blocks inside a test run:
+ * `condition_mentions` requires the condition to actually reference
+ * something real, so `condition = true` cannot satisfy a lab that asks for
+ * a meaningful assertion.
+ */
+export const terraformTestRunDeclared: SandboxVerifierHandler<'terraform_test_run_declared'> = {
+  type: 'terraform_test_run_declared',
+  label: (r) => `The "${r.name}" test run is declared`,
+  async run(requirement, reader) {
+    return withTestConfig(reader, requirement.dir, async (config) => {
+      const block = findBlock(config, 'run', requirement.name);
+      if (!block) {
+        const declared = blocksOfType(config, 'run')
+          .map((candidate) => candidate.labels[0])
+          .filter(Boolean);
+        return fail(
+          declared.length > 0
+            ? `No 'run "${requirement.name}"' block — the test file declares: ${declared.slice(0, 6).join(', ')}`
+            : `No run blocks were declared (${await scannedTests(reader, requirement.dir)})`,
+        );
+      }
+
+      if (requirement.command !== undefined) {
+        const declaredCommand = argumentValue(block, 'command')?.trim();
+        if (declaredCommand !== requirement.command) {
+          return fail(`run "${requirement.name}" does not use command = ${requirement.command}`);
+        }
+      }
+
+      if (requirement.expect_failures === true && !hasArgument(block, 'expect_failures')) {
+        return fail(`run "${requirement.name}" declares no expect_failures — this scenario is meant to prove a rejection, not a success`);
+      }
+
+      const assertions = block.blocks.filter((nested) => nested.type === 'assert');
+      if (assertions.length < requirement.min_assertions) {
+        return fail(
+          `run "${requirement.name}" declares ${assertions.length} assert block${assertions.length === 1 ? '' : 's'}, and this lab asks for at least ${requirement.min_assertions}`,
+        );
+      }
+      if (requirement.condition_mentions !== undefined) {
+        const text = assertions.map((a) => argumentValue(a, 'condition') ?? '').join(' ');
+        const missing = requirement.condition_mentions.filter((wanted) => !mentions(text, wanted));
+        if (missing.length > 0) {
+          return fail(`run "${requirement.name}" asserts nothing about ${missing.join(', ')}`);
         }
       }
       return pass();
