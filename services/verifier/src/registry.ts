@@ -245,6 +245,7 @@ import {
   terraformOutputEquals,
   terraformOutputSensitive,
   terraformResourceAttributeEquals,
+  terraformResourceAttributeInFile,
   terraformResourceExists,
   terraformResourceInstanceCount,
   terraformStateAbsent,
@@ -465,6 +466,7 @@ const SANDBOX_HANDLERS: { [K in SandboxRequirementType]: SandboxVerifierHandler<
   terraform_output_equals: terraformOutputEquals,
   terraform_output_sensitive: terraformOutputSensitive,
   terraform_resource_attribute_equals: terraformResourceAttributeEquals,
+  terraform_resource_attribute_in_file: terraformResourceAttributeInFile,
   terraform_resource_instance_count: terraformResourceInstanceCount,
   terraform_state_absent: terraformStateAbsent,
 

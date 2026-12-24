@@ -559,6 +559,102 @@ export const terraformResourceAttributeEquals: SandboxVerifierHandler<'terraform
 };
 
 /**
+ * TF-EXPANSION-005B grading-integrity improvement.
+ *
+ * Reads a resource's attribute from real state exactly the way
+ * `terraform_resource_attribute_equals` does, then checks that value
+ * appears verbatim inside a separate file — never the reverse, and never
+ * two student-authored files compared to each other. See the schema
+ * comment in `requirements.ts` for the full rationale.
+ *
+ * PLATFORM-SEC: the attribute's real value is used only to search the
+ * file's content; it is never placed in a `detail` message, matched or
+ * not. A failure names the resource, the attribute, and the file — never
+ * what either actually contains.
+ */
+export const terraformResourceAttributeInFile: SandboxVerifierHandler<'terraform_resource_attribute_in_file'> = {
+  type: 'terraform_resource_attribute_in_file',
+  label: (r) => `${r.resource_type}.${r.name}'s ${r.attribute} is reflected in ${r.file}`,
+  async run(requirement, reader) {
+    const state = await readStateDocument(reader, requirement.dir, requirement.state_file);
+    if (!state) {
+      const where = requirement.state_file
+        ? `'${reader.join(requirement.dir, requirement.state_file)}'`
+        : `'${requirement.dir}'`;
+      return fail(`No readable Terraform state at ${where} — nothing has been applied there yet`);
+    }
+
+    const matches = state.resources.filter(
+      (resource) =>
+        resource.mode === 'managed' &&
+        resource.type === requirement.resource_type &&
+        resource.name === requirement.name &&
+        sameModule(resource.module, requirement.module),
+    );
+    const wanted = resourceAddress({ module: requirement.module, type: requirement.resource_type, name: requirement.name });
+
+    if (matches.length === 0) {
+      const present = state.resources.filter((r) => r.mode === 'managed').map(resourceAddress);
+      return fail(
+        present.length > 0
+          ? `Terraform state holds ${present.join(', ')}, but not ${wanted}`
+          : `Terraform state holds no managed resources yet`,
+      );
+    }
+    if (matches.length > 1) {
+      return fail(`${wanted} matched more than one resource entry in state — cannot grade an ambiguous match`);
+    }
+
+    const resource = matches[0]!;
+    if (resource.instanceCount === 0) {
+      return fail(`${wanted} is declared but has no instance in state — the apply did not create it`);
+    }
+
+    const instance = selectInstance(resource.instances, requirement.instance_key);
+    if (instance === 'ambiguous') {
+      return fail(
+        `${wanted} has ${resource.instances.length} applied instances (count/for_each) — this check needs 'instance_key' to say which one`,
+      );
+    }
+    if (instance === 'not_found') {
+      return fail(`${wanted} has no instance matching the requested instance_key`);
+    }
+
+    const actual = readAttributePath(instance.attributes, requirement.attribute);
+    if (actual === undefined || actual === null) {
+      const known = Object.keys(instance.attributes);
+      return fail(
+        known.length > 0
+          ? `${wanted} has no attribute '${requirement.attribute}' (it declares: ${known.join(', ')})`
+          : `${wanted}'s instance carries no readable attributes`,
+      );
+    }
+    if (typeof actual !== 'string' && typeof actual !== 'number') {
+      return fail(`${wanted}'s ${requirement.attribute} is a ${describeShape(actual)}, not a plain value this check can search a file for`);
+    }
+
+    const file = await reader.path(requirement.file);
+    if (!file) return missingPath('file', requirement.file);
+    if (file.type !== 'file') {
+      return fail(`'${requirement.file}' is not a regular file`);
+    }
+    if (file.content === undefined) {
+      return fail(`'${requirement.file}' could not be read`);
+    }
+
+    const needle = String(actual);
+    if (file.content.includes(needle)) return pass();
+
+    const sensitive = isAttributeSensitive(instance, requirement.attribute);
+    return fail(
+      sensitive
+        ? `'${requirement.file}' does not contain ${wanted}'s current ${requirement.attribute}. It is a sensitive attribute, so the platform does not read its value into this message.`
+        : `'${requirement.file}' does not contain ${wanted}'s current ${requirement.attribute} — this file does not reflect the real, applied state (it may have been written by hand, or from a stale run)`,
+    );
+  },
+};
+
+/**
  * Pick the one instance a requirement means.
  *
  * - No `instance_key` and exactly one instance → that instance (the common

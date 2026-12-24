@@ -2419,6 +2419,55 @@ const sandboxRequirementSchemas = {
     .strict(),
 
   /**
+   * TF-EXPANSION-005B grading-integrity improvement: a resource's own
+   * attribute, read from real state, must appear as a substring inside a
+   * separate file the student exported (a saved plan's JSON, a shell
+   * transcript, a written log) — cross-validating one student-controlled
+   * artifact against another, independently-read source of truth, rather
+   * than trusting either alone.
+   *
+   * This closes a specific, narrow gap: a student could otherwise hand-type
+   * a plausible-looking `plan.json`/log file without ever running the real
+   * command, and nothing would catch it if the file's content check only
+   * matched static, predictable strings. Where the resource's attribute is
+   * genuinely unpredictable (an id Terraform itself generates — a
+   * `random_pet`'s name, a `terraform_data`'s UUID), fabricating a
+   * consistent fake means guessing a value nobody could know without
+   * actually having run `apply`. It is not cryptographic proof — a student
+   * could still copy the real value out of the state file verbatim and
+   * paste it into a hand-written transcript — but it is the strongest
+   * check obtainable without the verifier executing anything itself (see
+   * `docs/terraform-expansion/27-grading-integrity-review.md` for why that
+   * path was investigated and rejected).
+   *
+   * Deliberately NOT a general "any two files must agree" check: the left
+   * side is always real Terraform state, read the same way every other
+   * `terraform_resource_*` check reads it, never another student-authored
+   * file. Two free-form files agreeing with each other proves nothing.
+   */
+  terraform_resource_attribute_in_file: z
+    .object({
+      type: z.literal('terraform_resource_attribute_in_file'),
+      dir: sandboxPath,
+      state_file: z
+        .string()
+        .min(1)
+        .max(128)
+        .regex(/^[A-Za-z0-9._-]+$/, 'state_file must be a plain file name, not a path')
+        .optional(),
+      resource_type: terraformTypeName,
+      name: terraformLabel,
+      module: terraformModuleAddress.optional(),
+      instance_key: terraformInstanceKey,
+      /** Dotted path into the instance's `attributes`, e.g. `id`. */
+      attribute: terraformAttributePath,
+      /** The file the attribute's real value must appear in, relative to `dir`'s parent (same root every other file_* check uses). */
+      file: sandboxPath,
+      ...common,
+    })
+    .strict(),
+
+  /**
    * The number of applied instances a `count`/`for_each` resource has.
    * TF-EXPANSION-004, for TF-013.
    *
@@ -4683,6 +4732,7 @@ export const REQUIREMENT_FAMILIES = {
   terraform_resource_exists: 'terraform',
   terraform_output_equals: 'terraform',
   terraform_resource_attribute_equals: 'terraform',
+  terraform_resource_attribute_in_file: 'terraform',
   terraform_state_absent: 'terraform',
   terraform_resource_references: 'terraform',
   terraform_output_references: 'terraform',

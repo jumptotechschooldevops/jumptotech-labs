@@ -108,13 +108,23 @@ const REFERENCE_STATE = JSON.stringify({
   ],
 });
 
-/** Genuine exported plan JSON (`terraform show -json refactor.tfplan`), trimmed. */
+/**
+ * Genuine exported plan JSON (`terraform show -json refactor.tfplan`),
+ * trimmed. The `after.id` on `random_pet.release_id` genuinely appearing
+ * here — and matching `REFERENCE_STATE`'s own pet name — is exactly what
+ * `terraform_resource_attribute_in_file` (TF-EXPANSION-005B) checks for;
+ * confirmed by hand against a real `terraform show -json` output before
+ * this fixture was written (see `32-grading-improvements.md`).
+ */
 const REFERENCE_PLAN_JSON = JSON.stringify({
   format_version: '1.2',
   terraform_version: '1.14.6',
   resource_changes: [
     { address: 'module.application.local_file.app_manifest', change: { actions: ['no-op'] } },
-    { address: 'module.application.random_pet.release_id', change: { actions: ['no-op'] } },
+    {
+      address: 'module.application.random_pet.release_id',
+      change: { actions: ['no-op'], before: { id: 'selected-swan' }, after: { id: 'selected-swan' } },
+    },
     { address: 'module.application.local_file.release_record', change: { actions: ['no-op'] } },
   ],
 });
@@ -137,7 +147,7 @@ describe('TF-022 — reference (genuine zero-destruction migration)', () => {
     const checks = await checksFor(world());
     const failed = checks.filter((c) => c.status !== 'pass');
     expect(failed.map((c) => ({ label: c.label, detail: c.detail }))).toEqual([]);
-    expect(checks.length).toBeGreaterThanOrEqual(15);
+    expect(checks.length).toBeGreaterThanOrEqual(16);
   });
 });
 
@@ -211,6 +221,31 @@ describe('TF-022 — content changed during the move fails', () => {
         world({ 'terraform/terraform.tfstate': JSON.stringify(changedContent) }),
       ),
     ).toBe('fail');
+  });
+});
+
+describe('TF-022 — fabricated plan evidence caught (TF-EXPANSION-005B)', () => {
+  it('fails when the exported plan names a different pet name than real state has — a guessed fabrication', async () => {
+    const guessedPlan = REFERENCE_PLAN_JSON.replace(/selected-swan/g, 'lucky-otter');
+    expect(
+      await statusOf(
+        "The exported plan genuinely reflects this session's own release identifier",
+        world({ 'terraform/refactor-plan.json': guessedPlan }),
+      ),
+    ).toBe('fail');
+  });
+
+  it('passes when state has a different real pet name than the original fixture, as long as the plan matches it', async () => {
+    const differentState = JSON.parse(REFERENCE_STATE);
+    differentState.resources.find((r: { type: string }) => r.type === 'random_pet').instances[0].attributes.id =
+      'brave-falcon';
+    const matchingPlan = REFERENCE_PLAN_JSON.replace(/selected-swan/g, 'brave-falcon');
+    expect(
+      await statusOf(
+        "The exported plan genuinely reflects this session's own release identifier",
+        world({ 'terraform/terraform.tfstate': JSON.stringify(differentState), 'terraform/refactor-plan.json': matchingPlan }),
+      ),
+    ).toBe('pass');
   });
 });
 

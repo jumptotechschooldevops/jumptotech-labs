@@ -226,6 +226,21 @@ requirements:
     contains: '"delete"'
     label: The migration plan proposes no deletes
 
+  # TF-EXPANSION-005B grading-integrity improvement: the release identifier
+  # is a value Terraform itself generated (random_pet) — nobody could type
+  # it into a hand-fabricated refactor-plan.json without having actually
+  # read it from real state first. This is the one check in this lab that
+  # distinguishes a genuine plan export from a plausible-looking fake; see
+  # docs/terraform-expansion/32-grading-improvements.md.
+  - type: terraform_resource_attribute_in_file
+    dir: terraform
+    resource_type: random_pet
+    name: release_id
+    module: module.application
+    attribute: id
+    file: terraform/refactor-plan.json
+    label: The exported plan genuinely reflects this session's own release identifier
+
 hints:
   - level: 1
     text: >
