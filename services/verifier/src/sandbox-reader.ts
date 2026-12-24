@@ -217,7 +217,10 @@ export class SandboxReader {
 
   /** `dir/name`, for the fixed file names the Terraform checks look for. */
   join(dir: string, name: string): string {
-    return dir === '.' ? name : `${dir.replace(/\/+$/, '')}/${name}`;
+    if (dir === '.') return name;
+    let end = dir.length;
+    while (end > 0 && dir[end - 1] === '/') end--;
+    return `${dir.slice(0, end)}/${name}`;
   }
 
   /**
