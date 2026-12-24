@@ -531,6 +531,9 @@ stages:
       - terraform.testing
       - terraform.drift
       - terraform.troubleshooting
+      - terraform.cicd
+      - terraform.advanced-operations
+      - terraform.capstone
     labs:
       - lab: TF-001
         skills: [terraform.workflow, terraform.providers, terraform.resources]
@@ -598,6 +601,10 @@ stages:
         optional: true
         skills: [terraform.modules]
         why: Calls a module from inside another module, two levels of nesting deep.
+      - lab: TF-014
+        optional: true
+        skills: [terraform.expressions]
+        why: Generates real provider nested blocks from structured input, plan-only.
       - lab: TF-008
         optional: true
         skills: [terraform.modules]
@@ -622,6 +629,42 @@ stages:
         optional: true
         skills: [terraform.testing]
         why: Writes a real terraform test suite with positive and input-validation scenarios.
+      - lab: TF-029
+        optional: true
+        skills: [terraform.cicd]
+        why: Scripts and genuinely runs the fmt/init/validate/plan sequence a pipeline gate would run.
+      - lab: TF-030
+        optional: true
+        skills: [terraform.advanced-operations]
+        why: Runs a real local-exec provisioner on create and destroy, and writes an accurate reflection on why it stays a last resort.
+      - lab: TF-031
+        optional: true
+        skills: [terraform.advanced-operations]
+        why: Written comparison of local CLI-driven runs against a remote-execution platform's run model, plus a correct cloud block.
+      - lab: TF-032
+        optional: true
+        skills: [terraform.capstone]
+        why: Composes variables, locals, implicit dependencies, a check block and outputs into one three-tier environment, no new feature taught.
+      - lab: TF-033
+        optional: true
+        skills: [terraform.capstone]
+        why: Timed, flat-configuration troubleshooting capstone - diagnose and fix four independent faults fast.
+      - lab: TF-034
+        optional: true
+        skills: [terraform.capstone, terraform.state]
+        why: Combines moved-block module extraction with genuine state rm surgery on a resource no moved block can reach.
+      - lab: TF-027
+        optional: true
+        skills: [terraform.state]
+        why: Written analysis of why state moves to a remote backend, plus a correct S3 backend block.
+      - lab: TF-028
+        optional: true
+        skills: [terraform.state]
+        why: Reproduces a genuine state lock conflict between two concurrent apply runs, fully offline.
+      - lab: TF-035
+        optional: true
+        skills: [terraform.capstone]
+        why: Final capstone - a broken pipeline, real drift, and a real lock conflict in one incident.
 
   # ---------------------------------------------------------------------------
   - id: kubernetes

@@ -1,0 +1,213 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-014 — dynamic blocks: generating repeated nested configuration blocks
+# from structured input, using a genuine provider block schema.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 4 "Terraform configuration"
+#   4e — "Write dynamic configuration using expressions and functions"
+#
+# TF-EXPANSION-005. Resolved after TF-EXPANSION-001 through -004 all found
+# this blocked: no provider in the offline mirror at the time
+# (hashicorp/local, hashicorp/random, builtin terraform_data) declares any
+# nested, repeatable block — confirmed by reading every one of their
+# `terraform providers schema -json` outputs. `hashicorp/kubernetes` is a
+# real provider with genuine nested blocks (`spec`, `container`, `env`,
+# `volume_mount`), added to the sandbox's offline provider mirror for
+# exactly this lab — see `infrastructure/docker/sandbox-terraform.Dockerfile`
+# and docs/terraform-expansion/21-core-curriculum-completion.md for the
+# full investigation and the exact image-build dependency this introduces.
+#
+# ## Plan-only, by design — never applied, and the sandbox stays offline
+#
+# This lab's `kubernetes_pod` resource is never meant to exist anywhere —
+# there is no cluster for it to exist in, and giving a student sandbox
+# network reach to a live Kubernetes API would be a real isolation change,
+# which was explicitly not made. Confirmed directly, before this lab
+# shipped: `terraform plan -out=plan.tfplan` against this exact
+# configuration, with `--network none` and a provider `config_path`
+# pointing at a file that does not exist, **still succeeds with exit 0**
+# and saves a complete plan — Terraform only needs to reach the API when
+# it actually applies, never to compute a plan for a resource with no
+# prior state. The provider does print a warning about the unreachable
+# kubeconfig; that is expected, not a failure, and the lab's own
+# instructions say so.
+#
+# Grading reads the saved plan's exported JSON — the exact pattern TF-004,
+# TF-011, and TF-022 already use for the same reason: a plan, not only a
+# later apply, is what proves a dynamic block expanded correctly, and nothing
+# here needs the verifier to execute anything.
+# ---------------------------------------------------------------------------
+id: TF-014
+slug: tf-014-dynamic-blocks
+title: Dynamic Blocks
+track: terraform
+topic: expressions
+difficulty: intermediate
+level: challenge
+duration_minutes: 40
+order: 29
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-013
+  - TF-017
+
+story: >
+  A platform team template for an application pod has grown three
+  hand-written `env` blocks and two hand-written `volume_mount` blocks,
+  copy-pasted from a different service and edited in place. Every new
+  environment variable or mounted config means another copy-pasted block,
+  and the last review found one with a typo'd mount path nobody caught
+  because the block looked just like the others at a glance.
+
+  Your task is to generate both sets of nested blocks from structured
+  data instead, so adding a new entry means adding one line to a map or
+  list, never copying a block.
+
+objectives:
+  - Generate a provider-defined nested block from a collection with dynamic
+  - Use for_each inside a dynamic block, and the default iterator name it creates
+  - Name a custom iterator with the iterator argument, and explain when you need one
+  - Tell dynamic blocks apart from a resource's own for_each/count
+  - Read a saved plan and confirm a dynamic block expanded into the right number of real nested blocks
+
+task:
+  summary: Generate a pod's env and volume_mount blocks from two input collections, using dynamic blocks — one with the default iterator, one with a custom one.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains `versions.tf`, declaring the `hashicorp/kubernetes` provider —
+    used here only for its genuine nested-block schema. This lab never
+    applies anything, and the sandbox has no reachable cluster; every
+    check reads a saved plan, never applied state.
+
+    Declare a `kubernetes` provider block with
+    `config_path = "nonexistent-kubeconfig"` — there is deliberately
+    nothing at that path. Running `terraform plan` will print a warning
+    about it; that is expected, and does not stop the plan from being
+    computed and saved.
+
+    Declare two input variables: `service_env`, a map of strings
+    defaulting to exactly `{ SERVICE_NAME = "ledger-api", LOG_LEVEL = "info", REGION = "local" }`, and `config_volumes`, a list of objects each
+    with `name` and `mount_path`, defaulting to exactly
+    `[{ name = "app-config", mount_path = "/etc/app/config" }, { name = "tls-certs", mount_path = "/etc/app/tls" }]`.
+
+    Declare a `kubernetes_pod` resource named `app`, with metadata name
+    `app-pod`, one container named `app` using image `nginx`. Inside that
+    container block:
+
+      - a `dynamic "env"` block, `for_each = var.service_env`, whose
+        `content` sets `name` to the default iterator's `.key` and `value`
+        to its `.value` — one real `env` block per map entry;
+      - a `dynamic "volume_mount"` block, `for_each = var.config_volumes`,
+        with `iterator = vol` naming the loop variable explicitly, whose
+        `content` sets `name` and `mount_path` from `vol.value.name` and
+        `vol.value.mount_path` — one real `volume_mount` block per list
+        entry.
+
+    Run `terraform init`, then save a plan
+    (`terraform plan -out=plan.tfplan`) and export it
+    (`terraform show -json plan.tfplan > plan.json`). Open `plan.json` and
+    find the pod's container: it has three real `env` blocks and two real
+    `volume_mount` blocks, generated, not hand-written.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: file_exists
+    path: terraform/plan.json
+    label: The plan was saved and exported as JSON
+
+  - type: file_content
+    path: terraform/plan.json
+    contains: '"resource_changes"'
+    label: The exported plan is a genuine Terraform plan document
+
+  - type: file_content
+    path: terraform/plan.json
+    contains: '"SERVICE_NAME"'
+    label: The service_env map's SERVICE_NAME entry was generated into a real env block
+  - type: file_content
+    path: terraform/plan.json
+    contains: '"LOG_LEVEL"'
+    label: The service_env map's LOG_LEVEL entry was generated into a real env block
+  - type: file_content
+    path: terraform/plan.json
+    contains: '"REGION"'
+    label: The service_env map's REGION entry was generated into a real env block
+
+  - type: file_content
+    path: terraform/plan.json
+    contains: '"app-config"'
+    label: The first config_volumes entry was generated into a real volume_mount block
+  - type: file_content
+    path: terraform/plan.json
+    contains: '/etc/app/tls'
+    label: The second config_volumes entry's mount_path was generated correctly
+
+  - type: file_content
+    path: terraform/plan.json
+    contains: '"actions":["create"]'
+    label: The plan proposes creating the pod (never applied — this is the plan, not the result)
+
+hints:
+  - level: 1
+    text: >
+      A `dynamic` block generates a *provider-defined nested block* —
+      `env`, `volume_mount` — from a collection, the same way `for_each`
+      on a resource generates *instances* of that resource. They solve
+      different problems: one repeats a block inside one resource, the
+      other repeats the whole resource.
+  - level: 2
+    text: >
+      Inside `dynamic "env" { for_each = var.service_env ... }`, the
+      default iterator variable is named after the block — `env.key` and
+      `env.value`. Adding `iterator = vol` to a `dynamic "volume_mount"`
+      block renames that loop variable to `vol`, which is why the lab asks
+      for it on the second block and not the first — so you see both
+      forms.
+  - level: 3
+    text: >
+      The `content` block inside `dynamic "env"` needs exactly `name` and
+      `value` arguments, matching what `kubernetes_pod`'s real `env` block
+      schema expects — read the provider's own documentation for
+      `kubernetes_pod`, not a generic example, since the argument names
+      have to match that specific nested block. If `terraform plan` warns
+      about the kubeconfig but still saves a plan, that is correct — the
+      warning is expected and the lab does not ask you to resolve it.
+
+references:
+  - title: Terraform language — dynamic blocks
+    url: https://developer.hashicorp.com/terraform/language/expressions/dynamic-blocks
+  - title: Terraform language — for_each
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+  - title: kubernetes_pod resource — container.env, container.volume_mount
+    url: https://registry.terraform.io/providers/hashicorp/kubernetes/2.31.0/docs/resources/pod
+  - title: Terraform CLI — terraform plan, -out
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+skills:
+  - terraform.expressions.dynamic-blocks
+  - terraform.expressions.custom-iterators
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'

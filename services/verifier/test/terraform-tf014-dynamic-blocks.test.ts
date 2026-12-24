@@ -1,0 +1,148 @@
+/**
+ * TF-014 (Dynamic Blocks) — TF-EXPANSION-005.
+ *
+ * Resolved after three prior tasks found it blocked: `hashicorp/kubernetes`
+ * was added to the sandbox's offline provider mirror (confirmed via a
+ * dev-tagged image build, `jumptotech/lab-terraform:tf014-dev` — the
+ * shared `:latest` tag was never touched) specifically for its genuine
+ * nested blocks. The plan JSON below is genuine: produced by a real
+ * `terraform plan -out=plan.tfplan` (CLI 1.14.6, then reconfirmed inside
+ * the dev-tagged sandbox image, CLI 1.9.8, with `--network none`) against
+ * this lab's own reference solution, exit code 0, despite a deliberately
+ * unreachable provider config_path — proving the plan-only design never
+ * needs a live cluster or network at runtime.
+ */
+import { describe, expect, it } from 'vitest';
+import { realCatalog } from '@jumptotech/lab-orchestrator/testing/real-catalog';
+import { verifyLab } from '../src/index.js';
+import type { SandboxPort } from '../src/sandbox-reader.js';
+
+type World = { files: Record<string, string>; dirs?: string[] };
+
+function port(world: World): SandboxPort {
+  return {
+    async read(relativePath) {
+      if (world.dirs?.includes(relativePath)) {
+        return { type: 'directory', mode: '755', owner: 'student', group: 'student', sizeBytes: 0 };
+      }
+      const content = world.files[relativePath];
+      if (content === undefined) return null;
+      return { type: 'file', mode: '644', owner: 'student', group: 'student', sizeBytes: content.length, content };
+    },
+    async list(dir, opts) {
+      const prefix = `${dir}/`;
+      return Object.keys(world.files)
+        .filter((p) => p.startsWith(prefix))
+        .map((p) => p.slice(prefix.length))
+        .filter((n) => !n.includes('/') && (!opts?.suffix || n.endsWith(opts.suffix)));
+    },
+  };
+}
+
+async function checksFor(world: World) {
+  const lab = (await realCatalog()).get('TF-014');
+  const result = await verifyLab({ lab, namespace: 'jtt-lab-000000000001', sandbox: port(world) });
+  expect(result.error).toBeUndefined();
+  return result.checks;
+}
+
+async function statusOf(label: string, world: World) {
+  const checks = await checksFor(world);
+  const found = checks.filter((c) => c.label === label);
+  expect(found, label).toHaveLength(1);
+  return found[0]!.status;
+}
+
+const INIT = { 'terraform/.terraform.lock.hcl': '# lock\n' };
+const INIT_DIRS = ['terraform', 'terraform/.terraform'];
+
+/**
+ * Genuine, trimmed `terraform show -json plan.tfplan` output from the real
+ * reference solution (two dynamic blocks: `env` with the default iterator,
+ * `volume_mount` with a custom `iterator = vol`).
+ */
+const REFERENCE_PLAN_JSON = JSON.stringify({
+  format_version: '1.2',
+  terraform_version: '1.14.6',
+  planned_values: {
+    root_module: {
+      resources: [
+        {
+          address: 'kubernetes_pod.app',
+          values: {
+            spec: [
+              {
+                container: [
+                  {
+                    env: [
+                      { name: 'LOG_LEVEL', value: 'info' },
+                      { name: 'REGION', value: 'local' },
+                      { name: 'SERVICE_NAME', value: 'ledger-api' },
+                    ],
+                    volume_mount: [
+                      { name: 'app-config', mount_path: '/etc/app/config' },
+                      { name: 'tls-certs', mount_path: '/etc/app/tls' },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    },
+  },
+  resource_changes: [{ address: 'kubernetes_pod.app', change: { actions: ['create'] } }],
+});
+
+function world(overrides: Partial<Record<string, string>> = {}): World {
+  return {
+    files: { ...INIT, 'terraform/plan.json': REFERENCE_PLAN_JSON, ...overrides },
+    dirs: INIT_DIRS,
+  };
+}
+
+describe('TF-014 — reference solution (genuine plan, kubernetes provider)', () => {
+  it('passes every check against the genuine plan JSON', async () => {
+    const checks = await checksFor(world());
+    const failed = checks.filter((c) => c.status !== 'pass');
+    expect(failed.map((c) => ({ label: c.label, detail: c.detail }))).toEqual([]);
+    expect(checks.length).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('TF-014 — incomplete / incorrect submissions', () => {
+  it('fails when the env dynamic block only generated one entry instead of three', async () => {
+    const incompletePlan = JSON.stringify({
+      format_version: '1.2',
+      resource_changes: [{ address: 'kubernetes_pod.app', change: { actions: ['create'] } }],
+      planned_values: {
+        root_module: {
+          resources: [{ address: 'kubernetes_pod.app', values: { spec: [{ container: [{ env: [{ name: 'SERVICE_NAME', value: 'ledger-api' }], volume_mount: [] }] }] } }],
+        },
+      },
+    });
+    expect(
+      await statusOf("The service_env map's LOG_LEVEL entry was generated into a real env block", world({ 'terraform/plan.json': incompletePlan })),
+    ).toBe('fail');
+  });
+
+  it('fails when no plan was ever saved', async () => {
+    const w = world();
+    delete w.files['terraform/plan.json'];
+    expect(await statusOf('The plan was saved and exported as JSON', w)).toBe('fail');
+  });
+
+  it('fails when the file exists but is not a genuine plan document', async () => {
+    const notAPlan = world({ 'terraform/plan.json': '{"hand":"typed","not":"terraform"}' });
+    expect(await statusOf('The exported plan is a genuine Terraform plan document', notAPlan)).toBe('fail');
+  });
+});
+
+describe('TF-014 — filename-only submission', () => {
+  it('fails every check with no Terraform run at all', async () => {
+    const filenameOnly: World = { files: { 'terraform/plan.json': '{}' } };
+    expect(await statusOf('Terraform is initialised in the terraform directory', filenameOnly)).toBe('fail');
+    expect(await statusOf('The exported plan is a genuine Terraform plan document', filenameOnly)).toBe('fail');
+  });
+});

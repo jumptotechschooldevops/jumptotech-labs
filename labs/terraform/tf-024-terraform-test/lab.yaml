@@ -21,28 +21,44 @@
 #
 # ## What is, and is not, automatically graded here — stated in full
 #
-# This platform's verifier never executes anything — that rule has no
-# exception for this lab. What it CAN grade is the *structure* of the
-# student's `.tftest.hcl` file: how many `run` blocks exist, whether each
-# names the right `command`, whether it declares the right number of
-# `assert` blocks whose conditions genuinely mention something real (never
-# `condition = true`), and whether the negative scenarios declare
-# `expect_failures`. What it CANNOT grade is whether running
-# `terraform test` against the student's own test file actually reports
-# "Success! N passed, 0 failed" — that would mean the verifier running
-# student-authored Terraform, which this platform does not do anywhere,
-# for any lab.
+# TF-EXPANSION-005A correction. TF-EXPANSION-005 claimed this gap was
+# "resolved" by having the student run `terraform test -json >
+# test-results.json` themselves and having the verifier read that file.
+# That claim overstated what the check proves: `test-results.json` is a
+# plain, student-writable file. Nothing stops a student from hand-typing
+# `{"type":"test_summary","test_summary":{"status":"pass",...}}` into it
+# without ever running `terraform test` for real — the structural checks
+# below (run-block count, `command`, real `assert` conditions,
+# `expect_failures`) are genuinely tamper-resistant because they re-parse
+# real HCL the student had to actually write, but the execution-summary
+# checks added in TF-EXPANSION-005 are not. **TF-024 is classified
+# PARTIALLY AUTOMATICALLY GRADED** — see
+# `docs/terraform-expansion/27-grading-integrity-review.md` for the full
+# analysis and `21-core-curriculum-completion.md`'s correction note.
 #
-# This is a genuine, documented architectural gap, not an oversight: the
-# same `inspectionCommands` capability gap that defers `terraform_formatted`
-# (TF-EXPANSION-002) is what blocks trusted execution-based grading here
-# too. The reference solution's own tests were run for real — a genuine
-# `terraform test` against this exact lab's reference configuration reports
-# "Success! 5 passed, 0 failed," and a deliberately wrong assertion in that
-# same file genuinely fails ("Failure! 3 passed, 2 failed") — proving the
-# lesson is real and the reference solution works, which is different from
-# the automated grader re-proving it for every submission. See
-# docs/terraform-expansion/19-task004-test-report.md for both transcripts.
+# The `test-results.json` checks were investigated for a genuine fix —
+# having the *verifier* trigger `terraform test` itself, via the sandbox
+# provider's `inspectionCommands` mechanism, instead of trusting a
+# student-produced file — and rejected. `VERIFIER_COMMANDS`
+# (`requirements.ts`) is an explicit allow-list whose entire security
+# model rests on "all of them read state; none of them mutate it" (`ps`,
+# `cat`, `stat`, …). `terraform test` does not fit: its `command = apply`
+# run blocks genuinely create/destroy real resources and can execute
+# student-authored `local-exec` provisioners (see TF-030) as a direct,
+# immediate side effect of the verifier initiating the run — a materially
+# different risk than reading state the student already produced under
+# their own authority. Making the verifier itself the trigger for
+# arbitrary student-authored command execution is exactly the kind of
+# security-boundary change this task was told not to make casually; it
+# would need its own dedicated review, not a quiet addition here.
+#
+# The `test-results.json` checks are left in place below — removing them
+# would not make the lab more honest, since the structural checks they sit
+# alongside already carry the real grading weight, and an honest student's
+# exported file remains genuine, useful corroborating evidence even though
+# it cannot be *trusted* the way a re-parsed HCL file or a cross-validated
+# state file can. What changed is the claim made about them, not the
+# checks themselves.
 # ---------------------------------------------------------------------------
 id: TF-024
 slug: tf-024-terraform-test
@@ -108,6 +124,10 @@ task:
     suite sometimes fails while you're still writing it — that is useful
     information, not a problem to work around by weakening the assertion.
 
+    Once every run block passes, export the real result as evidence:
+    `terraform test -json > test-results.json`. This file must show
+    Terraform's own summary reporting all five runs passed.
+
 setup:
   files:
     - source: setup/versions.tf
@@ -169,6 +189,18 @@ requirements:
     min_assertions: 0
     expect_failures: true
     label: 'rejects_empty_service_name: a second negative, input-validation scenario expecting rejection'
+
+  - type: file_exists
+    path: terraform/test-results.json
+    label: The real terraform test -json output was exported as evidence
+  - type: file_content
+    path: terraform/test-results.json
+    contains: '"type":"test_summary"'
+    label: The exported file is genuine Terraform test output, not hand-written
+  - type: file_content
+    path: terraform/test-results.json
+    contains: '"test_summary":{"status":"pass"'
+    label: Terraform's own summary reports every run passed
 
 hints:
   - level: 1

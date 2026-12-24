@@ -1,0 +1,180 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-031 — HCP Terraform and remote operations, as concepts: comparing a
+# local, CLI-driven workflow (every other lab in this track) against a
+# remote-execution platform's run model, without requiring one to exist in
+# this offline sandbox.
+#
+# Official objective this lab practises:
+#   Terraform Associate (003), domain 8 "HCP Terraform Capabilities" —
+#   the one domain in the exam this track could not otherwise reach,
+#   because it genuinely needs a hosted service.
+#
+# TF-EXPANSION-005, Priority 1. Per the roadmap capsule summary: "No apply -
+# graded on a structured written-analysis file the student submits,
+# file_content checks against required points covered." This lab adds one
+# small syntax exercise alongside the writing: a `cloud` block, written to
+# its own clearly-labelled file that is never initialised or applied (no
+# network reaches this sandbox, so it genuinely could not be) - purely to
+# confirm the student can produce the correct HCL shape, graded the same
+# way every static-HCL check in this track already works.
+# ---------------------------------------------------------------------------
+id: TF-031
+slug: tf-031-remote-operations
+title: 'HCP Terraform and Remote Operations: Concepts'
+track: terraform
+topic: concepts
+difficulty: intermediate
+level: challenge
+duration_minutes: 35
+
+order: 32
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-004
+  - TF-021
+
+story: >
+  A platform lead is deciding whether to move the team off `terraform
+  apply` run from whoever's laptop happens to be configured correctly,
+  onto a remote-execution platform that runs every plan and apply in one
+  consistent, logged place. Before the team commits to the migration,
+  they have asked you for a short written comparison - not a sales pitch,
+  a specific, accurate account of what changes and what risk it actually
+  removes.
+
+objectives:
+  - Name the concrete difference between a local run and a remote-execution run
+  - Explain what state storage and locking look like once runs happen remotely
+  - Describe a VCS-driven run and why it changes who can trigger an apply
+  - State what a policy-as-code check (Sentinel or OPA) adds that a local apply has no equivalent for
+  - Write the cloud block's correct structure without ever being able to initialize it here
+
+task:
+  summary: Write a structured, accurate comparison of local CLI-driven Terraform runs versus a remote-execution platform's run model, and write a syntactically correct (never-initialized) cloud configuration block.
+  description: >
+    This lab never runs `terraform init`, `plan`, or `apply` - there is
+    no remote platform reachable from this offline sandbox, and pretending
+    otherwise would teach the wrong lesson. Everything here is read, not
+    executed.
+
+    Create `ANALYSIS.md` in the lab root with four short, specific
+    sections (use these exact headings):
+
+      - `## State storage and locking` - where state lives in a remote
+        workflow versus a local one, and who can see or lock it;
+      - `## Trigger model` - the difference between someone running
+        `apply` from their own machine and a VCS-driven run triggered by a
+        merged change;
+      - `## Policy checks` - what a Sentinel or OPA policy check enforces
+        before an apply runs, that nothing in a local-only workflow
+        checks automatically;
+      - `## One real risk this removes` - name one concrete failure mode
+        from a purely local workflow (state going out of sync between two
+        people's laptops is one real example; you may use a different one
+        if you can name it precisely) that a remote-execution platform
+        addresses.
+
+    Each section needs at least two full sentences of your own analysis -
+    not a one-line restatement of the heading.
+
+    Then create `terraform/cloud-block-example.tf`, clearly commented as
+    an example that is never initialized in this sandbox. Write a
+    `terraform { cloud { ... } }` block for a hypothetical organization
+    named `platform-team`, with a `workspaces` block naming a single
+    workspace `network-prod`. Get the nesting and argument names right -
+    this file is graded by reading it, never by running it.
+
+requirements:
+  - type: file_exists
+    path: ANALYSIS.md
+    label: The written analysis exists at the lab root
+  - type: file_content
+    path: ANALYSIS.md
+    contains: '## State storage and locking'
+    label: The analysis addresses where state lives and who can lock it
+  - type: file_content
+    path: ANALYSIS.md
+    contains: '## Trigger model'
+    label: The analysis addresses what triggers a run
+  - type: file_content
+    path: ANALYSIS.md
+    contains: '## Policy checks'
+    label: The analysis addresses policy-as-code enforcement
+  - type: file_content
+    path: ANALYSIS.md
+    contains: '## One real risk this removes'
+    label: The analysis names one concrete risk a remote platform addresses
+  - type: file_content_absent
+    path: ANALYSIS.md
+    contains: Lorem ipsum
+    label: The analysis is genuinely written, not placeholder text
+
+  - type: file_exists
+    path: terraform/cloud-block-example.tf
+    label: The cloud block example file exists
+  - type: file_content
+    path: terraform/cloud-block-example.tf
+    contains: cloud {
+    label: The file declares a cloud block inside the terraform block
+  - type: file_content
+    path: terraform/cloud-block-example.tf
+    contains: organization
+    label: The cloud block names an organization
+  - type: file_content
+    path: terraform/cloud-block-example.tf
+    contains: platform-team
+    label: The organization is named platform-team, as asked
+  - type: file_content
+    path: terraform/cloud-block-example.tf
+    contains: workspaces {
+    label: The cloud block has a nested workspaces block
+  - type: file_content
+    path: terraform/cloud-block-example.tf
+    contains: network-prod
+    label: The workspace is named network-prod, as asked
+
+hints:
+  - level: 1
+    text: >
+      Every CLI-driven lab you have done so far runs on your own machine,
+      with your own state file. The question to answer honestly in each
+      section is: what specifically is different once a separate,
+      shared platform owns the run instead of your terminal?
+  - level: 2
+    text: >
+      A VCS-driven run is triggered by a change landing in version
+      control (a merged pull request), not by a person typing `terraform
+      apply`. That single difference is most of the answer to "who can
+      trigger an apply" - it moves from "whoever has the CLI and
+      credentials" to "whoever can merge."
+  - level: 3
+    text: >
+      The `cloud` block's nesting is `terraform { cloud { organization =
+      "..." workspaces { name = "..." } } }` - `cloud` sits inside the top
+      level `terraform` block, alongside (not instead of) `required_version`
+      and `required_providers` if the file had them.
+
+references:
+  - title: HCP Terraform — what it is
+    url: https://developer.hashicorp.com/terraform/cloud-docs
+  - title: Terraform language — the cloud block
+    url: https://developer.hashicorp.com/terraform/cli/cloud/settings
+  - title: HCP Terraform — run triggers and VCS-driven runs
+    url: https://developer.hashicorp.com/terraform/cloud-docs/run/ui
+  - title: HCP Terraform — policy enforcement (Sentinel)
+    url: https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement
+
+skills:
+  - terraform.advanced-operations.remote-platform-concepts
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '8'

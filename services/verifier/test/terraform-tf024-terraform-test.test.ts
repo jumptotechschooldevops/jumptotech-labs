@@ -136,11 +136,22 @@ output "config_path" {
 }
 `;
 
+/**
+ * TF-EXPANSION-005, Priority 4 — genuine `terraform test -json` output
+ * (trimmed) from a real run of this exact reference `.tftest.hcl` against
+ * this exact `main.tf`, CLI 1.14.6, exit 0, "5 passed, 0 failed."
+ */
+const REFERENCE_TEST_RESULTS_JSON = [
+  '{"@level":"info","@message":"main.tftest.hcl... pass","@testfile":"main.tftest.hcl","type":"test_file","test_file":{"path":"main.tftest.hcl","progress":"complete","status":"pass"}}',
+  '{"@level":"info","@message":"Success! 5 passed, 0 failed.","type":"test_summary","test_summary":{"status":"pass","passed":5,"failed":0,"errored":0,"skipped":0}}',
+].join('\n');
+
 function world(overrides: Partial<Record<string, string>> = {}): World {
   return {
     files: {
       'terraform/main.tf': MAIN_TF,
       'terraform/main.tftest.hcl': REFERENCE_TEST_FILE,
+      'terraform/test-results.json': REFERENCE_TEST_RESULTS_JSON,
       ...overrides,
     },
   };
@@ -151,7 +162,7 @@ describe('TF-024 — reference test suite (genuinely run via terraform test)', (
     const checks = await checksFor(world());
     const failed = checks.filter((c) => c.status !== 'pass');
     expect(failed.map((c) => ({ label: c.label, detail: c.detail }))).toEqual([]);
-    expect(checks.length).toBeGreaterThanOrEqual(6);
+    expect(checks.length).toBeGreaterThanOrEqual(9);
   });
 });
 
@@ -205,6 +216,31 @@ describe('TF-024 — filename-only / wrong-file submissions', () => {
     expect(await statusOf('At least five test runs are declared', noTestFile)).toBe('fail');
     expect(
       await statusOf('creates_expected_file: a real apply scenario asserting the written filename', noTestFile),
+    ).toBe('fail');
+  });
+});
+
+describe('TF-024 — execution evidence (TF-EXPANSION-005, Priority 4)', () => {
+  it('fails when test-results.json was never exported, even with a perfect test file', async () => {
+    const w = world();
+    delete w.files['terraform/test-results.json'];
+    expect(await statusOf('The real terraform test -json output was exported as evidence', w)).toBe('fail');
+  });
+
+  it('fails when the exported file is hand-written, not genuine terraform test output', async () => {
+    const fake = '{"status": "pass", "passed": 5, "failed": 0}';
+    expect(
+      await statusOf('The exported file is genuine Terraform test output, not hand-written', world({ 'terraform/test-results.json': fake })),
+    ).toBe('fail');
+  });
+
+  it('fails when the genuine summary reports a failure', async () => {
+    const failingSummary = REFERENCE_TEST_RESULTS_JSON.replace(
+      '"test_summary":{"status":"pass","passed":5,"failed":0,"errored":0,"skipped":0}',
+      '"test_summary":{"status":"fail","passed":4,"failed":1,"errored":0,"skipped":0}',
+    );
+    expect(
+      await statusOf("Terraform's own summary reports every run passed", world({ 'terraform/test-results.json': failingSummary })),
     ).toBe('fail');
   });
 });

@@ -1,0 +1,216 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-032 — Capstone: build a simulated three-tier environment (config, app,
+# audit) composing variables, locals, implicit dependencies, a check block
+# and outputs — everything from TF-001 through TF-026, with no individual
+# feature re-taught.
+#
+# TF-EXPANSION-005, Priority 1. This is the roadmap's designated "full
+# exemplar" capstone — per `04-terraform-35-labs-roadmap.md` §"TF-032 —
+# Capstone: Build a Three-Tier Local Environment (full exemplar)": entirely
+# existing primitives, deliberately sparser hints, and tested against a
+# solution with one tier's dependency inverted (still applies — local_file
+# has no real ordering constraint — so grading must check that the
+# *reference* exists, not merely that the apply succeeded).
+# ---------------------------------------------------------------------------
+id: TF-032
+slug: tf-032-capstone-three-tier
+title: 'Capstone: Build a Three-Tier Local Environment'
+track: terraform
+topic: capstone
+difficulty: advanced
+level: challenge
+duration_minutes: 70
+
+order: 33
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-005
+  - TF-016
+  - TF-025
+
+story: >
+  A new internal tool needs a standing environment before anyone can
+  build against it: a config tier that generates a stable identity for
+  the environment, an app tier that depends on it, and an audit tier
+  that records what the app tier produced. Nobody is handing you a
+  template this time - every other lab taught one piece, and now you
+  assemble them yourself, the way a real task would ask for it.
+
+objectives:
+  - Compose typed variables, locals, resources and outputs into one coherent configuration
+  - Build three tiers with correct implicit dependencies, letting Terraform infer the order from references
+  - Add a check block asserting an invariant about the audit tier
+  - Publish outputs that are genuinely derived from applied resources, not typed in
+  - Produce a configuration where a second plan shows zero changes
+
+task:
+  summary: Build a three-tier local environment (config, app, audit) with typed variables, a locals-derived naming convention, correct implicit dependencies, a check block, and four outputs.
+  description: >
+    Work in the `terraform` directory. `versions.tf` already declares the
+    providers this lab needs - do not change it.
+
+    Declare two input variables: `environment_name` (string, default
+    `"demo"`) and `replica_count` (number, default `3`).
+
+    Declare a `locals` block with `name_prefix`, computed as
+    `"${var.environment_name}-app"`.
+
+    Build three tiers:
+
+      - **Config tier:** a `random_id` resource named `config_fingerprint`
+        with `byte_length = 4`, and a `local_file` resource named
+        `config` at `config/${var.environment_name}.json`, whose content
+        includes the environment name and the fingerprint's `hex` value.
+      - **App tier:** a `local_file` resource named `app_manifest` at
+        `app/manifest.json`, whose content includes `local.name_prefix`,
+        `var.replica_count`, and the config tier's fingerprint - this is
+        what makes app depend on config, through a real reference, not
+        file ordering.
+      - **Audit tier:** a `local_file` resource named `audit_policy` at
+        `audit/policy.json`, whose content includes a `retention_days`
+        value of at least `30`, and the app tier's manifest filename -
+        making audit depend on app, the same way.
+
+    Add a `check` block named `audit_retention` whose `assert` reads the
+    audit tier's actual applied `retention_days` value (via
+    `jsondecode(local_file.audit_policy.content).retention_days`, not a
+    typed-in number) and asserts it is at least `30`.
+
+    Publish four outputs: `config_fingerprint` (the fingerprint's hex
+    value), `app_manifest_path`, `audit_policy_path` (both resources'
+    `filename`), and `replica_count` (the variable, passed through).
+
+    Run `terraform apply`. Run `terraform plan` again afterward and
+    confirm it reports no changes.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_variable_declared
+    dir: terraform
+    name: environment_name
+    has_type: true
+    type_contains: string
+    has_default: true
+    label: environment_name is declared, typed, with a default
+  - type: terraform_variable_declared
+    dir: terraform
+    name: replica_count
+    has_type: true
+    type_contains: number
+    has_default: true
+    label: replica_count is declared, typed, with a default
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: random_id
+    name: config_fingerprint
+    label: The config tier's fingerprint resource is applied
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    label: The app tier's manifest resource is applied
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: audit_policy
+    label: The audit tier's policy resource is applied
+
+  - type: terraform_resource_references
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    attribute: content
+    references: random_id.config_fingerprint
+    referenced_attribute: hex
+    label: The app tier's manifest genuinely references the config tier's fingerprint
+  - type: terraform_resource_references
+    dir: terraform
+    resource_type: local_file
+    name: audit_policy
+    attribute: content
+    references: local_file.app_manifest
+    referenced_attribute: filename
+    label: The audit tier genuinely references the app tier's manifest path
+
+  - type: terraform_check_declared
+    dir: terraform
+    name: audit_retention
+    min_assertions: 1
+    label: An audit_retention check block asserts the retention invariant
+
+  - type: terraform_output_references
+    dir: terraform
+    name: config_fingerprint
+    reaches:
+      - random_id.config_fingerprint
+    label: Output config_fingerprint is derived from the fingerprint resource
+  - type: terraform_output_references
+    dir: terraform
+    name: app_manifest_path
+    reaches:
+      - local_file.app_manifest
+    label: Output app_manifest_path is derived from the app tier resource
+  - type: terraform_output_references
+    dir: terraform
+    name: audit_policy_path
+    reaches:
+      - local_file.audit_policy
+    label: Output audit_policy_path is derived from the audit tier resource
+  - type: terraform_output_equals
+    dir: terraform
+    name: replica_count
+    value: '3'
+    label: Output replica_count publishes the variable's value
+
+hints:
+  - level: 1
+    text: >
+      Three tiers, each depending on the one before it through a real
+      reference in its content - not three unrelated resources that
+      happen to be declared in order. Nothing here is a new feature;
+      it is TF-002, TF-005, TF-016 and TF-025, assembled.
+  - level: 2
+    text: >
+      Run `terraform plan` a second time after applying - if it reports
+      any changes at all, something in your configuration is not yet
+      stable (a value computed differently each run, or a dependency
+      not actually wired through a reference).
+
+references:
+  - title: Terraform language — resource dependencies
+    url: https://developer.hashicorp.com/terraform/language/resources/behavior
+  - title: Terraform language — check blocks
+    url: https://developer.hashicorp.com/terraform/language/checks
+  - title: Terraform language — outputs
+    url: https://developer.hashicorp.com/terraform/language/values/outputs
+
+skills:
+  - terraform.capstone.composition
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '3'
+      - '5'
+      - '6'

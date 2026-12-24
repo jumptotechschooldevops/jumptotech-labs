@@ -1,0 +1,190 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-029 — Terraform in a CI/CD pipeline: scripting the fmt/init/validate/plan
+# sequence a real pipeline runs before any human reviews a change.
+#
+# Official objective this lab practises:
+#   Terraform Associate (003), domain 3 "Core Terraform Workflow" (fmt,
+#   init, validate, plan, scripted end to end) — this lab is integration,
+#   not a new exam domain on its own.
+#
+# TF-EXPANSION-005, Priority 1. Per the 35-lab roadmap (§ TF-029 capsule
+# summary): "Wire terraform fmt -check, validate, and a saved plan into a
+# scripted pipeline — reuse the existing CI/CD lab provider rather than
+# building a new one." Investigated and deliberately NOT done that way: the
+# CI/CD provider's sandbox image (jumptotech/lab-cicd) has a Node.js
+# toolchain and no Terraform CLI, and adding one would be exactly the kind
+# of "new capability inside a content task" the roadmap elsewhere says
+# deserves its own review, not a quiet addition here. This lab reuses the
+# *lesson* instead: it runs in the ordinary Terraform sandbox, and the
+# "pipeline" is a shell script the student writes and then actually runs,
+# for real, producing the same genuine `plan.json` evidence every other
+# plan-graded lab in this track uses. No new verifier capability, no new
+# sandbox image — exactly the "integration work, not new capability"
+# the roadmap called for.
+# ---------------------------------------------------------------------------
+id: TF-029
+slug: tf-029-cicd-pipeline
+title: Terraform in a CI/CD Pipeline
+track: terraform
+topic: cicd
+difficulty: intermediate
+level: challenge
+duration_minutes: 45
+order: 30
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-004
+  - TF-021
+
+story: >
+  Every change to this repository used to get reviewed by whoever had time,
+  running whatever commands they remembered, in whatever order. Last
+  week a reviewer approved a plan that was computed against a stale
+  provider version, because nobody had re-run `init` first. The team's
+  fix is to stop trusting memory: write the exact sequence a pipeline
+  would run, in a script, so the same five commands run the same way
+  every single time, for every change, before a human ever looks at a
+  diff.
+
+objectives:
+  - Order a Terraform pipeline correctly - fmt check, init, validate, plan, export
+  - Use terraform fmt -check as a non-destructive formatting gate, not a formatter
+  - Produce a saved plan a pipeline can hand to a later, separate apply stage
+  - Explain why validate catches less than plan, and why a pipeline needs both
+  - Treat a CI script as real code - own repo, reviewed, versioned - not a place to run commands by hand
+
+task:
+  summary: Write ci/pipeline.sh scripting the fmt-check/init/validate/plan/export sequence a real pipeline runs, then run it for real and produce a genuine plan.
+  description: >
+    Work in the lab environment's root. The `terraform` directory already
+    contains `versions.tf` and `main.tf` - a small, valid configuration
+    you do not need to change.
+
+    Create `ci/pipeline.sh`, a POSIX shell script. It must run these five
+    commands, in this exact order, each one failing the script if it
+    fails (use `set -eu` at the top):
+
+      1. `terraform fmt -check -recursive` - a CI gate that fails the
+         build on unformatted code, and never rewrites anything itself;
+      2. `terraform init -input=false` - no interactive prompts in a
+         pipeline;
+      3. `terraform validate` - fast, local, catches syntax and type
+         errors before anything else runs;
+      4. `terraform plan -input=false -out=plan.tfplan` - saved, so a
+         later stage could apply exactly what was reviewed;
+      5. `terraform show -json plan.tfplan > plan.json` - a pipeline
+         artifact a later stage (or a human) can inspect without needing
+         the CLI.
+
+    All five commands run inside the `terraform` directory - either `cd`
+    into it at the top of the script, or run every command with `-chdir=terraform`.
+
+    Once the script is written, run it for real:
+    `sh ci/pipeline.sh` (or `chmod +x ci/pipeline.sh && ./ci/pipeline.sh`).
+    It should exit 0, and `terraform/plan.json` should exist afterward,
+    containing a genuine saved plan.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The starter configuration is present
+
+requirements:
+  - type: file_exists
+    path: ci/pipeline.sh
+    label: The pipeline script exists at ci/pipeline.sh
+
+  - type: file_content
+    path: ci/pipeline.sh
+    contains: 'fmt -check'
+    label: The script runs terraform fmt as a check, never as a formatter
+  - type: file_content
+    path: ci/pipeline.sh
+    contains: terraform init
+    label: The script initialises Terraform non-interactively
+  - type: file_content
+    path: ci/pipeline.sh
+    contains: terraform validate
+    label: The script validates the configuration
+  - type: file_content
+    path: ci/pipeline.sh
+    contains: terraform plan
+    label: The script computes a plan
+  - type: file_content
+    path: ci/pipeline.sh
+    contains: '-out=plan.tfplan'
+    label: The plan is saved to a named file, not only printed
+  - type: file_content
+    path: ci/pipeline.sh
+    contains: terraform show -json
+    label: The script exports the saved plan as a pipeline artifact
+
+  - type: terraform_initialized
+    dir: terraform
+    label: The script's own init step actually ran, for real
+  - type: file_exists
+    path: terraform/plan.json
+    label: Running the script produced a genuine plan artifact
+  - type: file_content
+    path: terraform/plan.json
+    contains: '"resource_changes"'
+    label: The exported artifact is a real Terraform plan document
+  - type: file_content
+    path: terraform/plan.json
+    contains: release-manifest.json
+    label: The saved plan reflects this lab's actual configuration
+
+hints:
+  - level: 1
+    text: >
+      A pipeline script's job is to run the same commands, in the same
+      order, with no human deciding anything in the moment. Write it the
+      way you would type the commands yourself, one per line, then add
+      `set -eu` so any failure stops the script instead of continuing
+      past a broken step.
+  - level: 2
+    text: >
+      `terraform fmt -check` exits non-zero if anything is unformatted,
+      without changing a single file - that is the whole point of using
+      it in a pipeline instead of plain `terraform fmt`, which would
+      silently rewrite the student's (or a real contributor's) code on
+      every run.
+  - level: 3
+    text: >
+      Every command needs to run with `terraform/` as its working
+      directory. `cd terraform` once at the top of the script is simplest;
+      if you cd, write `plan.tfplan` and `plan.json` as plain filenames
+      (they land inside `terraform/`) rather than prefixing the path again.
+
+references:
+  - title: Terraform CLI - fmt
+    url: https://developer.hashicorp.com/terraform/cli/commands/fmt
+  - title: Terraform CLI - validate
+    url: https://developer.hashicorp.com/terraform/cli/commands/validate
+  - title: Terraform CLI - plan, -out
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
+  - title: Terraform CLI - show -json
+    url: https://developer.hashicorp.com/terraform/cli/commands/show
+
+skills:
+  - terraform.cicd.pipeline-scripting
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '3'

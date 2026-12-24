@@ -246,6 +246,15 @@ skills:
   - id: terraform.troubleshooting
     title: Terraform troubleshooting
     description: Diagnosing failed plans and applies from Terraform's own error output.
+  - id: terraform.cicd
+    title: Terraform in CI/CD
+    description: Running the fmt/init/validate/plan sequence as a scripted, repeatable pipeline gate instead of by hand.
+  - id: terraform.advanced-operations
+    title: Provisioners and remote operations
+    description: What local-exec and remote-exec actually do and why they are a last resort, plus how a remote-execution platform's run model differs from a local CLI workflow.
+  - id: terraform.capstone
+    title: Capstone synthesis
+    description: Combining variables, resources, dependencies, outputs and troubleshooting from across the track into one exercise with no new individual feature to learn.
 
   # --- Kubernetes --------------------------------------------------------------
   - id: kubernetes.pods
