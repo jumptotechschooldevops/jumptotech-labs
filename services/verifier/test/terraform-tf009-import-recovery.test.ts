@@ -234,7 +234,7 @@ output "imported_port" {
     });
     expect(
       await statusOf(
-        'The adopted port is 8443, not a freshly generated value',
+        'The adopted port matches the legacy record',
         world({ 'terraform/terraform.tfstate': regeneratedState, 'terraform/port-record.txt': '8071' }),
       ),
     ).toBe('fail');
@@ -244,7 +244,7 @@ output "imported_port" {
     const filenameOnly: World = { files: { 'terraform/port-record.txt': '8443' } };
     expect(await statusOf('The workspace is initialised', filenameOnly)).toBe('fail');
     expect(await statusOf('The port allocation is under Terraform management', filenameOnly)).toBe('fail');
-    expect(await statusOf('The adopted port is 8443, not a freshly generated value', filenameOnly)).toBe('fail');
+    expect(await statusOf('The adopted port matches the legacy record', filenameOnly)).toBe('fail');
     // The one checks that *can* see the file still pass — they only prove
     // the file exists and contains the right text, which this cheat
     // satisfies on its own. They are not the discriminator; the

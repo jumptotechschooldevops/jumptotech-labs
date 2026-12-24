@@ -115,7 +115,7 @@ describe('TF-042 — reference recovery, production fixed, staging untouched', (
 describe('TF-042 — incident never actually fixed', () => {
   it('fails when production still holds staging values', async () => {
     const w = world({ 'terraform/terraform.tfstate.d/production/terraform.tfstate': PRODUCTION_STILL_WRONG });
-    expect(await statusOf('production: the environment_name output now correctly reads production', w)).toBe('fail');
+    expect(await statusOf('The repaired workspace reports the correct environment', w)).toBe('fail');
     expect(await statusOf('production: the replica count now correctly matches production.tfvars', w)).toBe('fail');
   });
 });
@@ -123,7 +123,7 @@ describe('TF-042 — incident never actually fixed', () => {
 describe('TF-042 — fix disturbed the untouched workspace', () => {
   it('fails when staging was accidentally changed while fixing production', async () => {
     const w = world({ 'terraform/terraform.tfstate.d/staging/terraform.tfstate': stateWith('production', 6) });
-    expect(await statusOf('staging: untouched and still correct - the fix did not disturb the other workspace', w)).toBe('fail');
+    expect(await statusOf('The other workspace retains its original environment', w)).toBe('fail');
   });
 });
 

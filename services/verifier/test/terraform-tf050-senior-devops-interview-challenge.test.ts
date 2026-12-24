@@ -198,7 +198,7 @@ describe('TF-050 — wrong replica count published', () => {
         resources: [],
       }),
     });
-    expect(await statusOf('replica_count publishes exactly 3, as the spec requires', w)).toBe('fail');
+    expect(await statusOf('The replica_count output matches the specification', w)).toBe('fail');
   });
 });
 
