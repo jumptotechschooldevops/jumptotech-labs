@@ -1,0 +1,210 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-048 — one module, called three times with three environments'
+# values, zero duplication of the module's own internals.
+#
+# TF-EXPANSION-007, Phase 2. Distinct from TF-007 (building a module used
+# once), TF-015 (composing modules *nested* inside each other), TF-019
+# (multiple environments via workspaces/tfvars, no module abstraction at
+# all), and TF-032 (a single-environment three-tier capstone): this lab
+# is specifically the combination — author one module, instantiate it
+# three times with environment-specific values, with nothing about dev,
+# staging, or production hardcoded inside the module itself.
+#
+# Deliberately three separate named `module` blocks rather than a single
+# `for_each`-driven module block: the verifier's module-address checks
+# (`terraform_module_input`, and the `module:` field on
+# `terraform_resource_attribute_equals`) are proven, exactly as used
+# here, against plain `module.name` addresses by TF-015; a `for_each`
+# on a `module` block would need bracket/instance-key module addressing
+# the verifier does not support today, which this lab does not require.
+# ---------------------------------------------------------------------------
+id: TF-048
+slug: tf-048-reusable-multi-environment-modules
+title: 'Interview Challenge: Reusable Multi-Environment Modules'
+track: terraform
+topic: modules
+difficulty: advanced
+level: challenge
+duration_minutes: 35
+
+order: 51
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-007
+  - TF-019
+
+story: >
+  Interview challenge — build from a spec, minimal guidance.
+
+  Context: a platform team deploys the same small service into three
+  environments — dev, staging, and production — and has been
+  hand-writing three almost-identical configurations, one per
+  environment, for over a year.
+
+  What's expected: author one reusable module encapsulating the
+  service's deployment, and call it three times — once per environment —
+  with environment-specific values, so the module itself contains
+  nothing specific to any one environment.
+
+  Constraints: dev needs 1 replica, staging needs 2, production needs 4.
+  Each environment's deployment must write its own manifest file, named
+  for its own environment, and the module must not hardcode any
+  environment's name or replica count internally.
+
+  Time estimate: 35 minutes.
+
+  Success criteria: one module directory, called by three separate
+  `module` blocks named `dev`, `staging`, and `production`; each
+  produces its own correctly-named manifest with its own replica count;
+  changing one environment's values never requires touching the
+  module's own code.
+
+objectives:
+  - Separate what belongs inside a reusable module from what belongs at each call site
+  - Call the same module multiple times with different input values
+  - Produce environment-specific real output from environment-agnostic module code
+  - Explain why this is a different trade-off from one workspace per environment
+
+task:
+  summary: Build one reusable module and call it three times — dev, staging, production — each with its own environment and replica count.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`.
+    There is no starter `main.tf` and no starter module — write both.
+
+    Create a module at `modules/service/`. It must accept two input
+    variables, `environment` (string) and `replicas` (number), and
+    declare one `local_file` resource named `manifest` writing to
+    `manifest-${environment}.json`, whose content is the JSON encoding
+    of an object with `environment` and `replicas` set from the module's
+    own inputs. Nothing inside the module may name a specific
+    environment or a specific replica count — both must come from the
+    caller.
+
+    In the root `main.tf`, call this module three times, as three
+    separate `module` blocks named `dev`, `staging`, and `production`,
+    each passing `source = "./modules/service"` and its own
+    `environment` and `replicas` values: dev gets 1 replica, staging
+    gets 2, production gets 4. Apply, and confirm all three manifest
+    files exist with the right content.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_module_input
+    dir: terraform
+    module: dev
+    input: environment
+    expected: dev
+    label: The dev call names its own environment
+  - type: terraform_module_input
+    dir: terraform
+    module: staging
+    input: environment
+    expected: staging
+    label: The staging call names its own environment
+  - type: terraform_module_input
+    dir: terraform
+    module: production
+    input: environment
+    expected: production
+    label: The production call names its own environment
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: manifest
+    module: module.dev
+    attribute: content
+    expected: '{"environment":"dev","replicas":1}'
+    label: dev's manifest has the right environment and replica count
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: manifest
+    module: module.staging
+    attribute: content
+    expected: '{"environment":"staging","replicas":2}'
+    label: staging's manifest has the right environment and replica count
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: manifest
+    module: module.production
+    attribute: content
+    expected: '{"environment":"production","replicas":4}'
+    label: production's manifest has the right environment and replica count
+
+  - type: file_content_absent
+    path: terraform/modules/service/main.tf
+    contains: '"production"'
+    label: The module's own code does not hardcode any environment name
+  - type: file_content_absent
+    path: terraform/modules/service/main.tf
+    contains: '"staging"'
+    label: The module's own code does not hardcode the staging environment either
+
+  - type: file_exists
+    path: DECISIONS.md
+    label: The decision record exists at the lab root
+  - type: file_content
+    path: DECISIONS.md
+    contains: module
+    label: The record explains the module-reuse approach
+  - type: file_content_absent
+    path: DECISIONS.md
+    contains: Lorem ipsum
+    label: The record is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: start from what varies between the three
+      environments (the name, the replica count) versus what stays
+      exactly the same (the resource declaration itself, the manifest's
+      shape). Only the first category belongs at the call site.
+  - level: 2
+    text: >
+      Relevant Terraform concept: a module is just a directory with its
+      own `.tf` files and its own `variable` blocks for input — calling
+      it is a `module` block naming a `source` and supplying values for
+      those variables. Nothing stops you from calling the same source
+      more than once, each with different values.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: write the module first, in
+      isolation, as if you didn't know yet how many times or with what
+      values it would be called — then write the three `module` blocks
+      in the root, each supplying this environment's own values.
+
+references:
+  - title: Terraform language — modules
+    url: https://developer.hashicorp.com/terraform/language/modules/syntax
+  - title: Terraform language — module blocks
+    url: https://developer.hashicorp.com/terraform/language/block/module
+
+skills:
+  - terraform.incident-response.module-reuse
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '5'

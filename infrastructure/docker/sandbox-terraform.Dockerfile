@@ -39,6 +39,17 @@ ARG TERRAFORM_SHA256_AMD64=186e0145f5e5f2eb97cbd785bc78f21bae4ef15119349f6ad4fa5
 ARG TERRAFORM_SHA256_ARM64=f85868798834558239f6148834884008f2722548f84034c9b0f62934b2d73ebb
 ARG LOCAL_PROVIDER_VERSION=2.5.2
 ARG RANDOM_PROVIDER_VERSION=3.6.3
+# TF-EXPANSION-005 / TF-014 — hashicorp/kubernetes is mirrored for its real,
+# provider-defined nested blocks (`spec`, `container`, `metadata`), which no
+# existing mirrored provider has (confirmed: `terraform providers schema -json`
+# against local/random/builtin-terraform showed zero block_types anywhere).
+# Every lab using it is plan-only and never applies — the provider's own
+# `terraform plan` succeeds and can be saved with exit 0 even with no
+# reachable Kubernetes API (confirmed by hand before this change), so the
+# sandbox stays fully offline at runtime; only this image's own *build* step
+# needs network, exactly like local/random already do. See
+# docs/terraform-expansion/21-core-curriculum-completion.md.
+ARG KUBERNETES_PROVIDER_VERSION=2.31.0
 
 RUN set -eux; \
     apt-get update; \
@@ -70,8 +81,8 @@ RUN set -eux; \
       arm64) platform=linux_arm64 ;; \
     esac; \
     mkdir -p /tmp/mirror-src /opt/terraform/mirror; \
-    printf 'terraform {\n  required_providers {\n    local  = { source = "hashicorp/local",  version = "%s" }\n    random = { source = "hashicorp/random", version = "%s" }\n  }\n}\n' \
-      "${LOCAL_PROVIDER_VERSION}" "${RANDOM_PROVIDER_VERSION}" > /tmp/mirror-src/providers.tf; \
+    printf 'terraform {\n  required_providers {\n    local  = { source = "hashicorp/local",  version = "%s" }\n    random = { source = "hashicorp/random", version = "%s" }\n    kubernetes = { source = "hashicorp/kubernetes", version = "%s" }\n  }\n}\n' \
+      "${LOCAL_PROVIDER_VERSION}" "${RANDOM_PROVIDER_VERSION}" "${KUBERNETES_PROVIDER_VERSION}" > /tmp/mirror-src/providers.tf; \
     cd /tmp/mirror-src; \
     terraform providers mirror -platform="${platform}" /opt/terraform/mirror; \
     rm -rf /tmp/mirror-src

@@ -1,0 +1,214 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-035 — Capstone: an on-call incident combining a broken pipeline, real
+# drift, and a real state lock conflict in one scenario. The roadmap's
+# final capstone, previously blocked on remote-backend simulation (§5.6).
+#
+# TF-EXPANSION-005, Priority 3. Resolved using only techniques this track
+# already proved out individually and offline: TF-023's drift-detection
+# pattern, TF-028's genuine local-backend lock contention, and TF-029's
+# pipeline-script pattern — composed into one incident instead of
+# re-teaching any one of them from scratch. One technique considered and
+# rejected after testing: a "stuck lock requiring force-unlock" scenario.
+# Confirmed by hand that it cannot be reproduced genuinely with the local
+# backend — killing a process mid-apply releases its OS-level file lock
+# immediately (the kernel does this automatically), and a lock.info file
+# planted by hand with no real flock behind it was confirmed to block
+# nothing. Teaching force-unlock here would have meant faking the
+# scenario, which this track does not do — that lesson belongs to a real
+# remote backend, genuinely out of reach offline, and stays undocumented
+# rather than simulated.
+# ---------------------------------------------------------------------------
+id: TF-035
+slug: tf-035-capstone-oncall-incident
+title: 'Capstone: On-Call Incident — Drift, Contention, and a Broken Pipeline'
+track: terraform
+topic: capstone
+difficulty: advanced
+level: challenge
+duration_minutes: 75
+
+order: 38
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-023
+  - TF-028
+  - TF-029
+
+story: >
+  You're on call. The deploy pipeline just failed outright. While you're
+  looking at that, someone mentions the service config file looks wrong
+  compared to what the configuration says it should be - and a teammate
+  two time zones over, unaware you're already in here, just started
+  their own deploy. None of this is hypothetical anymore; it's the
+  whole shift, all at once, and you have to work through all three.
+
+objectives:
+  - Diagnose and fix a broken pipeline script from its own error output
+  - Detect real configuration drift using the fixed pipeline, and reconcile it correctly
+  - Reproduce and explain a genuine state lock conflict under real concurrent load
+  - Sequence an incident response correctly - fix what blocks everything else first
+  - Document an incident accurately enough that someone else could follow it
+
+task:
+  summary: Fix a broken pipeline script, use it to detect and reconcile real configuration drift, then reproduce a genuine state lock conflict against the same infrastructure, and write an incident report.
+  description: >
+    Work in the lab root. `terraform/main.tf` declares two resources
+    already: `service_config` (a config file) and `slow_deploy` (a
+    deliberately slow resource, used later in this exercise). `ci/pipeline.sh`
+    is already written, but it does not work yet.
+
+    **Step 1 — fix the pipeline.** Run `sh ci/pipeline.sh` from the lab
+    root and read what fails. Fix the script (edit `ci/pipeline.sh`
+    directly) so it runs cleanly from the lab root and produces
+    `terraform/plan.json`. Then run it again to confirm: the plan should
+    show 2 resources to add (nothing has been applied yet).
+
+    **Step 2 — apply, then create drift.** Apply the plan
+    (`terraform -chdir=terraform apply -auto-approve plan.tfplan`). Then,
+    outside Terraform entirely, hand-edit `terraform/service-config.json`
+    to a different `replicas` value (anything other than `3`). Run the
+    fixed pipeline again - it should now detect drift (the plan shows a
+    change, not "no changes"). Apply that plan to reconcile the drift back
+    to what the configuration specifies.
+
+    **Step 3 — reproduce lock contention.** With `slow_deploy` already
+    applied, force it to run its slow provisioner again:
+    `terraform -chdir=terraform apply -auto-approve -replace=terraform_data.slow_deploy`.
+    Start that command, then within about half a second start a second,
+    identical one. Capture whichever one fails to
+    `terraform/incident-lock-error.log` - it should contain a genuine
+    "Error acquiring the state lock" message with a real Lock Info block.
+
+    **Step 4 — write it up.** Create `INCIDENT-REPORT.md` in the lab root
+    with three sections, in this order (use these exact headings):
+    `## What was broken` (the pipeline bug, stated precisely),
+    `## What drifted and how it was reconciled`, and
+    `## The lock conflict` (what it was, and that exactly one of the two
+    concurrent runs succeeded).
+
+setup:
+  files:
+    - source: setup/terraform/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/terraform/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/ci/pipeline.sh
+      path: ci/pipeline.sh
+      mode: '755'
+  verify:
+    - type: file_exists
+      path: ci/pipeline.sh
+      label: The broken pipeline script is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: file_content
+    path: ci/pipeline.sh
+    contains: cd terraform
+    label: The fixed pipeline runs its commands against the terraform directory
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    label: The service config resource is applied
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    attribute: content
+    expected: '{"region":"us-east-1","replicas":3}'
+    label: The drift was reconciled - the config matches what the configuration specifies
+  - type: file_content
+    path: terraform/service-config.json
+    contains: '"replicas":3'
+    label: The file on disk reflects the reconciled value, not the drifted one
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: terraform_data
+    name: slow_deploy
+    label: The slow_deploy resource exists in final state
+
+  - type: file_exists
+    path: terraform/incident-lock-error.log
+    label: The lock-conflict output was captured
+  - type: file_content
+    path: terraform/incident-lock-error.log
+    contains: Error acquiring the state lock
+    label: The captured output is a genuine lock-acquisition failure
+  - type: file_content
+    path: terraform/incident-lock-error.log
+    contains: 'Lock Info:'
+    label: The captured output includes a real Lock Info block
+
+  - type: file_exists
+    path: INCIDENT-REPORT.md
+    label: The incident report exists at the lab root
+  - type: file_content
+    path: INCIDENT-REPORT.md
+    contains: '## What was broken'
+    label: The report states what was broken in the pipeline
+  - type: file_content
+    path: INCIDENT-REPORT.md
+    contains: '## What drifted and how it was reconciled'
+    label: The report states what drifted and how it was fixed
+  - type: file_content
+    path: INCIDENT-REPORT.md
+    contains: '## The lock conflict'
+    label: The report accounts for the lock conflict
+  - type: file_content_absent
+    path: INCIDENT-REPORT.md
+    contains: Lorem ipsum
+    label: The report is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Fix the pipeline before touching anything else - every later step
+      in this incident depends on being able to run `plan` successfully,
+      and a broken pipeline blocks all of it, exactly like a real
+      incident where the first blocker has to clear before anything else
+      can even be diagnosed.
+  - level: 2
+    text: >
+      `local_file`'s drift detection shows up as the resource needing to
+      be *created* again, not merely *updated* - that is still drift
+      reconciliation, just not the word "update" you might expect from
+      other resource types.
+  - level: 3
+    text: >
+      `terraform apply -replace=<address>` forces a specific resource to
+      be destroyed and recreated on the next apply without touching
+      anything else - it is how you re-trigger `slow_deploy`'s slow
+      provisioner without having to tear down the whole configuration
+      first.
+
+references:
+  - title: Terraform language — state locking
+    url: https://developer.hashicorp.com/terraform/language/state/locking
+  - title: Terraform CLI — apply, -replace
+    url: https://developer.hashicorp.com/terraform/cli/commands/apply
+  - title: Terraform CLI — refresh and drift
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan#planning-modes
+
+skills:
+  - terraform.capstone.incident-response
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '6'
+      - '7'

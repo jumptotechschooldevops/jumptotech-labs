@@ -1,0 +1,232 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-047 — two resources, both showing "will be created" in the same
+# plan, for two completely different reasons needing two completely
+# different fixes.
+#
+# TF-EXPANSION-007, Phase 2. Combines TF-009's exact proven import
+# mechanism and TF-023's exact proven drift-detection mechanism into one
+# scenario where neither is labeled — unlike either lab individually,
+# which tells the student up front which single technique applies.
+#
+# Confirmed by hand before this lab shipped, against a genuinely captured
+# `terraform apply` (never hand-fabricated JSON): with the real on-disk
+# file hand-edited away from state and the `random_integer` resource
+# removed from state via `terraform state rm`, `terraform plan` reports
+# BOTH resources as "will be created" — the same plan symbol, for two
+# unrelated reasons (one is local_file's documented drift-as-recreate
+# quirk; the other is a resource genuinely absent from state). Confirmed
+# the correct recovery — `terraform import random_integer.service_port
+# 8750,8000,9000` preserves the exact legacy value, then `terraform
+# apply` reconciles the file back to configuration — produces exactly
+# that outcome, with the legacy port never regenerated.
+# ---------------------------------------------------------------------------
+id: TF-047
+slug: tf-047-state-recovery-drift-investigation
+title: 'Interview Challenge: State Recovery and Drift Investigation'
+track: terraform
+topic: state
+difficulty: advanced
+level: challenge
+duration_minutes: 35
+
+order: 50
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-009
+  - TF-023
+
+story: >
+  Interview challenge — independent diagnosis, minimal guidance.
+
+  Context: this directory manages two resources for the checkout
+  service: a config file and a port allocation. Something is wrong with
+  how Terraform's state relates to reality here, but nothing has been
+  labeled for you.
+
+  What's expected: run `terraform plan` and read it carefully. It will
+  report the same thing — "will be created" — for both resources. That
+  does not mean the same fix is correct for both. Investigate each one
+  on its own terms before touching anything.
+
+  Constraints: `legacy-port.txt` records a real, already-in-use
+  allocation that firewall rules and a runbook depend on by exact value
+  — blindly applying must never regenerate it. The config file's current
+  on-disk content is not what the configuration says it should be, and
+  that is a different, unrelated class of problem.
+
+  Time estimate: 35 minutes.
+
+  Success criteria: the port allocation is adopted into state at its
+  exact existing value, never a freshly generated one; the config file
+  is reconciled back to match the configuration; `terraform plan`
+  afterward reports no changes.
+
+objectives:
+  - Read a "will be created" plan symbol as a question, not an instruction
+  - Tell state-detected drift apart from a resource genuinely missing from state
+  - Import an existing value without ever regenerating it
+  - Reconcile real drift back to configuration
+  - Write up which problem was which, and why each needed a different fix
+
+task:
+  summary: Diagnose which of two resources is drifted and which is missing from state, then apply the correct, different recovery to each.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`,
+    `legacy-port.txt`, and a `main.tf` declaring two resources:
+    `local_file.service_config` and `random_integer.service_port`.
+
+    Run `terraform init`, then `terraform plan`. Both resources report
+    "will be created." Investigate why, separately, for each one — read
+    `legacy-port.txt`, inspect the real `service-config.json` on disk,
+    and compare both against what the configuration and the state
+    actually say.
+
+    One resource is genuinely missing from state and must be imported
+    without changing its real, existing value (`legacy-port.txt` records
+    exactly what that value is and the range policy it came from — do
+    not apply before importing it, and do not type the known value into
+    the resource's own arguments). The other resource is present in
+    state; its real file has simply drifted away from what the
+    configuration says, and running `terraform apply` genuinely
+    reconciles it — read what plan reports for it closely enough to be
+    sure that is really what's happening before you act.
+
+    When both are resolved, `terraform plan` must report no changes at
+    all. Write `INVESTIGATION.md` in the lab root with two sections
+    naming which resource had which problem, and why each one needed a
+    different fix.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/legacy-port.txt
+      path: terraform/legacy-port.txt
+      mode: '644'
+    - source: setup/service-config.json
+      path: terraform/service-config.json
+      mode: '644'
+    - source: setup/terraform.tfstate.seed
+      path: terraform/terraform.tfstate
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/legacy-port.txt
+      label: The hand-written port allocation record is present
+    - type: file_exists
+      path: terraform/service-config.json
+      label: The already-drifted config file is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: random_integer
+    name: service_port
+    attribute: result
+    expected: 8750
+    label: The port allocation was adopted at its exact existing value, never regenerated
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: random_integer
+    name: service_port
+    attribute: min
+    expected: 8000
+    label: The allowed range starts at exactly 8000
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: random_integer
+    name: service_port
+    attribute: max
+    expected: 9000
+    label: The allowed range ends at exactly 9000
+
+  # A `terraform_resource_attribute_equals` check here would read the
+  # *state's* own last-recorded content attribute, which already said
+  # "3" before any reconciliation happened — the drift was never in
+  # state, it was between state and the real file on disk. Confirmed
+  # live, against a real session, before this lab shipped: a
+  # state-attribute check passes trivially here even with nothing done.
+  # `file_content` reads the real file directly, which only changes once
+  # the student has genuinely run `terraform apply` to reconcile it.
+  - type: file_content
+    path: terraform/service-config.json
+    contains: '{"replicas":3}'
+    label: The drifted config file was reconciled back to the configuration
+
+  - type: file_exists
+    path: INVESTIGATION.md
+    label: The investigation write-up exists at the lab root
+  - type: file_content
+    path: INVESTIGATION.md
+    contains: service_port
+    label: The write-up names the resource that needed import
+  - type: file_content
+    path: INVESTIGATION.md
+    contains: service_config
+    label: The write-up names the resource that had drifted
+  - type: file_content
+    path: INVESTIGATION.md
+    contains: '8750'
+    label: The write-up names the specific value that had to be preserved
+  - type: file_content_absent
+    path: INVESTIGATION.md
+    contains: Lorem ipsum
+    label: The write-up is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: "will be created" means Terraform believes
+      the resource does not currently exist as described. There are at
+      least two genuinely different reasons that can be true — ask, for
+      each resource separately, whether it has ever really been managed
+      by Terraform at all, or whether it has, and something about it
+      just changed.
+  - level: 2
+    text: >
+      Relevant Terraform concepts: `terraform import` adopts an existing
+      real object into state without creating or changing it — the
+      right tool when the object already exists outside Terraform's
+      knowledge. `local_file`'s drift detection reports "create" instead
+      of "update" when its real file no longer matches state — a
+      documented quirk of this specific provider, not evidence the file
+      is new.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: `legacy-port.txt` is evidence
+      that one resource has a real, pre-existing value you must not
+      lose — import it using the exact value, min, and max the resource
+      type's own import ID format expects. For the other resource,
+      compare its real on-disk file's content against what the
+      configuration declares; if they disagree and the resource is
+      already in state, a plain `terraform apply` is the correct,
+      sufficient fix.
+
+references:
+  - title: Terraform CLI — terraform import
+    url: https://developer.hashicorp.com/terraform/cli/commands/import
+  - title: Terraform language — state
+    url: https://developer.hashicorp.com/terraform/language/state
+
+skills:
+  - terraform.incident-response.state-recovery
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '7'

@@ -222,12 +222,45 @@ skills:
   - id: terraform.modules
     title: Modules
     description: Packaging a configuration so teams can reuse it with different inputs.
+  - id: terraform.meta-arguments
+    title: Count and for_each
+    description: Iterating a resource block instead of writing it out by hand, and choosing between a position and a stable key.
+  - id: terraform.environments
+    title: Multiple environments
+    description: One codebase, environment-specific values, and independent state per environment.
+  - id: terraform.sensitive-data
+    title: Sensitive data
+    description: Marking secrets sensitive, and understanding exactly what that does and does not hide.
+  - id: terraform.versions
+    title: Version constraints
+    description: Pinning the Terraform CLI and provider versions a configuration needs, and reading the lock file.
+  - id: terraform.refactoring
+    title: Safe refactoring
+    description: Restructuring a configuration into modules without destroying or recreating what it already manages.
+  - id: terraform.testing
+    title: Automated testing
+    description: Writing terraform test run blocks and assertions that prove a module behaves correctly, including rejecting bad input.
   - id: terraform.drift
     title: Drift
     description: Noticing and resolving differences between real infrastructure and what the configuration says.
   - id: terraform.troubleshooting
     title: Terraform troubleshooting
     description: Diagnosing failed plans and applies from Terraform's own error output.
+  - id: terraform.cicd
+    title: Terraform in CI/CD
+    description: Running the fmt/init/validate/plan sequence as a scripted, repeatable pipeline gate instead of by hand.
+  - id: terraform.advanced-operations
+    title: Provisioners and remote operations
+    description: What local-exec and remote-exec actually do and why they are a last resort, plus how a remote-execution platform's run model differs from a local CLI workflow.
+  - id: terraform.capstone
+    title: Capstone synthesis
+    description: Combining variables, resources, dependencies, outputs and troubleshooting from across the track into one exercise with no new individual feature to learn.
+  - id: terraform.incident-response
+    title: Production incident response
+    description: Investigating a realistic production ticket from its symptoms, reproducing it safely, and fixing it without destroying the infrastructure it protects.
+  - id: terraform.interview-readiness
+    title: Independent technical interview challenges
+    description: Building, diagnosing, and explaining Terraform work independently from minimal guidance — refactoring, state recovery, reusable modules, deployment troubleshooting, and defending technical decisions in writing, the way a real interview or review does.
 
   # --- Kubernetes --------------------------------------------------------------
   - id: kubernetes.pods

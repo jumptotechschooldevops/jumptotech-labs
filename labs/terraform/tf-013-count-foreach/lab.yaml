@@ -1,0 +1,245 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-013 — count and for_each: one resource block, iterated, instead of
+# several written out by hand.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 4 "Terraform configuration"
+#   4e — "Write dynamic configuration using expressions and functions"
+#
+# TF-EXPANSION-004. Grading uses two primitives: `terraform_resource_instance_count`
+# (new this task — tells "one resource, iterated N times" apart from "N
+# separately-declared resources") and the existing
+# `terraform_resource_attribute_equals` with `instance_key` (TF-EXPANSION-002),
+# which already supports both a numeric count index and a string for_each key.
+# See docs/terraform-expansion/17-task004-lab-designs.md.
+# ---------------------------------------------------------------------------
+id: TF-013
+slug: tf-013-count-foreach
+title: Count and for_each
+track: terraform
+topic: meta-arguments
+difficulty: intermediate
+level: practice
+duration_minutes: 45
+order: 19
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-005
+
+story: >
+  JumpToTech's e-commerce platform team is onboarding its fourth
+  application this quarter, and every onboarding so far has meant
+  copy-pasting the same resource block and renaming it. Three near-identical
+  blocks already exist for frontend, backend and payments; nobody has
+  written inventory's yet, and whoever does will probably copy backend's by
+  mistake and forget to change one field, the way payments' port was wrong
+  for two days last month.
+
+  Separately, the on-call rotation needs three identical cache warm-up
+  nodes, and it genuinely does not matter which one is "first" — they are
+  interchangeable, and the team currently tracks them as three independent
+  resources that happen to look alike.
+
+  These are Terraform's two iteration tools, and they are not
+  interchangeable with each other: one is for "I need N of the same thing,
+  and I don't care which is which," the other is for "I need one of these
+  per named thing, and the name matters."
+
+objectives:
+  - Create repeated, interchangeable resources with count and count.index
+  - Create one resource per entry of a map with for_each, each.key and each.value
+  - Explain why a for_each resource is addressed by a stable key, not a position
+  - Recognise what changing a count-based collection's order does to existing instances
+  - Distinguish genuine iteration from several resources that merely look alike
+
+task:
+  summary: Replace copy-pasted application blocks with one for_each-driven resource, and build three interchangeable cache nodes with count.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains a `versions.tf` declaring the providers you may use. Every
+    check in this lab looks at that directory.
+
+    Build two things, from scratch:
+
+    **Cache nodes, with `count`.** Declare a `local_file` resource named
+    `replica`, with `count = 3`. Its filename must be
+    `cache-node-<count.index>.json` — so `cache-node-0.json` through
+    `cache-node-2.json` — and its content the JSON encoding of an object
+    with `index` set to `count.index` and `role` set to `"cache"`.
+
+    **Applications, with `for_each`.** Declare an input variable
+    `applications`, a map of objects each with a `port` (number) and
+    `replicas` (number), defaulting to exactly these four entries:
+
+        frontend  = { port = 3000, replicas = 2 }
+        backend   = { port = 8080, replicas = 3 }
+        payments  = { port = 8443, replicas = 2 }
+        inventory = { port = 8090, replicas = 1 }
+
+    Declare a `local_file` resource named `app_config`, with
+    `for_each = var.applications`. Its filename must be `<each.key>.json`,
+    and its content the JSON encoding of an object with `app` set to
+    `each.key`, `port` set to `each.value.port`, and `replicas` set to
+    `each.value.replicas`.
+
+    Publish two outputs: `replica_filenames`, a list of the three cache
+    nodes' filenames in order, and `configured_applications`, the sorted
+    list of application names from the map's keys.
+
+    Apply, then run `terraform state list`. Notice that `replica` appears
+    three times, addressed `local_file.replica[0]` through `[2]` — a
+    position — while `app_config` appears four times, addressed
+    `local_file.app_config["frontend"]` and so on — a name. Then think
+    through what happens to each if the underlying collection's order
+    changed: removing the *first* entry from a `count`-driven list shifts
+    every index after it, which Terraform sees as "destroy and recreate
+    almost everything"; removing one key from a `for_each` map only ever
+    affects that one key.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_resource_instance_count
+    dir: terraform
+    resource_type: local_file
+    name: replica
+    expected: 3
+    label: Exactly three cache nodes were created by one iterated resource
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: replica
+    instance_key: 0
+    attribute: filename
+    expected: cache-node-0.json
+    label: The first cache node is addressed by its numeric index
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: replica
+    instance_key: 2
+    attribute: content
+    expected: '{"index":2,"role":"cache"}'
+    label: The third cache node's content carries its own index
+
+  - type: terraform_resource_instance_count
+    dir: terraform
+    resource_type: local_file
+    name: app_config
+    expected: 4
+    label: Exactly four application configs were created by one iterated resource
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: app_config
+    instance_key: frontend
+    attribute: content
+    expected: '{"app":"frontend","port":3000,"replicas":2}'
+    label: The frontend config carries its own values, addressed by name
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: app_config
+    instance_key: payments
+    attribute: content
+    expected: '{"app":"payments","port":8443,"replicas":2}'
+    label: The payments config carries its own values, addressed by name
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: app_config
+    instance_key: inventory
+    attribute: content
+    expected: '{"app":"inventory","port":8090,"replicas":1}'
+    label: The inventory config exists and carries its own values
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: replica_filenames
+    value: '["cache-node-0.json","cache-node-1.json","cache-node-2.json"]'
+    label: The replica_filenames output lists all three cache nodes in order
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: configured_applications
+    value: '["backend","frontend","inventory","payments"]'
+    label: The configured_applications output lists all four application names, sorted
+
+  - type: file_exists
+    path: terraform/cache-node-0.json
+    label: cache-node-0.json was created
+  - type: file_exists
+    path: terraform/frontend.json
+    label: frontend.json was created
+  - type: file_exists
+    path: terraform/inventory.json
+    label: inventory.json was created
+
+hints:
+  - level: 1
+    text: >
+      `count` makes several copies of the same block, numbered from 0, when
+      you need N of something and do not care which is which. `for_each`
+      makes one block per entry of a map or set, addressed by that entry's
+      own key, when the identity of each one matters. You need one of each
+      here, for two different reasons.
+  - level: 2
+    text: >
+      Inside a `count` block, `count.index` is the current position — a
+      number. Inside a `for_each` block, `each.key` is the current map key
+      and `each.value` is that key's value — here, an object with `port`
+      and `replicas`. Neither is available outside the block type it
+      belongs to.
+  - level: 3
+    text: >
+      `local_file.replica`'s filename needs `count.index` interpolated
+      directly: `"cache-node-${count.index}.json"`. `local_file.app_config`'s
+      for_each must be the whole map, `var.applications`, not one key of
+      it — Terraform creates one instance per entry on its own. If
+      `terraform state list` shows `app_config` only once, check that
+      `for_each` was set at all, rather than treating `applications` as a
+      single object.
+
+references:
+  - title: Terraform language — The count meta-argument
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/count
+  - title: Terraform language — The for_each meta-argument
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
+  - title: Terraform CLI — Resource address syntax
+    url: https://developer.hashicorp.com/terraform/cli/state/resource-addressing
+  - title: Terraform language — Type constraints
+    url: https://developer.hashicorp.com/terraform/language/expressions/type-constraints
+
+skills:
+  - terraform.meta-arguments.count
+  - terraform.meta-arguments.for-each
+  - terraform.state.addressing
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'

@@ -1,0 +1,182 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-023 — infrastructure drift: when the real world stops matching state.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 6 "Terraform state management"
+#   6d — "Describe how refresh updates state"
+#
+# TF-EXPANSION-004. Grading uses only existing primitives
+# (`terraform_resource_exists`, `terraform_resource_attribute_equals`,
+# `file_content`) — no new verifier capability was needed for this lab.
+#
+# ## What this lab's grading can prove, and what it deliberately does not
+#
+# This lab can prove the *final* state is correct — the managed resource
+# is present, its content matches what the configuration says, and the
+# file on disk agrees. It cannot prove the student genuinely watched
+# `terraform plan` report a drift before fixing it, because nothing about
+# a clean final state distinguishes "I introduced drift, saw it, and
+# reconciled it" from "I never touched the file at all." Asking the
+# student to self-report having seen drift — a text file saying "I
+# observed drift" — would not close that gap either: it is an untrusted
+# claim about a command's output, not evidence of it, and this platform
+# does not execute commands on the verifier's behalf to check. The
+# real detection-and-reconciliation sequence below was run once, by hand,
+# against the actual Terraform CLI, to confirm the lesson is genuine; see
+# docs/terraform-expansion/17-task004-lab-designs.md for that transcript.
+# This lab's task instructions ask the student to run the same sequence
+# themselves, for the same reason TF-008 asks students to run their own
+# `terraform destroy` experiment rather than trusting a description of one.
+# ---------------------------------------------------------------------------
+id: TF-023
+slug: tf-023-drift
+title: Detecting and Reconciling Infrastructure Drift
+track: terraform
+topic: drift
+difficulty: advanced
+level: practice
+duration_minutes: 45
+order: 26
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-004
+
+story: >
+  An engineer, troubleshooting an unrelated issue last week, hand-edited a
+  service's configuration file directly on disk "just to test something"
+  and never put it back. Terraform has not run since, so nothing has
+  noticed yet — the next `apply` from anyone else on the team is going to
+  either silently overwrite their change or get a confusing diff with no
+  explanation attached.
+
+  Before that happens to you, learn to recognise it on your own terms:
+  create something, drift it on purpose, watch Terraform notice, and put
+  it back deliberately.
+
+objectives:
+  - Explain the difference between desired state, actual infrastructure, and Terraform state
+  - Introduce a controlled drift outside of Terraform
+  - Read a terraform plan that reports unexpected differences
+  - Explain why local_file's drift shows as a full replacement, not an update
+  - Reconcile infrastructure back to its desired state
+  - Confirm a clean plan proves reconciliation, not that drift was ever investigated
+
+task:
+  summary: Create a managed file, drift it by hand, read what terraform plan reports, and reconcile it back to the configuration.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains `versions.tf`. Every check in this lab looks at that
+    directory.
+
+    Declare a `local_file` resource named `service_config`, writing
+    `service-config.json`, whose content is the JSON encoding of an object
+    with `replicas` set to `3` and `timeout` set to `30`. Apply it.
+
+    **Introduce drift.** Edit `service-config.json` directly, by hand —
+    change `replicas` to something else — without touching the Terraform
+    configuration or running any Terraform command. This file is now
+    different from what Terraform believes it manages.
+
+    **Observe it.** Run `terraform plan`. Read what it reports. Notice
+    that `local_file` does not show an in-place update the way many cloud
+    resources would — it reports the resource as needing to be created
+    again, because this provider's drift detection treats "the file no
+    longer matches what I wrote" as "the thing I'm managing is gone," not
+    as "something changed on it." Different resource types detect and
+    report drift differently; this is a genuine, instructive case, not an
+    edge case to work around.
+
+    **Reconcile it.** Run `terraform apply`. This restores
+    `service-config.json` to what the configuration actually says. Run
+    `terraform plan` once more and confirm it reports no changes.
+
+    Leave the resource applied, matching the configuration, when you
+    finish.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    label: The service config resource is applied
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: service_config
+    attribute: content
+    expected: '{"replicas":3,"timeout":30}'
+    label: The managed file's content matches the configuration, after reconciliation
+
+  - type: file_exists
+    path: terraform/service-config.json
+    label: service-config.json exists
+  - type: file_content
+    path: terraform/service-config.json
+    contains: '"replicas":3'
+    label: The file on disk agrees with Terraform's own record, not a drifted value
+
+hints:
+  - level: 1
+    text: >
+      Edit the applied `service-config.json` with any text editor or shell
+      redirect, outside of any `terraform` command — that is the drift.
+      Then run `terraform plan` and read what it proposes, before you
+      change anything back.
+  - level: 2
+    text: >
+      `local_file` has no concept of "updating" a file's content in place —
+      its provider either leaves a matching file alone or treats a
+      mismatched one as though the resource it manages no longer exists.
+      Read the official page on how `terraform plan`'s refresh step compares
+      real infrastructure against state.
+  - level: 3
+    text: >
+      A single `terraform apply` after observing the drifted plan rewrites
+      `service-config.json` back to `{"replicas":3,"timeout":30}` and
+      restores a clean plan. If `terraform plan` still reports a pending
+      change afterward, check that you edited the *file*, not the
+      *configuration* — changing `main.tf`'s own values is not drift, it is
+      a legitimate configuration change, and would still show up as a
+      pending change even after a clean apply.
+
+references:
+  - title: Terraform CLI — terraform plan
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
+  - title: Terraform CLI — terraform refresh (refresh behaviour)
+    url: https://developer.hashicorp.com/terraform/cli/commands/refresh
+  - title: Terraform — Purpose of Terraform state
+    url: https://developer.hashicorp.com/terraform/language/state/purpose
+  - title: local_file resource
+    url: https://registry.terraform.io/providers/hashicorp/local/2.5.2/docs/resources/file
+
+skills:
+  - terraform.drift.detect
+  - terraform.drift.reconcile
+  - terraform.plan.interpret
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '6'

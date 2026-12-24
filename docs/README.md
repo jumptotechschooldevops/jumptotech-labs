@@ -139,6 +139,15 @@ variables.
 
 ---
 
+### Terraform Associate 004 study material
+
+- [01-iac.md](terraform-expansion/associate-004/01-iac.md)
+- [02-cli.md](terraform-expansion/associate-004/02-cli.md)
+- [03-modules.md](terraform-expansion/associate-004/03-modules.md)
+- [04-state.md](terraform-expansion/associate-004/04-state.md)
+- [05-hcp.md](terraform-expansion/associate-004/05-hcp.md)
+- [README.md](terraform-expansion/associate-004/README.md)
+
 ## Records
 
 Dated; not maintained after their pass. Newest first within each group.
@@ -184,3 +193,69 @@ Dated; not maintained after their pass. Newest first within each group.
 authoritative, and its later numbered sections are dated records of each
 re-validation. The current verdict for each release is
 `releases/release-checklist.md`.
+
+### Terraform curriculum expansion
+
+- [PROGRESS-007.md](terraform-expansion/PROGRESS-007.md)
+- [PROGRESS-006.md](terraform-expansion/PROGRESS-006.md)
+- [OVERNIGHT-STATUS.md](terraform-expansion/OVERNIGHT-STATUS.md)
+- [MORNING-REPORT.md](terraform-expansion/MORNING-REPORT.md)
+- [59-executive-summary-ru.md](terraform-expansion/59-executive-summary-ru.md)
+- [58-release-readiness.md](terraform-expansion/58-release-readiness.md)
+- [57-integration-compatibility.md](terraform-expansion/57-integration-compatibility.md)
+- [56-student-workflow.md](terraform-expansion/56-student-workflow.md)
+- [55-tf014-image.md](terraform-expansion/55-tf014-image.md)
+- [54-executive-summary-ru.md](terraform-expansion/54-executive-summary-ru.md)
+- [53-release-readiness.md](terraform-expansion/53-release-readiness.md)
+- [52-integration-handoff.md](terraform-expansion/52-integration-handoff.md)
+- [51-final-regression-results.md](terraform-expansion/51-final-regression-results.md)
+- [50-certification-coverage-final.md](terraform-expansion/50-certification-coverage-final.md)
+- [49-final-engineering-audit.md](terraform-expansion/49-final-engineering-audit.md)
+- [48-executive-summary-ru.md](terraform-expansion/48-executive-summary-ru.md)
+- [47-production-readiness.md](terraform-expansion/47-production-readiness.md)
+- [46-interview-readiness.md](terraform-expansion/46-interview-readiness.md)
+- [45-final-regression-report.md](terraform-expansion/45-final-regression-report.md)
+- [44-complete-50-labs-matrix.md](terraform-expansion/44-complete-50-labs-matrix.md)
+- [43-final-five-labs.md](terraform-expansion/43-final-five-labs.md)
+- [42-control-center-summary-ru.md](terraform-expansion/42-control-center-summary-ru.md)
+- [41-tf009-regression-investigation.md](terraform-expansion/41-tf009-regression-investigation.md)
+- [40-updated-release-readiness.md](terraform-expansion/40-updated-release-readiness.md)
+- [39-incident-integration-tests.md](terraform-expansion/39-incident-integration-tests.md)
+- [38-incident-interview-questions.md](terraform-expansion/38-incident-interview-questions.md)
+- [37-incident-instructor-guide.md](terraform-expansion/37-incident-instructor-guide.md)
+- [36-production-incident-labs.md](terraform-expansion/36-production-incident-labs.md)
+- [35-core-release-readiness.md](terraform-expansion/35-core-release-readiness.md)
+- [34-regression-results.md](terraform-expansion/34-regression-results.md)
+- [33-student-workflow-testing.md](terraform-expansion/33-student-workflow-testing.md)
+- [32-grading-improvements.md](terraform-expansion/32-grading-improvements.md)
+- [31-full-integration-audit.md](terraform-expansion/31-full-integration-audit.md)
+- [30-release-readiness.md](terraform-expansion/30-release-readiness.md)
+- [29-end-to-end-validation.md](terraform-expansion/29-end-to-end-validation.md)
+- [28-certification-objective-coverage.md](terraform-expansion/28-certification-objective-coverage.md)
+- [27-grading-integrity-review.md](terraform-expansion/27-grading-integrity-review.md)
+- [26-core-quality-audit.md](terraform-expansion/26-core-quality-audit.md)
+- [25-updated-50-lab-roadmap.md](terraform-expansion/25-updated-50-lab-roadmap.md)
+- [24-task005-test-report.md](terraform-expansion/24-task005-test-report.md)
+- [23-certification-coverage-matrix.md](terraform-expansion/23-certification-coverage-matrix.md)
+- [22-advanced-labs-design.md](terraform-expansion/22-advanced-labs-design.md)
+- [21-core-curriculum-completion.md](terraform-expansion/21-core-curriculum-completion.md)
+- [20-updated-curriculum-progress.md](terraform-expansion/20-updated-curriculum-progress.md)
+- [19-task004-test-report.md](terraform-expansion/19-task004-test-report.md)
+- [18-task004-verification-coverage.md](terraform-expansion/18-task004-verification-coverage.md)
+- [17-task004-lab-designs.md](terraform-expansion/17-task004-lab-designs.md)
+- [16-task004-capability-audit.md](terraform-expansion/16-task004-capability-audit.md)
+- [15-updated-curriculum-progress.md](terraform-expansion/15-updated-curriculum-progress.md)
+- [14-three-labs-test-report.md](terraform-expansion/14-three-labs-test-report.md)
+- [13-tf010-troubleshooting-lab.md](terraform-expansion/13-tf010-troubleshooting-lab.md)
+- [12-tf008-lifecycle-lab.md](terraform-expansion/12-tf008-lifecycle-lab.md)
+- [11-tf007-modules-lab.md](terraform-expansion/11-tf007-modules-lab.md)
+- [10-verifier-test-report.md](terraform-expansion/10-verifier-test-report.md)
+- [09-certification-inventory.md](terraform-expansion/09-certification-inventory.md)
+- [08-lifecycle-validation.md](terraform-expansion/08-lifecycle-validation.md)
+- [07-module-state-support.md](terraform-expansion/07-module-state-support.md)
+- [06-verifier-upgrade.md](terraform-expansion/06-verifier-upgrade.md)
+- [05-recovery-test-report.md](terraform-expansion/05-recovery-test-report.md)
+- [04-terraform-35-labs-roadmap.md](terraform-expansion/04-terraform-35-labs-roadmap.md)
+- [03-gap-analysis.md](terraform-expansion/03-gap-analysis.md)
+- [02-historical-branch-analysis.md](terraform-expansion/02-historical-branch-analysis.md)
+- [01-current-state-audit.md](terraform-expansion/01-current-state-audit.md)

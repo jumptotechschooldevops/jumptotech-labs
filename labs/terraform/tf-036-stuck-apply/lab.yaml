@@ -1,0 +1,217 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-036 — stuck Terraform apply: telling a genuinely long-running
+# operation apart from one that will never finish on its own.
+#
+# TF-EXPANSION-006, Phase 1. Per the design in
+# docs/terraform-expansion/22-advanced-labs-design.md §1: "Telling a
+# genuinely long-running provisioner apart from a hung one — reading
+# `terraform apply` progress markers instead of guessing."
+#
+# Bounded by design, per the task's explicit restriction: the "stuck"
+# resource's shell command is itself wrapped in `timeout 5`, a real
+# coreutils binary confirmed present in the sandbox image
+# (`/usr/bin/timeout`, Debian/GNU coreutils — not present on a bare macOS
+# shell, confirmed separately). Nothing in this lab can hang beyond 5
+# seconds; `terraform destroy` on the reference solution completes
+# immediately, since destroying a `terraform_data` resource runs no
+# provisioner by default. Confirmed by hand before this lab shipped: the
+# full `apply` completes in ~5.5s wall-clock, genuinely, inside the actual
+# sandbox image with `--network none`.
+# ---------------------------------------------------------------------------
+id: TF-036
+slug: tf-036-stuck-apply
+title: 'Incident: Stuck Terraform Apply'
+track: terraform
+topic: troubleshooting
+difficulty: advanced
+level: challenge
+duration_minutes: 40
+
+order: 39
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-030
+  - TF-033
+
+story: >
+  INC-4471 — Severity: SEV-2 (degraded deploy pipeline, no customer-facing
+  outage yet).
+
+  Business scenario: EstateFlow's platform team runs a nightly
+  infrastructure rollout for two services, `ledger-api` and
+  `payments-api`, through a shared Terraform apply. Tonight's run has
+  been "in progress" for several minutes according to the CI dashboard,
+  with no error and no completion. An on-call engineer paged you.
+
+  Business impact: the payments-api release window closes in 30 minutes.
+  If this apply doesn't resolve one way or the other before then, the
+  release has to be aborted and rescheduled, which breaches a customer
+  commitment made for tomorrow's open.
+
+  Symptoms: the CI log shows both resources started, one printed
+  "Creating..." and never printed "Creation complete," while the other
+  has already finished. No error has appeared. The on-call engineer
+  cannot tell, from the dashboard alone, whether this is a slow but
+  healthy operation or a genuinely hung one.
+
+  Available evidence: you have shell access to the exact environment the
+  pipeline ran in. Nothing has been cleaned up yet.
+
+  Investigation objectives: reproduce the apply, observe both resources'
+  real progress output, and determine — with evidence, not a guess —
+  which one is genuinely stuck and which one is only slow.
+
+  Expected outcome: a completed apply, and a written diagnosis naming
+  which resource was which, backed by what you actually observed.
+
+  Time estimate: 40 minutes.
+
+  Success criteria: the apply completes, and your diagnosis correctly
+  identifies the stuck resource by name with real supporting evidence —
+  not the resource that merely took longer.
+
+objectives:
+  - Read terraform apply's own progress output instead of guessing from silence
+  - Distinguish a slow-but-healthy operation from one that will never finish
+  - Reproduce an incident safely, with a bounded investigation
+  - Write a diagnosis that cites real evidence, not a hunch
+
+task:
+  summary: Apply the two-resource rollout, observe which one is genuinely stuck versus merely slow, and write a diagnosis naming the stuck resource with supporting evidence.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`
+    and a `main.tf` declaring two `terraform_data` resources,
+    `healthy_rollout` and `stuck_rollout`, each running a `local-exec`
+    provisioner.
+
+    Run `terraform init`, then `terraform apply`. Watch the output
+    carefully rather than waiting silently — Terraform prints
+    "Still creating... [Ns elapsed]" for any resource still in progress,
+    and a final "Creation complete" line once it finishes. Let the apply
+    run to completion; it is bounded and will finish on its own within
+    well under a minute.
+
+    Once it completes, open `rollout.log`. Both resources wrote a line to
+    it. One line describes a normal completion. The other states plainly
+    that its own command never completed on its own and had to be force-
+    stopped after a fixed time limit — that is your real evidence, not an
+    inference from timing alone.
+
+    Write `DIAGNOSIS.md` in the lab root with two short, specific
+    sections (use these exact headings):
+
+      - `## Which resource was genuinely stuck` — name it precisely
+        (`terraform_data.stuck_rollout`), and quote or closely paraphrase
+        the log line that proves it, not just "it took longer."
+      - `## Which resource was only slow` — name it
+        (`terraform_data.healthy_rollout`), and state why a longer
+        duration alone would never have been enough evidence to call it
+        stuck.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The two-resource rollout configuration is present
+
+requirements:
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: terraform_data
+    name: healthy_rollout
+    label: The healthy rollout resource was applied
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: terraform_data
+    name: stuck_rollout
+    label: The stuck rollout resource was applied (it finishes only because it is bounded)
+
+  - type: file_exists
+    path: terraform/rollout.log
+    label: The rollout log was genuinely produced by running the apply
+  - type: file_content
+    path: terraform/rollout.log
+    contains: rollout complete
+    label: The healthy resource's real completion line is present
+  - type: file_content
+    path: terraform/rollout.log
+    contains: NEVER COMPLETED ON ITS OWN
+    label: The stuck resource's real non-completion evidence is present
+
+  - type: file_exists
+    path: DIAGNOSIS.md
+    label: The written diagnosis exists at the lab root
+  - type: file_content
+    path: DIAGNOSIS.md
+    contains: '## Which resource was genuinely stuck'
+    label: The diagnosis identifies the genuinely stuck resource
+  - type: file_content
+    path: DIAGNOSIS.md
+    contains: stuck_rollout
+    label: The diagnosis names stuck_rollout specifically, not a guess
+  - type: file_content
+    path: DIAGNOSIS.md
+    contains: '## Which resource was only slow'
+    label: The diagnosis identifies the merely-slow resource
+  - type: file_content
+    path: DIAGNOSIS.md
+    contains: healthy_rollout
+    label: The diagnosis names healthy_rollout specifically
+  - type: file_content_absent
+    path: DIAGNOSIS.md
+    contains: Lorem ipsum
+    label: The diagnosis is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: don't wait for the apply to simply
+      "finish eventually" and then guess from how long it took. Read what
+      Terraform itself prints while it is still running, and read what
+      each resource actually wrote to disk once it's done — both are real
+      evidence, timing alone is not.
+  - level: 2
+    text: >
+      Relevant Terraform concept: a `local-exec` provisioner's command is
+      an opaque shell command to Terraform — it has no idea whether that
+      command is doing real, slow work or looping forever. Terraform
+      reports a resource as "stuck" exactly as long as you let the apply
+      keep running; it never decides that for you.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: open `rollout.log` only after
+      the apply has actually completed. One of the two lines in it says,
+      in plain language, that its own command never finished by itself —
+      that sentence is the evidence your diagnosis should quote, not the
+      fact that one resource's `Creation complete` line appeared later
+      than the other's.
+
+references:
+  - title: Terraform CLI — apply, progress output
+    url: https://developer.hashicorp.com/terraform/cli/commands/apply
+  - title: Terraform language — local-exec provisioner
+    url: https://developer.hashicorp.com/terraform/language/resources/provisioners/local-exec
+  - title: Terraform language — the terraform_data managed resource
+    url: https://developer.hashicorp.com/terraform/language/resources/terraform-data
+
+skills:
+  - terraform.troubleshooting.stuck-operations
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '3'

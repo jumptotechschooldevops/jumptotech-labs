@@ -523,10 +523,17 @@ stages:
       - terraform.expressions
       - terraform.validation
       - terraform.modules
+      - terraform.meta-arguments
+      - terraform.environments
+      - terraform.sensitive-data
+      - terraform.versions
+      - terraform.refactoring
+      - terraform.testing
       - terraform.drift
       - terraform.troubleshooting
-    coming_soon: >-
-      There are no labs yet for modules, drift, or troubleshooting a failed plan or apply.
+      - terraform.cicd
+      - terraform.advanced-operations
+      - terraform.capstone
     labs:
       - lab: TF-001
         skills: [terraform.workflow, terraform.providers, terraform.resources]
@@ -550,6 +557,10 @@ stages:
         optional: true
         skills: [terraform.state]
         why: Moves state to a new location with the local backend without losing it.
+      - lab: TF-009
+        optional: true
+        skills: [terraform.state]
+        why: Adopts an existing value into Terraform state with import, instead of recreating it.
       - lab: TF-005
         skills: [terraform.resources]
         why: Builds resources that depend on each other and reads the order Terraform chose.
@@ -568,10 +579,206 @@ stages:
         optional: true
         skills: [terraform.expressions]
         why: Computes values with for expressions and built-in functions.
+      - lab: TF-013
+        skills: [terraform.meta-arguments]
+        why: Replaces copy-pasted blocks with count and for_each, and tells them apart.
+      - lab: TF-019
+        optional: true
+        skills: [terraform.environments]
+        why: Shows tfvars alone does not isolate state, then fixes it with workspaces.
+      - lab: TF-020
+        optional: true
+        skills: [terraform.sensitive-data]
+        why: Marks a secret sensitive end to end, and finds it still in state.
+      - lab: TF-021
+        optional: true
+        skills: [terraform.versions]
+        why: Pins the Terraform and provider versions a configuration needs.
+      - lab: TF-007
+        skills: [terraform.modules]
+        why: Extracts a reusable module and calls it twice with different inputs.
+      - lab: TF-015
+        optional: true
+        skills: [terraform.modules]
+        why: Calls a module from inside another module, two levels of nesting deep.
+      - lab: TF-014
+        optional: true
+        skills: [terraform.expressions]
+        why: Generates real provider nested blocks from structured input, plan-only.
+      - lab: TF-008
+        optional: true
+        skills: [terraform.modules]
+        why: Configures prevent_destroy, create_before_destroy and ignore_changes.
+      - lab: TF-010
+        optional: true
+        skills: [terraform.troubleshooting]
+        why: Diagnoses and repairs a broken configuration someone else left behind.
+      - lab: TF-022
+        optional: true
+        skills: [terraform.refactoring]
+        why: Moves existing resources into a module with zero destruction, proven by a saved plan.
+      - lab: TF-023
+        optional: true
+        skills: [terraform.drift]
+        why: Introduces real drift on purpose, reads the plan, and reconciles it.
       - lab: TF-025
         optional: true
         skills: [terraform.validation]
         why: Adds validation rules, preconditions and checks for the assumptions a configuration makes.
+      - lab: TF-024
+        optional: true
+        skills: [terraform.testing]
+        why: Writes a real terraform test suite with positive and input-validation scenarios.
+      - lab: TF-029
+        optional: true
+        skills: [terraform.cicd]
+        why: Scripts and genuinely runs the fmt/init/validate/plan sequence a pipeline gate would run.
+      - lab: TF-030
+        optional: true
+        skills: [terraform.advanced-operations]
+        why: Runs a real local-exec provisioner on create and destroy, and writes an accurate reflection on why it stays a last resort.
+      - lab: TF-031
+        optional: true
+        skills: [terraform.advanced-operations]
+        why: Written comparison of local CLI-driven runs against a remote-execution platform's run model, plus a correct cloud block.
+      - lab: TF-032
+        optional: true
+        skills: [terraform.capstone]
+        why: Composes variables, locals, implicit dependencies, a check block and outputs into one three-tier environment, no new feature taught.
+      - lab: TF-033
+        optional: true
+        skills: [terraform.capstone]
+        why: Timed, flat-configuration troubleshooting capstone - diagnose and fix four independent faults fast.
+      - lab: TF-034
+        optional: true
+        skills: [terraform.capstone, terraform.state]
+        why: Combines moved-block module extraction with genuine state rm surgery on a resource no moved block can reach.
+      - lab: TF-027
+        optional: true
+        skills: [terraform.state]
+        why: Written analysis of why state moves to a remote backend, plus a correct S3 backend block.
+      - lab: TF-028
+        optional: true
+        skills: [terraform.state]
+        why: Reproduces a genuine state lock conflict between two concurrent apply runs, fully offline.
+      - lab: TF-035
+        optional: true
+        skills: [terraform.capstone]
+        why: Final capstone - a broken pipeline, real drift, and a real lock conflict in one incident.
+
+  # ---------------------------------------------------------------------------
+  - id: terraform-incidents
+    title: Terraform Production Incident Response
+    summary: >-
+      Ten realistic production-incident tickets — a stuck apply, a broken
+      provider upgrade, a destructive for_each migration, a duplicate
+      declaration, a dependency cycle, a sensitive-data leak, a wrong-
+      workspace deploy, a lock-file mismatch, a silent output regression,
+      and state committed to git. Each is investigated from symptoms, not
+      handed a diagnosis.
+    why: >-
+      Reading an error message and reproducing a stuck pipeline are real,
+      distinct skills from writing correct Terraform the first time — most
+      of an experienced engineer's actual week is the former, not the
+      latter.
+    objectives:
+      - Investigate a production-shaped incident from symptoms before being told the cause
+      - Distinguish a slow-but-healthy operation from a genuinely stuck one
+      - Fix a real Terraform failure without deleting the infrastructure it protects
+      - Write an incident note or diagnosis that states real evidence, not a guess
+    prerequisites:
+      - stage: terraform
+        kind: required
+    skills:
+      - terraform.incident-response
+    labs:
+      - lab: TF-040
+        skills: [terraform.incident-response]
+        why: Breaks a genuine dependency cycle using a shared local value, without deleting either side of a real relationship.
+      - lab: TF-036
+        optional: true
+        skills: [terraform.incident-response]
+        why: Distinguishes a genuinely stuck apply from one that is merely slow, using real progress output and evidence.
+      - lab: TF-037
+        optional: true
+        skills: [terraform.incident-response]
+        why: Diagnoses and fixes a genuine, offline-reproducible provider version-resolution failure.
+      - lab: TF-038
+        optional: true
+        skills: [terraform.incident-response]
+        why: Fixes an index-keyed for_each that destroys untouched resources, migrating to a stable key with moved blocks.
+      - lab: TF-039
+        optional: true
+        skills: [terraform.incident-response]
+        why: Resolves a genuine duplicate-resource-declaration error across two merged files without losing either team's intent.
+      - lab: TF-041
+        optional: true
+        skills: [terraform.incident-response]
+        why: Finds and closes a real unmarked-sensitive-value leak, confirmed by reading genuine CLI output before and after.
+      - lab: TF-042
+        optional: true
+        skills: [terraform.incident-response]
+        why: Diagnoses and recovers a production workspace holding the wrong environment's applied values, without disturbing staging.
+      - lab: TF-043
+        optional: true
+        skills: [terraform.incident-response]
+        why: Tells a checksum-mismatch error apart from a missing-provider error and regenerates a stale lock file without disabling verification.
+      - lab: TF-044
+        optional: true
+        skills: [terraform.incident-response]
+        why: Finds an output that silently disagrees with the resource it claims to read, and fixes the lookup rather than hardcoding the current right answer.
+      - lab: TF-045
+        optional: true
+        skills: [terraform.incident-response]
+        why: Responds to Terraform state committed to git — rotation planning, repository hygiene, and why rewriting history is not the fix.
+
+  # ---------------------------------------------------------------------------
+  - id: terraform-interview-challenges
+    title: Terraform Independent Technical Interview Challenges
+    summary: >-
+      Five practical, interview-format challenges — refactoring, combined
+      state recovery and drift diagnosis, reusable multi-environment
+      modules, a stale-plan deployment failure, and a comprehensive final
+      assessment — each built or diagnosed from minimal guidance, with
+      written technical and stakeholder communication graded alongside
+      the technical fix.
+    why: >-
+      A real interview or review almost never hands you a labeled
+      problem — it hands you a symptom, a one-paragraph spec, or a
+      diff, and expects you to work the rest out yourself, then explain
+      your reasoning. These five labs are the first in this curriculum
+      scored on that independence directly.
+    objectives:
+      - Refactor working infrastructure without destroying what is already running
+      - Diagnose two unrelated problems from one ambiguous plan output
+      - Build a reusable module and call it correctly for multiple environments
+      - Recognize and recover from a stale saved-plan deployment failure
+      - Build a complete configuration from a written spec with no starter code
+    prerequisites:
+      - stage: terraform
+        kind: required
+    skills:
+      - terraform.interview-readiness
+    labs:
+      - lab: TF-049
+        skills: [terraform.interview-readiness]
+        why: Diagnoses a silent, genuinely reproducible stale-saved-plan deployment failure and recovers by replanning against the current configuration.
+      - lab: TF-046
+        optional: true
+        skills: [terraform.interview-readiness]
+        why: Refactors three copy-pasted resource blocks into one for_each-driven resource with zero destroy/recreate, confirmed by plan.
+      - lab: TF-047
+        optional: true
+        skills: [terraform.interview-readiness]
+        why: Diagnoses which of two identically-reported resources needs import and which needs drift reconciliation, from one ambiguous plan.
+      - lab: TF-048
+        optional: true
+        skills: [terraform.interview-readiness]
+        why: Builds one reusable module and calls it three times for dev, staging, and production, with nothing environment-specific inside the module.
+      - lab: TF-050
+        optional: true
+        skills: [terraform.interview-readiness]
+        why: The curriculum's comprehensive final assessment — build from a spec, defend three technical decisions in writing, and explain the work in plain English.
 
   # ---------------------------------------------------------------------------
   - id: kubernetes

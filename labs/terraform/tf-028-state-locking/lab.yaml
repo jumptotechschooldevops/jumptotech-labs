@@ -1,0 +1,199 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-028 — state locking, reproduced for real, fully offline.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 6 "Terraform state management",
+#   objective 6b "Describe state locking" — HashiCorp classifies this
+#   objective `conceptual`; this lab exceeds that baseline with genuine
+#   hands-on practice.
+#
+# TF-EXPANSION-005A correction: the handler/schema comments elsewhere in
+# this repo referred informally to "domain 8" for state topics; the
+# canonical catalog (`certification-004.yaml`, read from
+# `origin/platform-terraform`) places state locking in domain 6, and
+# domain 8 is "HCP Terraform". See
+# `docs/terraform-expansion/28-certification-objective-coverage.md`.
+#
+# TF-EXPANSION-005, Priority 3. The 35-lab roadmap listed this as blocked
+# on a simulated remote backend (§5.6) — resolved without one. Genuine,
+# fully-offline lock contention is achievable with only the default
+# `local` backend plus a `terraform_data` resource whose `local-exec`
+# provisioner runs `sleep`, creating a real overlapping window between two
+# concurrently started `terraform apply` processes. Confirmed by hand
+# before this lab shipped: the second process genuinely fails with
+# Terraform's own "Error acquiring the state lock" message and a real
+# Lock Info block (ID, Path, Operation, Who, Version, Created) — not a
+# simulated or written-out version of that error. No remote backend, no
+# new provider, no network — only the `local` backend's real lock file.
+#
+# TF-EXPANSION-005A fix: this lab originally also required
+# `terraform_initialized`. Caught live, through the real platform, not a
+# fixture: a config declaring no external provider never creates
+# `.terraform/` or `.terraform.lock.hcl`, even after a fully successful
+# `terraform init` and `apply` — so that check failed for every correct
+# submission, including the reference solution. Removed; the remaining
+# checks already require a real `terraform.tfstate` to exist and contain
+# the applied resource, which is equally strong proof that Terraform
+# genuinely ran.
+# ---------------------------------------------------------------------------
+id: TF-028
+slug: tf-028-state-locking
+title: State Locking and Concurrent Apply Safety
+track: terraform
+topic: state
+difficulty: advanced
+level: challenge
+duration_minutes: 40
+
+order: 37
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-004
+  - TF-030
+
+story: >
+  Two deploy scripts, kicked off a few seconds apart by two different
+  people who didn't know the other was running, both tried to apply the
+  same Terraform configuration at once. One of them failed outright with
+  an error neither of them had seen before. Your task is to reproduce
+  that failure on purpose, understand exactly what it is protecting, and
+  write down what each part of the error actually means.
+
+objectives:
+  - Reproduce a genuine state lock conflict between two concurrent apply runs
+  - Read a real Lock Info block and explain what each field means
+  - Explain what a lock protects against that a fast apply alone does not
+  - Confirm that exactly one of the two concurrent runs actually succeeds
+  - Distinguish state locking from state locking's absence (-lock=false), and why the latter is dangerous
+
+task:
+  summary: Declare a deliberately slow resource, run two terraform apply processes against it at nearly the same time, capture the real lock-conflict error from whichever one loses, and write a short explanation of the Lock Info fields.
+  description: >
+    Work in the `terraform` directory. `versions.tf` is already present.
+
+    Declare a `terraform_data` resource named `slow_rollout` with
+    `input = "rollout-1"` and one `local-exec` provisioner whose
+    `command` is `sleep 3` - this is what creates a genuine window where
+    a second `apply` can start while the first is still mid-flight.
+
+    Run `terraform init`. Then start two `apply` runs close enough
+    together that they overlap - for example:
+
+    ```
+    terraform apply -auto-approve > apply-winner.log 2>&1 &
+    sleep 0.5
+    terraform apply -auto-approve > lock-error.log 2>&1
+    wait
+    ```
+
+    Exactly one of the two should succeed; the other should fail with
+    Terraform's own "Error acquiring the state lock" message and a real
+    Lock Info block. Whichever one actually failed for you is the one
+    that belongs in `lock-error.log` - if your first attempt doesn't
+    produce a conflict, the two commands didn't overlap enough; try
+    starting them closer together.
+
+    Once you have a genuine lock-error.log, create `LOCK-NOTES.md` in the
+    lab root with a short, accurate explanation of what the Lock Info's
+    `ID`, `Path`, and `Operation` fields each represent, and one sentence
+    on why running with `-lock=false` to work around a conflict like this
+    is dangerous rather than merely inconvenient.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The starter configuration is present
+
+requirements:
+  # No `terraform_initialized` check here, deliberately: this lab's reference
+  # solution declares no external provider (`terraform_data` is built in), so
+  # a genuine `terraform init` against it never creates `.terraform/` or
+  # `.terraform.lock.hcl` — confirmed by hand (TF-EXPANSION-005A audit) that
+  # `terraform_initialized` fails even against a correct, fully-applied
+  # solution. The check below reads real state instead, which only exists if
+  # Terraform genuinely ran.
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: terraform_data
+    name: slow_rollout
+    label: The slow_rollout resource was applied by whichever run won the lock
+
+  - type: file_exists
+    path: terraform/lock-error.log
+    label: The lock-conflict output was captured to lock-error.log
+  - type: file_content
+    path: terraform/lock-error.log
+    contains: Error acquiring the state lock
+    label: The captured output is a genuine lock-acquisition failure
+  - type: file_content
+    path: terraform/lock-error.log
+    contains: 'Lock Info:'
+    label: The captured output includes a real Lock Info block
+  - type: file_content
+    path: terraform/lock-error.log
+    contains: 'ID:'
+    label: The Lock Info block includes the lock's own ID
+  - type: file_content
+    path: terraform/lock-error.log
+    contains: 'Operation:'
+    label: The Lock Info block includes which operation held the lock
+
+  - type: file_exists
+    path: LOCK-NOTES.md
+    label: The lock notes file exists at the lab root
+  - type: file_content
+    path: LOCK-NOTES.md
+    contains: lock=false
+    label: The notes address why -lock=false is dangerous, not merely inconvenient
+  - type: file_content_absent
+    path: LOCK-NOTES.md
+    contains: Lorem ipsum
+    label: The notes are genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      The `sleep 3` inside the provisioner is what makes this
+      reproducible on purpose - without a deliberately slow resource, two
+      `apply` runs started by hand almost never overlap long enough to
+      actually collide.
+  - level: 2
+    text: >
+      If both runs happen to succeed, you started them too far apart -
+      the second one started after the first had already finished and
+      released the lock. Reduce the gap between the two commands, or
+      remove it entirely.
+  - level: 3
+    text: >
+      The losing process's exit code is non-zero, and its own stderr
+      already contains the full Lock Info block - you do not need to
+      construct or format that output yourself, only redirect the
+      failing command's output to the right file.
+
+references:
+  - title: Terraform language — state locking
+    url: https://developer.hashicorp.com/terraform/language/state/locking
+  - title: Terraform CLI — apply, -lock and -lock-timeout
+    url: https://developer.hashicorp.com/terraform/cli/commands/apply
+  - title: Terraform language — the terraform_data managed resource
+    url: https://developer.hashicorp.com/terraform/language/resources/terraform-data
+
+skills:
+  - terraform.state.locking
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '6'

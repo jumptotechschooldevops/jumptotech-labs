@@ -1,0 +1,36 @@
+# This disposable training repository's commit log, captured as plain
+# text evidence (this environment has no `git` binary and no network —
+# nothing here was produced by actually running git).
+#
+# It is here so you have the same evidence a real responder would pull
+# with `git log --stat` and `git log -p -- terraform.tfstate`, without
+# needing a real git history to look at it.
+
+commit 9c4f2e1 (HEAD -> main)
+Author: a.teammate <a.teammate@estateflow.example>
+Date:   Mon Dec 15 09:41:02 2026 +0000
+
+    Apply production database module
+
+    terraform.tfstate | 29 +++++++++++++++++++++++++++++
+    1 file changed, 29 insertions(+)
+
+commit 5b81a06
+Author: a.teammate <a.teammate@estateflow.example>
+Date:   Fri Dec 12 16:03:55 2026 +0000
+
+    Add local file module for app config
+
+    terraform.tfstate | 18 ++++++++++++++++++
+    main.tf            | 11 +++++++++++
+    2 files changed, 29 insertions(+)
+
+commit 1a0d7f3
+Author: a.teammate <a.teammate@estateflow.example>
+Date:   Fri Dec 12 10:15:30 2026 +0000
+
+    Initial commit
+
+    .gitignore | 3 +++
+    README.md  | 4 ++++
+    2 files changed, 7 insertions(+)

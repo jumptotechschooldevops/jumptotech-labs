@@ -1,0 +1,288 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-022 — refactoring into a module without destroying anything.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 7 "Maintain and transform
+#   infrastructure"
+#   7b — "Use the CLI to inspect state" / the moved block is the
+#        declarative counterpart to `terraform state mv`
+#
+# TF-EXPANSION-004. Grading uses the new `terraform_moved_declared` check
+# (config-based — a real `moved { from = ...; to = ... }` block, not a
+# text search) alongside existing module-scoped state checks
+# (`terraform_resource_exists`/`terraform_resource_attribute_equals` with
+# `module:`, TF-EXPANSION-002) and the saved-plan JSON evidence pattern
+# TF-004 already established (`file_content`/`file_content_absent` on an
+# exported `terraform show -json` plan).
+#
+# ## Every number below is genuine, not asserted
+#
+# This exact refactor was run against the real Terraform CLI (1.14.6)
+# before this lab shipped: apply the three root resources, add the module
+# call and three `moved` blocks, then `terraform plan` — which reported
+# "Plan: 0 to add, 0 to change, 0 to destroy," annotated "has moved to
+# module.application...." for each resource. The saved plan's JSON records
+# every one of the three resources' action as `"no-op"`. Applying it changed
+# nothing (`Resources: 0 added, 0 changed, 0 destroyed`), and the three
+# resources' own `id` attributes were unchanged before and after — see
+# docs/terraform-expansion/17-task004-lab-designs.md for the full
+# transcript.
+#
+# ## Final state alone is not proof nothing was destroyed during migration
+#
+# A student could also reach three module-scoped resources with the right
+# content by deleting the root resources, applying nothing, then applying
+# the module version fresh — which *would* destroy and recreate everything,
+# arriving at a different (but similarly-valued) final state. The only way
+# this lab's grading tells that apart from a genuine `moved`-based
+# migration is the saved plan's own JSON: a destroy-and-recreate reports
+# `"create"`/`"delete"` actions, never only `"no-op"`. That is why a saved
+# plan, not only the resulting state, is required below.
+# ---------------------------------------------------------------------------
+id: TF-022
+slug: tf-022-moved-blocks
+title: Safe Refactoring with moved Blocks
+track: terraform
+topic: refactoring
+difficulty: advanced
+level: challenge
+duration_minutes: 60
+order: 25
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-007
+  - TF-004
+
+story: >
+  EstateFlow's three-resource deployment setup — an application manifest,
+  a release identifier, and a record tying the two together — was written
+  before the team adopted modules, and now it is the only piece of
+  infrastructure still declared directly at the root while everything else
+  has moved to the reusable pattern from your modules work. Your
+  engineering manager wants it brought in line.
+
+  The obvious approach — delete the three resources and recreate them
+  inside a module — would work, and would also destroy a release
+  identifier other systems already depend on. You need the other approach:
+  the one where nothing is destroyed at all.
+
+objectives:
+  - Read a resource's current address and the address it would have inside a module
+  - Write moved blocks that tell Terraform two addresses are the same resource
+  - Produce a plan that proposes zero creates and zero destroys for a refactor
+  - Explain why state mv and moved blocks solve the same problem differently
+  - Recognise that a correct final state is not, by itself, evidence that nothing was destroyed
+
+task:
+  summary: Refactor three existing root resources into a module using moved blocks, proving the migration destroyed nothing.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains `main.tf` with three resources — `local_file.app_manifest`,
+    `random_pet.release_id`, and `local_file.release_record` — and a
+    `versions.tf`. Every check in this lab looks at that directory.
+
+    Run `terraform init` and `terraform apply` first, so the three
+    resources genuinely exist before you touch anything.
+
+    Create a module at `modules/application` containing the same three
+    resources, with the same arguments, under the same local names. Then
+    rewrite the root `main.tf` to call that module — `module "application"
+    { source = "./modules/application" }` — and remove the three resource
+    blocks that used to live there directly.
+
+    This alone would make Terraform think the three original resources
+    were deleted and three new ones need creating. Add three `moved`
+    blocks to the root configuration, one per resource, each naming the
+    old address and the new one:
+
+        moved {
+          from = local_file.app_manifest
+          to   = module.application.local_file.app_manifest
+        }
+
+    (and the same shape for the other two). Run `terraform plan` and
+    confirm it reports **"Plan: 0 to add, 0 to change, 0 to destroy"** —
+    Terraform should describe every resource as having *moved*, never as
+    being created or destroyed. Save that plan
+    (`terraform plan -out=refactor.tfplan`), apply exactly it
+    (`terraform apply refactor.tfplan`), and export its JSON
+    (`terraform show -json refactor.tfplan > refactor-plan.json`) — the
+    exported JSON is what proves the migration to anyone who did not watch
+    you run it live.
+
+setup:
+  files:
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The original three-resource configuration is present
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  # The three moved blocks exist, naming the exact old and new addresses.
+  - type: terraform_moved_declared
+    dir: terraform
+    from: local_file.app_manifest
+    to: module.application.local_file.app_manifest
+    label: A moved block relocates the app manifest into the module
+  - type: terraform_moved_declared
+    dir: terraform
+    from: random_pet.release_id
+    to: module.application.random_pet.release_id
+    label: A moved block relocates the release identifier into the module
+  - type: terraform_moved_declared
+    dir: terraform
+    from: local_file.release_record
+    to: module.application.local_file.release_record
+    label: A moved block relocates the release record into the module
+
+  # The original root addresses are gone, and the new module-scoped
+  # addresses exist — proving the move actually happened in state, not
+  # only in the moved blocks' text.
+  - type: terraform_state_absent
+    dir: terraform
+    address: local_file.app_manifest
+    label: No resource remains at the original root address for the app manifest
+  - type: terraform_state_absent
+    dir: terraform
+    address: random_pet.release_id
+    label: No resource remains at the original root address for the release identifier
+  - type: terraform_state_absent
+    dir: terraform
+    address: local_file.release_record
+    label: No resource remains at the original root address for the release record
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    module: module.application
+    label: The app manifest exists at its new module-scoped address
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: random_pet
+    name: release_id
+    module: module.application
+    label: The release identifier exists at its new module-scoped address
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: release_record
+    module: module.application
+    label: The release record exists at its new module-scoped address
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: app_manifest
+    module: module.application
+    attribute: content
+    expected: '{"app":"estateflow"}'
+    label: The app manifest's content survived the migration unchanged
+
+  # The saved plan is the evidence that no destroy happened during the
+  # migration itself — final state alone cannot distinguish a genuine
+  # moved-block migration from a destroy-and-recreate that happened to
+  # land on similar values.
+  - type: file_exists
+    path: terraform/refactor-plan.json
+    label: The migration plan was saved and exported as JSON evidence
+
+  - type: file_content
+    path: terraform/refactor-plan.json
+    contains: '"resource_changes"'
+    label: The exported plan is a genuine Terraform plan document
+
+  - type: file_content
+    path: terraform/refactor-plan.json
+    contains: module.application.local_file.app_manifest
+    label: The exported plan accounts for the app manifest's new address
+
+  - type: file_content_absent
+    path: terraform/refactor-plan.json
+    contains: '"create"'
+    label: The migration plan proposes no creates
+
+  - type: file_content_absent
+    path: terraform/refactor-plan.json
+    contains: '"delete"'
+    label: The migration plan proposes no deletes
+
+  # TF-EXPANSION-005B grading-integrity improvement: the release identifier
+  # is a value Terraform itself generated (random_pet) — nobody could type
+  # it into a hand-fabricated refactor-plan.json without having actually
+  # read it from real state first. This is the one check in this lab that
+  # distinguishes a genuine plan export from a plausible-looking fake; see
+  # docs/terraform-expansion/32-grading-improvements.md.
+  - type: terraform_resource_attribute_in_file
+    dir: terraform
+    resource_type: random_pet
+    name: release_id
+    module: module.application
+    attribute: id
+    file: terraform/refactor-plan.json
+    label: The exported plan genuinely reflects this session's own release identifier
+
+hints:
+  - level: 1
+    text: >
+      A `moved` block does not move anything by itself — it tells Terraform
+      that an address it used to know about is now a different address for
+      the *same* object. You still have to actually restructure the
+      configuration; the `moved` block is what keeps Terraform from
+      concluding the old one was deleted.
+  - level: 2
+    text: >
+      Read the official page on refactoring with `moved`. A module-scoped
+      address is written `module.<call_name>.<resource_type>.<resource_name>`
+      — exactly the same addressing TF-007 used, just now as a migration
+      target instead of a fresh resource.
+  - level: 3
+    text: >
+      Write the module's resources with identical arguments to the
+      originals — any argument that genuinely changes forces a real
+      replacement, `moved` block or not. `terraform plan` should report
+      "has moved to" for each resource and "Plan: 0 to add, 0 to change, 0
+      to destroy" at the end; if it proposes any create or destroy, check
+      that the module's resource block matches the original exactly and
+      that every `moved` block's `from` matches the address the resource
+      actually had before you restructured anything.
+
+references:
+  - title: Terraform language — Refactoring with moved blocks
+    url: https://developer.hashicorp.com/terraform/language/modules/develop/refactoring
+  - title: Terraform CLI — Resource address syntax
+    url: https://developer.hashicorp.com/terraform/cli/state/resource-addressing
+  - title: Terraform CLI — state mv
+    url: https://developer.hashicorp.com/terraform/cli/commands/state/mv
+  - title: Terraform CLI — terraform plan, -out
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+skills:
+  - terraform.refactoring.moved-blocks
+  - terraform.refactoring.zero-destruction
+  - terraform.state.addressing
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '7'

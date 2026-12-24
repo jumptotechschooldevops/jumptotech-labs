@@ -1,0 +1,224 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-034 — Capstone: refactor a legacy configuration, combining moved-block
+# module extraction with genuine state surgery on a resource moved blocks
+# cannot touch.
+#
+# TF-EXPANSION-005, Priority 1. Per the roadmap capsule summary: "Combine
+# moved blocks, state surgery, and (ideally) module extraction." TF-022
+# already teaches module-extraction-via-moved-blocks on its own (three
+# clean resources, one module) — this lab is deliberately NOT a repeat of
+# that lesson with renamed resources. It is differentiated by one added,
+# genuinely different problem a `moved` block cannot solve: a stale
+# resource left behind by someone else's abandoned refactor, with no
+# corresponding block in the configuration at all (old or new) — `moved`
+# only ever relates two addresses that both still describe something;
+# this one describes nothing anymore. The only safe fix is
+# `terraform state rm`, confirmed by hand before this lab shipped to leave
+# the real file on disk untouched (unlike simply deleting the resource
+# block, which was also confirmed to plan a real destroy of that file).
+# ---------------------------------------------------------------------------
+id: TF-034
+slug: tf-034-capstone-refactor-legacy
+title: 'Capstone: Refactor a Legacy Configuration'
+track: terraform
+topic: capstone
+difficulty: advanced
+level: challenge
+duration_minutes: 55
+
+order: 35
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-004
+  - TF-022
+
+story: >
+  The network tier of an older configuration needs to move into a
+  reusable module, the same way the application tier already did. But
+  this configuration also carries a leftover from someone's earlier,
+  abandoned attempt at the same refactor - a resource with no block
+  anywhere in the configuration, old or new, that a legacy process still
+  reads directly off disk. You need to finish the real migration and
+  clean up what the last person left behind, without destroying anything
+  still in use.
+
+objectives:
+  - Extract existing resources into a module using moved blocks, proving nothing was destroyed
+  - Recognize a resource a moved block cannot help - one with no current config block at all
+  - Use terraform state rm correctly, and explain why it differs from deleting a resource block outright
+  - Produce a saved migration plan as evidence the refactor was genuinely non-destructive
+  - Leave a file on disk that Terraform no longer manages, fully intact
+
+task:
+  summary: Apply the starter configuration as-is first (simulating already-running legacy infrastructure), then extract the two real resources into a module using moved blocks, and surgically remove the orphaned third resource from state without destroying its file.
+  description: >
+    Work in the `terraform` directory. First, run `terraform init` and
+    `terraform apply` on the configuration exactly as given - this
+    simulates infrastructure that has already been running for a while,
+    before any refactor starts.
+
+    `local_file.network_config_v1` has no legitimate future - it is a
+    leftover from an earlier, abandoned refactor, and nothing in the
+    *intended* final configuration should declare it. But its file,
+    `network/config-v1-deprecated.json`, is still read by a legacy
+    process outside Terraform, so it must survive on disk. Remove its
+    resource block from the configuration, then run
+    `terraform state rm local_file.network_config_v1` - never
+    `terraform apply` with that block simply deleted and nothing else
+    done, which would plan to destroy the real file.
+
+    Then extract the two real resources into a module. Create
+    `modules/network/main.tf` declaring `local_file.network_config` and
+    `local_file.network_firewall_rules` exactly as they were (same
+    filenames, same content). Call it from the root as
+    `module "network" { source = "./modules/network" }`, and add two
+    `moved` blocks in the root configuration:
+
+      - `local_file.network_config` to
+        `module.network.local_file.network_config`;
+      - `local_file.network_firewall_rules` to
+        `module.network.local_file.network_firewall_rules`.
+
+    Run `terraform init` again (a new module needs installing), then save
+    the migration plan: `terraform plan -out=refactor-plan.tfplan`, then
+    `terraform show -json refactor-plan.tfplan > refactor-plan.json`. The
+    plan must show zero adds, zero changes, and zero destroys. Apply it.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The legacy starter configuration is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_moved_declared
+    dir: terraform
+    from: local_file.network_config
+    to: module.network.local_file.network_config
+    label: A moved block relocates the network config into the module
+  - type: terraform_moved_declared
+    dir: terraform
+    from: local_file.network_firewall_rules
+    to: module.network.local_file.network_firewall_rules
+    label: A moved block relocates the firewall rules into the module
+
+  - type: terraform_state_absent
+    dir: terraform
+    address: local_file.network_config
+    label: No resource remains at the original root address for the network config
+  - type: terraform_state_absent
+    dir: terraform
+    address: local_file.network_firewall_rules
+    label: No resource remains at the original root address for the firewall rules
+  - type: terraform_state_absent
+    dir: terraform
+    address: local_file.network_config_v1
+    label: The orphaned leftover resource is gone from state entirely
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: network_config
+    module: module.network
+    label: The network config exists at its new module-scoped address
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: network_firewall_rules
+    module: module.network
+    label: The firewall rules exist at their new module-scoped address
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: network_config
+    module: module.network
+    attribute: content
+    expected: '{"cidr":"10.0.0.0/16"}'
+    label: The network config's content survived the migration unchanged
+
+  - type: file_exists
+    path: terraform/network/config-v1-deprecated.json
+    label: The orphaned resource's real file survived on disk, untouched
+  - type: file_content
+    path: terraform/network/config-v1-deprecated.json
+    contains: superseded
+    label: The surviving file's original content is intact, not recreated empty
+
+  - type: file_exists
+    path: terraform/refactor-plan.json
+    label: The migration plan was saved and exported as JSON evidence
+  - type: file_content
+    path: terraform/refactor-plan.json
+    contains: '"resource_changes"'
+    label: The exported plan is a genuine Terraform plan document
+  - type: file_content
+    path: terraform/refactor-plan.json
+    contains: module.network.local_file.network_config
+    label: The exported plan accounts for the network config's new address
+  - type: file_content_absent
+    path: terraform/refactor-plan.json
+    contains: '"create"'
+    label: The migration plan proposes no creates
+  - type: file_content_absent
+    path: terraform/refactor-plan.json
+    contains: '"delete"'
+    label: The migration plan proposes no deletes
+
+hints:
+  - level: 1
+    text: >
+      Two different problems need two different tools here. A resource
+      still represented in the configuration, just at a new address,
+      needs a `moved` block. A resource with no block anywhere at all
+      needs `terraform state rm` - there is no "new address" to point a
+      `moved` block at.
+  - level: 2
+    text: >
+      If you remove `local_file.network_config_v1`'s block and run
+      `terraform plan` before running `state rm`, you will see Terraform
+      propose to *destroy* the real file. That plan is your proof you
+      need `state rm` first - run it, then confirm the next plan shows
+      nothing to do for that resource.
+  - level: 3
+    text: >
+      `moved` blocks live in the root configuration, not inside the
+      module - the module itself has no idea anything was ever at a
+      different address. After adding the module and the `moved` blocks,
+      `terraform init` needs to run again before `plan` can see the new
+      module source.
+
+references:
+  - title: Terraform language — refactoring with moved blocks
+    url: https://developer.hashicorp.com/terraform/language/modules/develop/refactoring
+  - title: Terraform CLI — state rm
+    url: https://developer.hashicorp.com/terraform/cli/commands/state/rm
+  - title: Terraform language — modules
+    url: https://developer.hashicorp.com/terraform/language/modules/develop
+
+skills:
+  - terraform.capstone.legacy-refactor
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '6'
+      - '7'

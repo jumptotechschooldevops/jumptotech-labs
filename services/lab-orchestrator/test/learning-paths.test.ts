@@ -53,6 +53,8 @@ describe('the shipped learning paths', () => {
       'cicd',
       'aws',
       'terraform',
+      'terraform-incidents',
+      'terraform-interview-challenges',
       'kubernetes',
       'ansible',
       'helm-gitops',

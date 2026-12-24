@@ -1,0 +1,258 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-019 — one codebase, three environments, three independent states.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 6 "Terraform state management"
+#   6a — "Describe default local backend"
+#   plus domain 4 "Terraform configuration" 4c — variables and precedence
+#
+# TF-EXPANSION-004. Grading reads each environment's state independently
+# from its own Terraform workspace directory
+# (`terraform/terraform.tfstate.d/<workspace>/terraform.tfstate`), using
+# `dir:` scoping that already existed — no new verifier capability was
+# needed for this lab. Confirmed by a genuine
+# `terraform workspace new <env> && terraform apply -var-file=...` run per
+# environment (CLI 1.14.6) before this lab shipped; see
+# docs/terraform-expansion/17-task004-lab-designs.md.
+#
+# ## Why three applies, not one
+#
+# A lab that only checked "the last environment applied" would pass a
+# student who ran dev, then stage, then prod in the *same* workspace — each
+# overwriting the previous one's state, which is the exact failure mode
+# this lab's task asks the student to observe and then fix with
+# workspaces. Grading below reads all three workspace directories
+# independently, so a submission missing any one of them fails on that
+# environment specifically, not on "the configuration as a whole."
+# ---------------------------------------------------------------------------
+id: TF-019
+slug: tf-019-multi-environment
+title: Multiple Environments with tfvars and Workspaces
+track: terraform
+topic: environments
+difficulty: intermediate
+level: practice
+duration_minutes: 60
+order: 20
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-002
+  - TF-013
+
+story: >
+  EstateFlow, a real estate technology company, runs the same application
+  in development, staging and production — different replica counts,
+  different ports, same codebase. Until now the team has kept three
+  near-complete copies of the Terraform configuration, one per
+  environment, and a recent production incident traced back to stage's
+  copy having drifted from prod's months ago without anyone noticing.
+
+  Your engineering manager wants one configuration, with environment-
+  specific values supplied at apply time — and wants you to first
+  demonstrate, not just describe, why supplying different `.tfvars` files
+  from the same working directory is not enough on its own.
+
+objectives:
+  - Supply environment-specific values with a .tfvars file per environment
+  - Explain Terraform's variable precedence when several sources could apply
+  - Demonstrate that applying with a different tfvars file alone does not isolate state
+  - Use Terraform workspaces to give each environment its own, independent state
+  - Confirm all three environments independently, not just the one applied last
+
+task:
+  summary: Build one reusable configuration, demonstrate that tfvars alone does not isolate state, then apply all three environments with independent Terraform workspaces.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains `versions.tf` and an `environments/` directory with
+    `dev.tfvars`, `stage.tfvars`, and `prod.tfvars`. Every check in this lab
+    looks at that directory and the workspace-specific state Terraform
+    keeps inside it.
+
+    Build, from scratch: a `variables.tf` declaring `environment` (string),
+    `replica_count` (number), `service_port` (number), and
+    `application_name` (string, defaulting to `estateflow`); a `main.tf`
+    with one `local_file` resource named `app_config`, `count = var.replica_count`,
+    writing `<application_name>-<environment>-<count.index>.json`, each
+    containing the JSON encoding of an object recording `environment`,
+    `port`, and `instance`; and an `outputs.tf` publishing `environment_name`,
+    `instance_count`, and `config_filenames` (the list of every instance's
+    filename).
+
+    **First, see the problem.** Run `terraform init`, then
+    `terraform apply -var-file=environments/dev.tfvars`. Then, in the same
+    workspace, run `terraform apply -var-file=environments/stage.tfvars`.
+    Read the plan: Terraform proposes replacing dev's resource with stage's,
+    because both applies shared one state. A `.tfvars` file changes what
+    gets built; it does not give each environment a state of its own.
+
+    **Then fix it.** Create three Terraform workspaces — `dev`, `stage`,
+    `prod` — and, switching into each one in turn, apply with that
+    environment's own `.tfvars` file:
+
+        terraform workspace new dev   && terraform apply -var-file=environments/dev.tfvars
+        terraform workspace new stage && terraform apply -var-file=environments/stage.tfvars
+        terraform workspace new prod  && terraform apply -var-file=environments/prod.tfvars
+
+    Each workspace keeps its own state under `terraform.tfstate.d/`. Run
+    `terraform workspace list` and `terraform state list` after switching
+    into each one, and confirm all three environments' resources and files
+    still exist side by side — not just the one you applied last.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/environments/dev.tfvars
+      path: terraform/environments/dev.tfvars
+      mode: '644'
+    - source: setup/environments/stage.tfvars
+      path: terraform/environments/stage.tfvars
+      mode: '644'
+    - source: setup/environments/prod.tfvars
+      path: terraform/environments/prod.tfvars
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+    - type: file_exists
+      path: terraform/environments/dev.tfvars
+      label: The dev environment's values are present
+    - type: file_exists
+      path: terraform/environments/stage.tfvars
+      label: The stage environment's values are present
+    - type: file_exists
+      path: terraform/environments/prod.tfvars
+      label: The prod environment's values are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  # --- dev workspace, independently ---
+  - type: terraform_resource_instance_count
+    dir: terraform/terraform.tfstate.d/dev
+    resource_type: local_file
+    name: app_config
+    expected: 1
+    label: 'dev: exactly one replica was applied'
+  - type: terraform_output_equals
+    dir: terraform/terraform.tfstate.d/dev
+    name: environment_name
+    value: dev
+    label: The first workspace reports its environment
+  - type: terraform_resource_attribute_equals
+    dir: terraform/terraform.tfstate.d/dev
+    resource_type: local_file
+    name: app_config
+    instance_key: 0
+    attribute: content
+    expected: '{"environment":"dev","instance":0,"port":8080}'
+    label: 'dev: the applied config carries dev-specific values'
+
+  # --- stage workspace, independently ---
+  - type: terraform_resource_instance_count
+    dir: terraform/terraform.tfstate.d/stage
+    resource_type: local_file
+    name: app_config
+    expected: 2
+    label: 'stage: exactly two replicas were applied'
+  - type: terraform_output_equals
+    dir: terraform/terraform.tfstate.d/stage
+    name: environment_name
+    value: stage
+    label: The pre-release workspace reports its environment
+  - type: terraform_resource_attribute_equals
+    dir: terraform/terraform.tfstate.d/stage
+    resource_type: local_file
+    name: app_config
+    instance_key: 1
+    attribute: content
+    expected: '{"environment":"stage","instance":1,"port":8081}'
+    label: 'stage: the applied config carries stage-specific values'
+
+  # --- prod workspace, independently ---
+  - type: terraform_resource_instance_count
+    dir: terraform/terraform.tfstate.d/prod
+    resource_type: local_file
+    name: app_config
+    expected: 3
+    label: 'prod: exactly three replicas were applied'
+  - type: terraform_output_equals
+    dir: terraform/terraform.tfstate.d/prod
+    name: environment_name
+    value: prod
+    label: The live workspace reports its environment
+  - type: terraform_resource_attribute_equals
+    dir: terraform/terraform.tfstate.d/prod
+    resource_type: local_file
+    name: app_config
+    instance_key: 2
+    attribute: content
+    expected: '{"environment":"prod","instance":2,"port":8082}'
+    label: 'prod: the applied config carries prod-specific values'
+
+  - type: file_exists
+    path: terraform/estateflow-dev-0.json
+    label: dev's config file was created
+  - type: file_exists
+    path: terraform/estateflow-stage-1.json
+    label: "stage's second replica's config file was created"
+  - type: file_exists
+    path: terraform/estateflow-prod-2.json
+    label: "prod's third replica's config file was created"
+
+hints:
+  - level: 1
+    text: >
+      A `.tfvars` file only changes what Terraform *builds* the next time
+      you apply — it has no effect on *where Terraform remembers* what it
+      built. Those are two different problems, and this lab's first half
+      is designed to make you see that the hard way before fixing it.
+  - level: 2
+    text: >
+      `terraform workspace new <name>` creates a new, empty workspace with
+      its own state, and switches into it. `terraform workspace select
+      <name>` switches back without creating one. `-var-file=<path>` on
+      `apply` or `plan` supplies a whole file of variable values at once —
+      read the official page on variable definition precedence for how it
+      ranks against a default, an environment variable, or `-var`.
+  - level: 3
+    text: >
+      Create and apply each workspace in its own command, in order — `new
+      dev` then `apply -var-file=environments/dev.tfvars`, then `new stage`
+      then its own apply, then `new prod` then its own apply. If
+      `terraform state list` looks empty right after creating a new
+      workspace, that is correct: a new workspace starts with no state at
+      all, which is the entire point. If an environment's resource count
+      looks wrong, check that you applied with that environment's own
+      `.tfvars` file while actually inside that workspace.
+
+references:
+  - title: Terraform CLI — Workspaces
+    url: https://developer.hashicorp.com/terraform/language/state/workspaces
+  - title: Terraform CLI — Variable definition precedence
+    url: https://developer.hashicorp.com/terraform/language/values/variables#variable-definition-precedence
+  - title: Terraform CLI — terraform apply, -var-file
+    url: https://developer.hashicorp.com/terraform/cli/commands/apply
+  - title: Terraform language — The count meta-argument
+    url: https://developer.hashicorp.com/terraform/language/meta-arguments/count
+
+skills:
+  - terraform.environments.tfvars
+  - terraform.environments.workspaces
+  - terraform.state.isolation
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '6'

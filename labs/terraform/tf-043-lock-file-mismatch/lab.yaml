@@ -1,0 +1,185 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-043 — a committed dependency lock file whose recorded checksum no
+# longer matches the provider package this environment actually has.
+#
+# TF-EXPANSION-006, Phase 1. Per the design in
+# docs/terraform-expansion/22-advanced-labs-design.md §1: "A
+# .terraform.lock.hcl committed by one teammate on one platform causes
+# 'Inconsistent dependency lock file' for another; diagnosing and
+# running terraform providers lock correctly — distinct from TF-028's
+# runtime state lock, a dependency lock."
+#
+# Uses only the `hashicorp/random` provider already in this sandbox's
+# offline mirror — no additional offline provider package is required for
+# this lab (the task's own instruction to document one if needed is
+# satisfied by stating plainly that none was).
+#
+# Confirmed by hand before this lab shipped: a `.terraform.lock.hcl` with
+# a fabricated, non-matching `h1:` hash genuinely fails `terraform init`
+# with "the current package ... doesn't match any of the checksums
+# previously recorded in the dependency lock file" — a real provider
+# integrity-verification failure, not a simulated one. The correct, fully
+# documented remediation — deleting the stale lock file and letting
+# `terraform init` regenerate it fresh against the real, locally mirrored
+# package — was confirmed to produce a clean, genuinely re-verified
+# checksum. This is not disabling verification: Terraform still computes
+# and would still refuse a package that failed to match; it is asking
+# Terraform to record a new, correct baseline instead of keeping a wrong
+# one.
+# ---------------------------------------------------------------------------
+id: TF-043
+slug: tf-043-lock-file-mismatch
+title: 'Incident: Dependency Lock File Mismatch'
+track: terraform
+topic: versions
+difficulty: advanced
+level: challenge
+duration_minutes: 35
+
+order: 46
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-021
+  - TF-037
+
+story: >
+  INC-9480 — Severity: SEV-2 (blocks every init, no live impact yet).
+
+  Business scenario: FinTrust's internal developer platform repository
+  had its `.terraform.lock.hcl` committed by an engineer working from a
+  different machine. Nobody thought twice about committing a lock file —
+  that is exactly what the official guidance says to do.
+
+  Business impact: every `terraform init` against this configuration, on
+  this environment, now fails outright, blocking anyone from working with
+  it at all.
+
+  Symptoms: `terraform init` fails with a checksum mismatch error, not a
+  missing-provider error — the provider is right there, mirrored and
+  available, but its checksum does not match what the lock file records.
+
+  Available evidence: the exact error Terraform prints, and the official
+  documentation on provider checksum verification, which this environment
+  has no network access to browse — only what you already know and what
+  the error itself tells you matters.
+
+  Investigation objectives: understand precisely what a dependency lock
+  file's checksum verification is protecting against, and resolve the
+  mismatch the correct way — never by disabling the check.
+
+  Expected outcome: `terraform init` succeeds, and the lock file now
+  genuinely matches the provider package this environment actually
+  mirrors.
+
+  Time estimate: 35 minutes.
+
+  Success criteria: `terraform init` succeeds; the lock file no longer
+  contains the stale, non-matching checksum; nothing in your fix disables
+  or bypasses checksum verification itself.
+
+objectives:
+  - Tell a checksum-mismatch error apart from a missing-provider error
+  - Understand what a dependency lock file's checksum is actually protecting
+  - Regenerate a stale lock file correctly, without disabling verification
+  - Confirm the fix with a real, clean init
+
+task:
+  summary: Diagnose the dependency lock file's checksum mismatch and regenerate it correctly, without disabling provider integrity verification.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`,
+    `main.tf`, and a committed `.terraform.lock.hcl` whose recorded
+    checksum does not match this environment's actual provider package.
+
+    Run `terraform init` and read the error exactly — it is a checksum
+    mismatch ("doesn't match any of the checksums previously recorded"),
+    not a missing-version error like TF-037's. That distinction matters:
+    the provider itself is fine; the lock file's record of what it should
+    look like is wrong.
+
+    Fix it correctly: remove the stale `.terraform.lock.hcl` and run
+    `terraform init` again, so Terraform computes and records a fresh,
+    genuinely verified checksum against the real provider package this
+    environment mirrors. Do not use any flag that disables or skips
+    checksum verification — the goal is a lock file that is correct
+    again, not one that is no longer checked.
+
+    Run `terraform apply` to confirm the fix works for real.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/terraform.lock.hcl.seed
+      path: terraform/.terraform.lock.hcl
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/.terraform.lock.hcl
+      label: The committed (stale) dependency lock file is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised — the lock file was regenerated and genuinely matches the real provider package
+
+  - type: file_content_absent
+    path: terraform/.terraform.lock.hcl
+    contains: WRONGHASHFROMADIFFERENTMACHINEORPLATFORM1234
+    label: The stale, non-matching checksum is gone - the lock file was genuinely regenerated, not hand-edited to add an exception
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: random_pet
+    name: release_tag
+    label: The release tag resource was applied, confirming the provider genuinely works after the fix
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: read the error's exact wording. "Doesn't
+      match any of the checksums previously recorded" is a different
+      claim than "no version satisfies this constraint" (TF-037's error)
+      — one says the provider can't be found at all, the other says it
+      was found and failed a comparison.
+  - level: 2
+    text: >
+      Relevant Terraform concept: `.terraform.lock.hcl` exists so that
+      every `init`, on every machine, installs the exact same,
+      already-verified provider build — its checksums are what "the same"
+      is checked against. A lock file recording the wrong checksum for
+      this environment's actual package is itself the thing that's wrong,
+      not the package.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: delete the lock file and run
+      `terraform init` again — Terraform will compute a fresh checksum
+      against the real package and write a lock file that genuinely
+      matches it. This is the documented recovery path, not a workaround;
+      nothing about checksum verification itself is turned off.
+
+references:
+  - title: Terraform language — dependency lock file
+    url: https://developer.hashicorp.com/terraform/language/files/dependency-lock
+  - title: Terraform — provider checksum verification
+    url: https://developer.hashicorp.com/terraform/language/provider-checksum-verification
+  - title: Terraform CLI — providers lock
+    url: https://developer.hashicorp.com/terraform/cli/commands/providers/lock
+
+skills:
+  - terraform.incident-response.lock-file-recovery
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '2'

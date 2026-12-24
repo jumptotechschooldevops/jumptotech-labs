@@ -1,0 +1,202 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-037 — a provider version bump breaks init, offline, genuinely.
+#
+# TF-EXPANSION-006, Phase 1. Per the design in
+# docs/terraform-expansion/22-advanced-labs-design.md §1: "A version bump
+# changes a provider's schema; diagnosing the resulting plan error and
+# pinning correctly — an incident, not TF-021's declarative-only lesson."
+#
+# Uses only the two providers already in this sandbox's offline mirror
+# (`hashicorp/local` 2.5.2, `hashicorp/random` 3.6.3 — see
+# `infrastructure/docker/sandbox-terraform.Dockerfile`). The incident is
+# genuine and reproducible with zero new provider: `required_providers`
+# constrains `random` to `~> 4.0`, a version the offline mirror does not
+# carry (and, per this lab's fiction, the real upstream registry does not
+# either yet) — confirmed by hand before this lab shipped:
+# `terraform init` genuinely fails with "no available releases match the
+# given constraints ~> 4.0," the same error shape a real CI pipeline
+# produces against a real registry when a constraint outruns what is
+# actually published.
+# ---------------------------------------------------------------------------
+id: TF-037
+slug: tf-037-provider-upgrade-breaks-plan
+title: 'Incident: Provider Upgrade Breaks Plan'
+track: terraform
+topic: versions
+difficulty: advanced
+level: challenge
+duration_minutes: 35
+
+order: 40
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-021
+
+story: >
+  INC-5102 — Severity: SEV-3 (blocks a pending release, no live impact
+  yet).
+
+  Business scenario: NexaMarket's checkout platform team merged
+  "PLAT-2291: routine dependency bump" yesterday, nudging the `random`
+  provider's version constraint upward as part of a quarterly
+  housekeeping pass. Nobody ran `terraform init` locally before merging —
+  the CI job that would have caught it was itself down for an unrelated
+  reason that day.
+
+  Business impact: this is the configuration that generates the release
+  tag for every checkout-service deploy. Every pipeline run since the
+  merge has failed at the very first step, and no release has gone out
+  since.
+
+  Symptoms: `terraform init` fails immediately, before anything about the
+  actual configuration is even checked.
+
+  Available evidence: the error Terraform prints, the diff in
+  "PLAT-2291" (just the version constraint, nothing else), and the fact
+  that this sandbox has no network access to the public registry at all
+  — only what you can determine from the error and the provider's own
+  published version history matters.
+
+  Investigation objectives: read the actual error precisely, determine
+  what it is telling you is and is not available, and correct the
+  constraint to something that genuinely resolves — without guessing at a
+  number and without disabling version checking altogether.
+
+  Expected outcome: `terraform init` succeeds, and `terraform plan`
+  computes a real plan.
+
+  Time estimate: 35 minutes.
+
+  Success criteria: the fixed constraint is a genuine, satisfiable
+  pessimistic constraint (`~>`), not a wildcard, and not simply deleting
+  the `random` requirement because the resource that needs it still has
+  to exist.
+
+objectives:
+  - Read a provider version-resolution error for what it actually says, not what it looks like it says
+  - Understand that required_providers states a range, and init can only resolve what is actually published
+  - Correct a version constraint without deleting the requirement or disabling version checking
+  - Confirm a fix with a real init and a real plan, not just an edited file
+
+task:
+  summary: Diagnose why terraform init fails against this configuration's random provider constraint, correct it to a genuinely satisfiable version, and confirm with a real init and plan.
+  description: >
+    Work in the `terraform` directory. It already contains `main.tf` (do
+    not change it) and `versions.tf` (the file you need to fix).
+
+    Run `terraform init` and read the error exactly as printed — it names
+    the provider and the constraint it could not satisfy. This sandbox is
+    offline by design, so you cannot "check the registry" directly; you
+    have to reason from what the error itself tells you and from what you
+    already know about this track's providers.
+
+    Correct `versions.tf`'s `random` requirement to a pessimistic
+    constraint (`~>`) that this environment can actually satisfy. Do not
+    change the `local` provider's constraint, and do not remove the
+    `random` provider requirement outright — `random_pet.release_tag` in
+    `main.tf` still needs it to exist.
+
+    Run `terraform init` again to confirm it succeeds, then
+    `terraform apply` to confirm the configuration genuinely works.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The release-tag configuration is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised — the version constraint was fixed and genuinely resolves
+
+  - type: file_content
+    path: terraform/versions.tf
+    contains: hashicorp/local
+    label: The local provider requirement is still declared
+  - type: file_content
+    path: terraform/versions.tf
+    contains: hashicorp/random
+    label: The random provider requirement is still declared
+  # A substring check on a bare `~>` would also match the untouched `local`
+  # constraint even if `random`'s own line were rewritten to a wildcard —
+  # caught for real while writing this lab's fixture test. Anchored to the
+  # one pessimistic constraint that actually resolves against this
+  # sandbox's mirrored random provider, so a wildcard substitution on
+  # random's own line genuinely fails this check instead of hiding behind
+  # local's untouched one.
+  - type: file_content
+    path: terraform/versions.tf
+    contains: '"~> 3.6'
+    label: The random provider's own constraint is a genuine, resolvable pessimistic pin
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: random_pet
+    name: release_tag
+    label: The release tag resource was applied
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: release_manifest
+    label: The release manifest resource was applied
+  - type: terraform_resource_references
+    dir: terraform
+    resource_type: local_file
+    name: release_manifest
+    attribute: content
+    references: random_pet.release_tag
+    referenced_attribute: id
+    label: The manifest genuinely references the generated release tag
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: the error happens at `init`, before
+      Terraform has looked at your resources at all — whatever is wrong
+      is entirely in the version constraint, not in `main.tf`.
+  - level: 2
+    text: >
+      Relevant Terraform concept: `required_providers`'s `version` field
+      states a *range* a real, published version must fall inside — it is
+      not a request that one gets created to match. If nothing published
+      satisfies the range, `init` fails exactly the way you're seeing,
+      every time, regardless of network access.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: this track's sandbox mirrors one
+      specific `random` provider version throughout — the same one every
+      other lab in this curriculum that uses `random_pet`/`random_id`
+      already depends on successfully. A pessimistic constraint
+      (`~> 3.6.0`) anchored to that same major/minor line is what every
+      other working lab's `versions.tf` already demonstrates.
+
+references:
+  - title: Terraform language — provider requirements
+    url: https://developer.hashicorp.com/terraform/language/providers/requirements
+  - title: Terraform language — version constraint syntax
+    url: https://developer.hashicorp.com/terraform/language/expressions/version-constraints
+  - title: Terraform CLI — init
+    url: https://developer.hashicorp.com/terraform/cli/commands/init
+
+skills:
+  - terraform.versions.incident-response
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '2'

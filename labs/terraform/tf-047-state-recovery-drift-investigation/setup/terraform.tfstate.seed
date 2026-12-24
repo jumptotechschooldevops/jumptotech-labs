@@ -1,0 +1,46 @@
+{
+  "version": 4,
+  "terraform_version": "1.14.6",
+  "serial": 4,
+  "lineage": "9cf976c8-a621-c784-c83e-5567d6ad065e",
+  "outputs": {},
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "local_file",
+      "name": "service_config",
+      "provider": "provider[\"registry.terraform.io/hashicorp/local\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "content": "{\"replicas\":3}",
+            "content_base64": null,
+            "content_base64sha256": "xuATYJaQIyOnjp3lUoaq+FSHnRvV3QBKxbAZPcQnlik=",
+            "content_base64sha512": "3s1FswtnfcxN8dvdAw+hmBXwlgf4qX+aNia9clmpjmTFobL2bXj8/SBcprvjgDlSiR3J4KCw2hEaL4fkKSucZA==",
+            "content_md5": "c73a67b47eb7e030a7ca1de8535fac6a",
+            "content_sha1": "fca0b02bacfd266b15e476b4321e3812a5c5dbfa",
+            "content_sha256": "c6e0136096902323a78e9de55286aaf854879d1bd5dd004ac5b0193dc4279629",
+            "content_sha512": "decd45b30b677dcc4df1dbdd030fa19815f09607f8a97f9a3626bd7259a98e64c5a1b2f66d78fcfd205ca6bbe3803952891dc9e0a0b0da111a2f87e4292b9c64",
+            "directory_permission": "0777",
+            "file_permission": "0777",
+            "filename": "service-config.json",
+            "id": "fca0b02bacfd266b15e476b4321e3812a5c5dbfa",
+            "sensitive_content": null,
+            "source": null
+          },
+          "sensitive_attributes": [
+            [
+              {
+                "type": "get_attr",
+                "value": "sensitive_content"
+              }
+            ]
+          ],
+          "identity_schema_version": 0
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}

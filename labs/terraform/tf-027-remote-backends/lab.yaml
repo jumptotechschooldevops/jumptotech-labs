@@ -1,0 +1,184 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-027 — Remote backends and state sharing, as written analysis plus a
+# syntactically correct (never-initialized) backend block.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 8 "Implement and maintain state"
+#   (backend configuration, state locking, migrating state between
+#   backends).
+#
+# TF-EXPANSION-005, Priority 3. Per the roadmap's own gap analysis
+# (`04-terraform-35-labs-roadmap.md` §5.6): this lab is genuinely blocked
+# from ever initializing a real remote backend — there is no S3-compatible
+# or Postgres-compatible service reachable from this offline sandbox, and
+# standing one up would mean giving the sandbox network reach, which this
+# track has never done and was not done here either. Resolved the same way
+# TF-031 resolves the equally-blocked HCP Terraform domain: written
+# analysis, graded by reading it, plus a syntax-only backend block that is
+# never initialized — this sandbox genuinely could not initialize it, so
+# claiming otherwise would teach the wrong lesson. TF-028 (state locking)
+# is the lab in this track that gets to run something real; this one does
+# not, and says so plainly rather than faking it.
+# ---------------------------------------------------------------------------
+id: TF-027
+slug: tf-027-remote-backends
+title: Remote Backends and State Sharing
+track: terraform
+topic: backends
+difficulty: intermediate
+level: challenge
+duration_minutes: 35
+
+order: 36
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-004
+  - TF-021
+
+story: >
+  Every lab so far has kept its state in a single local file, which
+  works alone but breaks down the moment a second person needs to run
+  `apply` against the same infrastructure - two local state files
+  drift apart immediately, each believing it is the only truth. Before
+  your team moves this project's real state to a remote backend, you
+  have been asked to document exactly what changes, and configure the
+  backend block correctly - without yet having anywhere to point it at.
+
+objectives:
+  - Explain concretely why a local backend breaks down with more than one operator
+  - Describe what a remote backend's state locking actually prevents
+  - Outline the correct, safe sequence for migrating existing state to a new backend
+  - Write a syntactically correct backend block for a real backend type
+  - State one specific risk of a misconfigured remote backend, not a generic warning
+
+task:
+  summary: Write a structured, accurate analysis of why and how a team moves Terraform state to a remote backend, and write a syntactically correct (never-initialized) S3 backend block.
+  description: >
+    This lab never runs `terraform init` against a real backend - there is
+    no remote storage reachable from this offline sandbox, and pretending
+    otherwise would teach the wrong lesson. Everything here is read, not
+    executed.
+
+    Create `ANALYSIS.md` in the lab root with four short, specific
+    sections (use these exact headings):
+
+      - `## Why local state breaks down` - what specifically goes wrong
+        once more than one person or process needs to run `apply` against
+        the same infrastructure;
+      - `## What locking actually prevents` - the concrete failure a
+        remote backend's state lock stops, not a restatement of "it
+        prevents conflicts";
+      - `## Migrating state safely` - the correct sequence for moving
+        existing state to a new backend (adding the backend block,
+        running `terraform init`, and what Terraform asks you to confirm
+        before it copies anything);
+      - `## One real misconfiguration risk` - name one specific, concrete
+        way a remote backend can be misconfigured (for example, two
+        environments accidentally pointed at the same state key) and what
+        it actually breaks.
+
+    Each section needs at least two full sentences of your own analysis -
+    not a one-line restatement of the heading.
+
+    Then create `terraform/backend-block-example.tf`, clearly commented as
+    an example that is never initialized in this sandbox. Write a
+    `terraform { backend "s3" { ... } }` block with exactly these
+    arguments: `bucket = "platform-team-tfstate"`,
+    `key = "network/terraform.tfstate"`, `region = "us-east-1"`, and
+    `dynamodb_table = "platform-team-tf-locks"` (the table that provides
+    this backend's locking). Get the argument names right - this file is
+    graded by reading it, never by running it.
+
+requirements:
+  - type: file_exists
+    path: ANALYSIS.md
+    label: The written analysis exists at the lab root
+  - type: file_content
+    path: ANALYSIS.md
+    contains: '## Why local state breaks down'
+    label: The analysis addresses why a local backend breaks down with more than one operator
+  - type: file_content
+    path: ANALYSIS.md
+    contains: '## What locking actually prevents'
+    label: The analysis addresses what state locking concretely prevents
+  - type: file_content
+    path: ANALYSIS.md
+    contains: '## Migrating state safely'
+    label: The analysis addresses the safe state-migration sequence
+  - type: file_content
+    path: ANALYSIS.md
+    contains: '## One real misconfiguration risk'
+    label: The analysis names one concrete remote-backend misconfiguration risk
+  - type: file_content_absent
+    path: ANALYSIS.md
+    contains: Lorem ipsum
+    label: The analysis is genuinely written, not placeholder text
+
+  - type: file_exists
+    path: terraform/backend-block-example.tf
+    label: The backend block example file exists
+  - type: file_content
+    path: terraform/backend-block-example.tf
+    contains: backend "s3"
+    label: The file declares an s3 backend block
+  - type: file_content
+    path: terraform/backend-block-example.tf
+    contains: platform-team-tfstate
+    label: The bucket argument is set correctly
+  - type: file_content
+    path: terraform/backend-block-example.tf
+    contains: network/terraform.tfstate
+    label: The key argument is set correctly
+  - type: file_content
+    path: terraform/backend-block-example.tf
+    contains: us-east-1
+    label: The region argument is set correctly
+  - type: file_content
+    path: terraform/backend-block-example.tf
+    contains: platform-team-tf-locks
+    label: The dynamodb_table argument for locking is set correctly
+
+hints:
+  - level: 1
+    text: >
+      Think about two people, each with their own laptop and their own
+      local state file, both running `apply` within a few minutes of each
+      other. Neither Terraform process knows the other one exists - that
+      is the entire problem a shared, lockable backend solves.
+  - level: 2
+    text: >
+      Terraform explicitly asks before copying existing local state into
+      a newly configured backend - it does not do it silently. That
+      confirmation step is what "migrating state safely" is actually
+      pointing at.
+  - level: 3
+    text: >
+      The S3 backend's nesting is `terraform { backend "s3" { bucket =
+      "..." key = "..." region = "..." dynamodb_table = "..." } }` -
+      `backend` sits inside the top-level `terraform` block, the same
+      place a `cloud` block or `required_providers` would.
+
+references:
+  - title: Terraform language — backend configuration
+    url: https://developer.hashicorp.com/terraform/language/backend
+  - title: Terraform language — the S3 backend
+    url: https://developer.hashicorp.com/terraform/language/backend/s3
+  - title: Terraform CLI — state locking
+    url: https://developer.hashicorp.com/terraform/language/state/locking
+  - title: Terraform CLI — migrating state between backends
+    url: https://developer.hashicorp.com/terraform/cli/init#backend-initialization
+
+skills:
+  - terraform.state.remote-backends
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '6'

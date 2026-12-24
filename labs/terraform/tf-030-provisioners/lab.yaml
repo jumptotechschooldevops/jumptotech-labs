@@ -1,0 +1,185 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-030 — provisioners: local-exec, when it genuinely runs, and why the
+# official docs call it a last resort rather than a recommended tool.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 4 "Terraform configuration"
+#   (provisioners are called out explicitly as a last resort in HashiCorp's
+#   own language documentation, which this lab's written-reflection
+#   requirement asks the student to restate in their own words, correctly).
+#
+# TF-EXPANSION-005, Priority 1. Per the roadmap capsule summary: "Config-based
+# checks only (no provisioner execution needed to teach the lesson)." This
+# lab goes one step further where it is free to: `local-exec` against the
+# built-in `terraform_data` resource needs no new provider and no network,
+# so both the creation-time and destroy-time provisioner genuinely run in
+# the sandbox, confirmed by hand before this lab shipped (plain
+# `echo ... >> deploy.log`, nothing privileged, nothing destructive).
+#
+# TF-EXPANSION-005A fix: this lab originally also required
+# `terraform_initialized`. Caught live, through the real platform, not a
+# fixture: a config declaring no external provider never creates
+# `.terraform/` or `.terraform.lock.hcl`, even after fully successful
+# `terraform init`, `apply`, and `destroy` — so that check failed for
+# every correct submission, including the reference solution. Removed;
+# the remaining checks already require a real `terraform.tfstate`.
+# ---------------------------------------------------------------------------
+id: TF-030
+slug: tf-030-provisioners
+title: Provisioners, local-exec, and Why to Avoid Them
+track: terraform
+topic: provisioners
+difficulty: intermediate
+level: challenge
+duration_minutes: 40
+order: 31
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-004
+  - TF-008
+
+story: >
+  A teammate's pull request adds a `local-exec` provisioner to register a
+  new service with an internal tool, on every single resource in the
+  configuration, "just to be safe." The reviewer pushed back: Terraform's
+  own documentation calls provisioners a last resort, and a configuration
+  leaning on them for routine work is usually solving the wrong problem
+  with the wrong tool. Your task is to use exactly one provisioner, for a
+  purpose it genuinely fits, and write down - precisely - why it should
+  stay a last resort rather than become a habit.
+
+objectives:
+  - Attach a local-exec provisioner to a resource and know exactly when it runs
+  - Use when = destroy for a provisioner that must run on destruction, not creation
+  - Set on_failure deliberately, instead of accepting whatever Terraform does by default
+  - Explain concretely why Terraform cannot track what a provisioner's command actually did
+  - State the last-resort rule in your own words, correctly, not just quote it
+
+task:
+  summary: Attach a local-exec provisioner (creation and destroy-time) to a terraform_data resource, apply and destroy for real, and write a short, accurate reflection on why provisioners are a last resort.
+  description: >
+    Work in the `terraform` directory. `versions.tf` is already present.
+
+    Declare a `terraform_data` resource named `deploy_note` with
+    `input = "release-ready"`. Give it two provisioners:
+
+      - a `local-exec` provisioner (no `when` - creation is the default)
+        whose `command` appends a line containing the resource's own
+        `input` value to `deploy.log`, for example:
+        `echo \"deployed:${self.input}\" >> deploy.log`;
+      - a second `local-exec` provisioner with `when = destroy` whose
+        `command` appends a different line to the same file, for example:
+        `echo \"rolled-back\" >> deploy.log`.
+
+    Set `on_failure = fail` explicitly on the creation-time provisioner
+    (the bare keyword, not a quoted string - quoting it is deprecated
+    syntax and the CLI will warn), even though `fail` is Terraform's
+    default - the point is to decide this deliberately, not to rely on a
+    default you did not choose.
+
+    Run `terraform init`, then `terraform apply -auto-approve`. Confirm
+    `deploy.log` now contains the creation-time line. Then run
+    `terraform destroy -auto-approve` and confirm the destroy-time line
+    was appended too.
+
+    Finally, create `REFLECTION.md` in the lab root (not inside
+    `terraform/`) with two short, specific points, in your own words:
+    (1) why a provisioner's command is invisible to Terraform's plan -
+    Terraform cannot show what a shell command will do the way it shows a
+    resource attribute changing; and (2) one concrete situation where a
+    provisioner is still the right tool despite that - for example, a
+    one-time local notification that has no Terraform-managed resource of
+    its own to attach to.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The starter configuration is present
+
+requirements:
+  # No `terraform_initialized` check here, deliberately — see the
+  # TF-EXPANSION-005A fix note above: this lab's reference solution
+  # declares no external provider, so `.terraform/` and
+  # `.terraform.lock.hcl` never exist even after a genuine, successful
+  # `terraform init`/`apply`/`destroy`. The checks below already require a
+  # real, applied-then-destroyed `terraform.tfstate`, which is equally
+  # strong proof.
+  - type: file_exists
+    path: terraform/deploy.log
+    label: The provisioner actually ran and produced a log file
+  - type: file_content
+    path: terraform/deploy.log
+    contains: deployed
+    label: The creation-time provisioner's command genuinely executed
+  - type: file_content
+    path: terraform/deploy.log
+    contains: rolled-back
+    label: The destroy-time provisioner genuinely executed on terraform destroy
+
+  - type: terraform_state_absent
+    dir: terraform
+    address: terraform_data.deploy_note
+    label: The resource was actually destroyed, not merely planned for destruction
+
+  - type: file_exists
+    path: REFLECTION.md
+    label: The reflection file exists at the lab root
+  - type: file_content
+    path: REFLECTION.md
+    contains: plan
+    label: The reflection addresses why Terraform's plan cannot show a provisioner's effect
+  - type: file_content_absent
+    path: REFLECTION.md
+    contains: Lorem ipsum
+    label: The reflection is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      `terraform_data` is the built-in resource meant exactly for this -
+      something to attach a provisioner to when there is no real
+      infrastructure resource that naturally owns the action. It needs no
+      provider and no network.
+  - level: 2
+    text: >
+      `self.input` inside a provisioner's `command` refers to the
+      resource's own attribute - the same resource the provisioner is
+      attached to, not a separate reference. A `when = destroy`
+      provisioner can only reference the resource's own attributes too
+      (never other resources), because by the time it runs, everything
+      else may already be gone.
+  - level: 3
+    text: >
+      Order matters for destroy-time provisioners in the same resource
+      block as a creation-time one - Terraform runs them in the reverse
+      of the order they're declared. If both commands write to the same
+      log file, run `terraform destroy` for real and read the file,
+      rather than guessing which line should come last.
+
+references:
+  - title: Terraform language — provisioners (the "last resort" guidance)
+    url: https://developer.hashicorp.com/terraform/language/resources/provisioners/syntax
+  - title: Terraform language — local-exec provisioner
+    url: https://developer.hashicorp.com/terraform/language/resources/provisioners/local-exec
+  - title: Terraform language — the terraform_data managed resource
+    url: https://developer.hashicorp.com/terraform/language/resources/terraform-data
+
+skills:
+  - terraform.advanced-operations.provisioners
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'

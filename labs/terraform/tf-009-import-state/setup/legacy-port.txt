@@ -1,0 +1,8 @@
+Settlement service — port allocation record
+Allocated by hand on 2026-01-19, 02:40, during the Q1 migration.
+
+  port: 8443
+
+Policy: platform port range is 8000-9000. Do not change this value —
+it is hardcoded into the settlement service's firewall rules and three
+on-call runbooks.

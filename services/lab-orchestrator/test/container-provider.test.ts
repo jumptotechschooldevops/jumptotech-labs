@@ -447,6 +447,12 @@ describe('sandbox reads for the verifier', () => {
       timedOut: false,
       ...extra,
     });
+    const ok = (stdout: string): ContainerExecResult => ({
+      exitCode: 0,
+      stdout,
+      stderr: '',
+      timedOut: false,
+    });
     const stat = (result: ContainerExecResult) => (argv: readonly string[]) =>
       argv[0] === '/bin/stat' ? result : undefined;
     const find = (result: ContainerExecResult) => (argv: readonly string[]) =>
@@ -505,6 +511,31 @@ describe('sandbox reads for the verifier', () => {
         find(failed(`find: '${HOME}/terraform': No such file or directory\n`)),
       );
       expect(await provider.listSandboxFiles(context, 'terraform')).toEqual([]);
+    });
+
+    /*
+     * TF-EXPANSION-005A audit: caught live against the real platform, not a
+     * fixture — grading TF-024's `.tftest.hcl` scan crashed every single
+     * check with `'.tftest.hcl' is not a valid file suffix`, a 500. The
+     * suffix pattern only ever accepted one dot-segment; `.tftest.hcl` has
+     * two. No existing test exercised a compound suffix because every other
+     * caller of `listSandboxFiles` passes a single-segment one (`.tf`,
+     * `.yaml`).
+     */
+    it('accepts a real multi-dot Terraform file suffix like .tftest.hcl', async () => {
+      const { provider, context } = await world(
+        find(ok(`${HOME}/terraform/main.tftest.hcl\n`)),
+      );
+      expect(await provider.listSandboxFiles(context, 'terraform', { suffix: '.tftest.hcl' })).toEqual([
+        'main.tftest.hcl',
+      ]);
+    });
+
+    it('still rejects a suffix containing a shell metacharacter', async () => {
+      const { provider, context } = await world(find(ok('')));
+      await expect(
+        provider.listSandboxFiles(context, 'terraform', { suffix: '.tf; rm -rf /' }),
+      ).rejects.toThrow(/not a valid file suffix/);
     });
 
     it('does not list a find that could not run as an empty directory', async () => {

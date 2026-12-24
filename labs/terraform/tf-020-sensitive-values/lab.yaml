@@ -1,0 +1,204 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-020 — sensitive variables and outputs: what Terraform hides, and what
+# it still cannot.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 4 "Terraform configuration"
+#   4h — "Describe sensitive variables" (and the output half of the same
+#        mechanism)
+#
+# TF-EXPANSION-004. Grading uses `terraform_variable_declared`'s new
+# `has_sensitive` field and the new `terraform_output_sensitive` state-based
+# check (both TF-EXPANSION-004) — the latter reads the same `sensitive` flag
+# `terraform_output_equals` already consults before deciding whether a
+# failure message may repeat a value. See
+# docs/terraform-expansion/17-task004-lab-designs.md.
+#
+# This lab deliberately never reads the password's own value, anywhere —
+# not in a requirement, not in a test fixture, not in a hint. The only
+# question ever graded is *whether it is marked sensitive*, never what it
+# is. No resource in the reference solution writes the password to a file;
+# the configuration demonstrates the state's own handling instead of
+# inventing a new way to leak the value onto disk.
+# ---------------------------------------------------------------------------
+id: TF-020
+slug: tf-020-sensitive-values
+title: Sensitive Variables and Outputs
+track: terraform
+topic: sensitive-data
+difficulty: intermediate
+level: practice
+duration_minutes: 35
+order: 21
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-002
+  - TF-003
+
+story: >
+  A security review of JumpToTech Bank's Terraform code found a database
+  password passed as a plain input variable and echoed straight into the
+  plan output — anyone with console access, or a saved copy of a CI log,
+  had it. Nobody meant for that to happen; it is simply what Terraform does
+  by default with any value, secret or not.
+
+  Your task is to mark what is actually sensitive as sensitive, and to
+  understand precisely what that promise does and does not cover.
+
+objectives:
+  - Declare a variable as sensitive, and explain what that changes
+  - Declare an output as sensitive, and read what the CLI does differently
+  - Explain why a sensitive value can still appear in Terraform state
+  - Explain why state must be protected as a secret in its own right
+  - Tell a value that is actually secret apart from one that merely looks private
+
+task:
+  summary: Mark a database password sensitive end to end, and observe exactly what Terraform does and does not hide.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains `versions.tf`. Every check in this lab looks at that
+    directory.
+
+    Use only a fictional, disposable training value for the password —
+    never anything that resembles a real credential.
+
+    Declare two input variables: `service_name` (string, defaulting to
+    `ledger-api`) and `database_password` (string, with **no default** and
+    marked `sensitive = true`).
+
+    Declare a `local_file` resource named `service_manifest`, writing
+    `service-manifest.json`, whose content is the JSON encoding of an
+    object with a single key `service` set to `var.service_name`. Nothing
+    in this configuration writes the password to a file — that is
+    deliberate, not an oversight; keep it that way.
+
+    Publish two outputs: `service_name_output` (the service name, not
+    sensitive), and `database_password_output` (the password, marked
+    `sensitive = true`).
+
+    Apply with the password supplied at the command line —
+    `terraform apply -var="database_password=<any fictional value>"` — and
+    read the apply output. Notice that `database_password_output` prints as
+    `<sensitive>` while `service_name_output` prints normally. Then open
+    `terraform.tfstate` directly and find `database_password_output` in it.
+    Read its value. It is there, in plain text, despite everything you just
+    marked sensitive — `sensitive` controls what the CLI *displays*, not
+    what state *contains*. This is why the state file itself has to be
+    treated as a secret, with access controlled the same way a real
+    credential's would be.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_variable_declared
+    dir: terraform
+    name: database_password
+    has_sensitive: true
+    label: The database_password variable is declared sensitive
+
+  - type: terraform_variable_declared
+    dir: terraform
+    name: database_password
+    has_default: false
+    label: The database_password variable has no default — it must be supplied at apply time
+
+  - type: terraform_variable_declared
+    dir: terraform
+    name: service_name
+    has_sensitive: false
+    label: The service_name variable is correctly left unmarked
+
+  - type: terraform_output_sensitive
+    dir: terraform
+    name: database_password_output
+    expected: true
+    label: The database_password_output is marked sensitive
+
+  - type: terraform_output_sensitive
+    dir: terraform
+    name: service_name_output
+    expected: false
+    label: The service_name_output is correctly left unmarked
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: service_manifest
+    label: The service manifest resource is applied
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: service_manifest
+    attribute: content
+    expected: '{"service":"ledger-api"}'
+    label: The service manifest records the correct service name
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: service_name_output
+    value: ledger-api
+    label: The service_name_output publishes the correct, non-secret value
+
+  - type: file_exists
+    path: terraform/service-manifest.json
+    label: service-manifest.json was created
+
+hints:
+  - level: 1
+    text: >
+      `sensitive = true` can go on a `variable` block and, separately, on an
+      `output` block — they are two different declarations protecting two
+      different moments: the value going *in*, and the value coming *out*.
+      Marking one does not automatically mark the other.
+  - level: 2
+    text: >
+      Read the official pages on input variables and output values, both of
+      which document the `sensitive` argument. A variable with no `default`
+      must be supplied some other way at apply time — `-var`, a `.tfvars`
+      file, or a `TF_VAR_` environment variable all work.
+  - level: 3
+    text: >
+      `variable "database_password" { type = string; sensitive = true }`,
+      with no `default` line at all. `output "database_password_output" { value = var.database_password; sensitive = true }`. Apply with
+      `terraform apply -var="database_password=<something fictional>"` —
+      typing the real flag is what proves the CLI redacts it; reading about
+      `sensitive` is not the same as watching `<sensitive>` print in your
+      own terminal.
+
+references:
+  - title: Terraform language — Input variables, the sensitive argument
+    url: https://developer.hashicorp.com/terraform/language/values/variables#suppressing-values-in-cli-output
+  - title: Terraform language — Output values, the sensitive argument
+    url: https://developer.hashicorp.com/terraform/language/values/outputs#sensitive-suppressing-values-in-cli-output
+  - title: Terraform — Sensitive data in state
+    url: https://developer.hashicorp.com/terraform/language/state/sensitive-data
+
+skills:
+  - terraform.sensitive.variables
+  - terraform.sensitive.outputs
+  - terraform.state.protection
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '4'

@@ -1248,7 +1248,17 @@ export class ContainerLabProvider implements LabProvider {
 
     const argv = ['/usr/bin/find', absolute, '-maxdepth', String(depth), '-type', 'f'];
     if (options.suffix !== undefined) {
-      if (!/^\.[A-Za-z0-9]{1,16}$/.test(options.suffix)) {
+      // A single dot-segment (`.yaml`) was the only shape this ever
+      // accepted. `.tftest.hcl` — a real Terraform file extension with an
+      // embedded dot — is rejected by that pattern; caught live, through
+      // the real platform, grading TF-024 (TF-EXPANSION-005A audit): every
+      // `terraform test` check crashed with `'.tftest.hcl' is not a valid
+      // file suffix`, a 500 no fixture test could have caught, since
+      // fixtures mock `list()` directly and never reach this validation.
+      // Widened to one or more alphanumeric dot-segments; still rejects
+      // anything containing a shell metacharacter, a path separator, or a
+      // wildcard.
+      if (!/^\.[A-Za-z0-9]{1,16}(?:\.[A-Za-z0-9]{1,16}){0,3}$/.test(options.suffix)) {
         throw new Error(`'${options.suffix}' is not a valid file suffix`);
       }
       argv.push('-name', `*${options.suffix}`);

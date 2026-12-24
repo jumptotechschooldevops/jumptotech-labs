@@ -1,0 +1,185 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-049 — a saved plan file applied after the configuration it was
+# saved against had already changed.
+#
+# TF-EXPANSION-007, Phase 2. A genuinely new mechanic for this
+# curriculum — not reused from TF-011 (which teaches *saving and
+# reading* a plan, never a stale one), TF-028 (state locking under
+# concurrent apply), or TF-035 (drift + lock + a broken pipeline script).
+#
+# Confirmed by hand before this lab shipped, against the real sandbox
+# image: `terraform plan -out=deploy.tfplan`, then editing `main.tf` to a
+# different version afterward, then running `terraform apply
+# deploy.tfplan` produces **no error and no warning at all** — it
+# silently applies the plan exactly as saved, writing the *old*
+# configuration's values to real disk, even though the current `main.tf`
+# on disk says something completely different. This genuinely
+# reproduces in this Terraform version; it is not a hypothetical risk.
+# ---------------------------------------------------------------------------
+id: TF-049
+slug: tf-049-production-deployment-troubleshooting
+title: 'Interview Challenge: Production Deployment Troubleshooting'
+track: terraform
+topic: workflow
+difficulty: advanced
+level: challenge
+duration_minutes: 35
+
+order: 52
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-011
+  - TF-004
+
+story: >
+  Interview challenge — independent diagnosis, minimal guidance.
+
+  Context: this service's deployment runbook says to save a plan file
+  ahead of a change window, then apply that exact saved plan when the
+  window opens — a common pattern meant to guarantee the apply does
+  only what was reviewed. Between saving the plan and the window
+  opening, a teammate's change landed in the same directory.
+
+  What's expected: follow the runbook as written, notice what actually
+  gets deployed, and figure out why a saved plan can stop matching
+  reality without ever telling you so.
+
+  Constraints: the real, current configuration — not whatever was true
+  when the plan was saved — is always what "correct" means here.
+
+  Time estimate: 35 minutes.
+
+  Success criteria: the final applied deployment manifest matches the
+  current configuration, not the stale plan; a written review explains,
+  specifically, why the saved plan stopped being safe to apply and what
+  you did about it.
+
+objectives:
+  - Save and apply a Terraform plan file, observing it exactly as written
+  - Recognize that a stale saved plan applies silently, with no error
+  - Recover by re-planning against the current configuration
+  - Explain in writing why this specific failure mode produces no warning
+
+task:
+  summary: Follow a deployment runbook that applies a saved plan, discover it silently deployed stale values, and fix it by replanning against the current configuration.
+  description: >
+    Work in the `terraform` directory. It already contains `versions.tf`
+    and a `main.tf` declaring `local_file.deployment_manifest` at version
+    `1.0.0`, 2 replicas.
+
+    **Step 1 — save a plan, per the runbook.** Run `terraform init`,
+    then `terraform plan -out=deploy.tfplan`. Do not apply it yet.
+
+    **Step 2 — a teammate's change lands.** Copy
+    `incoming-change.tf.seed` over `main.tf` (`cp incoming-change.tf.seed
+    main.tf`) — this simulates a commit landing in the same directory
+    after your plan was saved, before anyone applied it.
+
+    **Step 3 — follow the runbook.** The runbook says to apply the saved
+    plan: `terraform apply deploy.tfplan`. Do exactly that, then read
+    `deployment-manifest.json` and compare it against the current
+    `main.tf`. Investigate why they disagree, and what that means about
+    whether a saved plan is still safe to apply once time has passed.
+
+    **Step 4 — fix it.** Deploy the actual current configuration
+    correctly, so the real, applied manifest matches what `main.tf`
+    currently says — not the stale plan.
+
+    Write `DEPLOYMENT-REVIEW.md` in the lab root with two sections:
+    specifically why the saved plan was no longer safe to apply, and
+    specifically what you did instead.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/incoming-change.tf.seed
+      path: terraform/incoming-change.tf.seed
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The starter deployment configuration is present
+    - type: file_exists
+      path: terraform/incoming-change.tf.seed
+      label: The simulated incoming change is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: deployment_manifest
+    attribute: content
+    expected: '{"replicas":5,"version":"2.0.0"}'
+    label: The real applied manifest matches the current configuration, not the stale saved plan
+
+  - type: file_exists
+    path: DEPLOYMENT-REVIEW.md
+    label: The deployment review exists at the lab root
+  - type: file_content
+    path: DEPLOYMENT-REVIEW.md
+    contains: '## Why the saved plan was no longer safe to apply'
+    label: The review explains why the stale plan was unsafe
+  - type: file_content
+    path: DEPLOYMENT-REVIEW.md
+    contains: stale
+    label: The review uses the specific, correct vocabulary for the failure mode
+  - type: file_content
+    path: DEPLOYMENT-REVIEW.md
+    contains: '## What I did instead'
+    label: The review states the specific corrective action taken
+  - type: file_content_absent
+    path: DEPLOYMENT-REVIEW.md
+    contains: Lorem ipsum
+    label: The review is genuinely written, not placeholder text
+
+hints:
+  - level: 1
+    text: >
+      Investigation direction: a saved plan file is a snapshot of one
+      moment. Before trusting it, ask what could be true now that wasn't
+      true at the moment it was saved — and whether anything in
+      `terraform apply <planfile>`'s own behavior would ever tell you
+      that on its own.
+  - level: 2
+    text: >
+      Relevant Terraform concept: `terraform apply` against a saved plan
+      file applies exactly the actions recorded in that file. It does
+      not re-read the current configuration to check whether anything
+      has changed since the plan was saved — that check is the caller's
+      responsibility, not something the command does for you.
+  - level: 3
+    text: >
+      Specific troubleshooting guidance: a stale plan file cannot be
+      "updated" in place — the fix is to discard it and run
+      `terraform plan` again, fresh, against the configuration as it
+      actually stands right now, and apply that new plan instead.
+
+references:
+  - title: Terraform CLI — terraform apply
+    url: https://developer.hashicorp.com/terraform/cli/commands/apply
+  - title: Terraform CLI — terraform plan
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
+
+skills:
+  - terraform.incident-response.deployment-troubleshooting
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '6'

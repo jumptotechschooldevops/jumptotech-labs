@@ -1,0 +1,315 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-010 — troubleshooting a configuration someone else left broken.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 3 "Core Terraform workflow"
+#   3c — "Execute plan, apply and destroy" / recognising and correcting
+#        configuration errors as part of that workflow
+#
+# Official sources, read on 2026-12-24:
+#   · Terraform CLI — terraform validate
+#   · Terraform CLI — terraform plan
+#   · Terraform language — References to values
+#   · Terraform language — Module blocks
+#
+# ## TF-EXPANSION-003: built on the TF-EXPANSION-002 verification upgrade
+#
+# This lab was blocked after TF-EXPANSION-001 because its `audit` module's
+# resource lived inside a module the verifier could not address distinctly
+# from the root. TF-EXPANSION-002 fixed that — see
+# docs/terraform-expansion/07-module-state-support.md — and this lab's
+# grading reads `module.audit.local_file.audit_policy` directly, the same
+# way TF-007 reads its own module-scoped resources.
+#
+# `terraform_formatted` was explicitly deferred in TF-EXPANSION-002 (it
+# needs a sandbox-provider capability the Terraform provider does not
+# declare) and is not required here. The task description asks the student
+# to run `terraform fmt` and `terraform validate` themselves as part of a
+# realistic troubleshooting workflow; neither is graded automatically, and
+# this lab does not claim either command was run — see
+# docs/terraform-expansion/13-tf010-troubleshooting-lab.md for that
+# distinction stated in full.
+#
+# ## Five independent faults, seeded deliberately invalid
+#
+# `setup.verify` below checks only that the files arrived — not that the
+# configuration is valid, because it deliberately is not. Every
+# student-facing label in `requirements:` states a goal rather than naming
+# the fault, so the checklist does not hand over the diagnosis. The five
+# faults (a variable type that rejects its own default, a resource
+# reference typo, a missing required module argument, a reference to an
+# attribute that does not exist, and a typo'd local-value reference) were
+# each confirmed, fault by fault, against the real Terraform CLI before
+# this lab shipped — see
+# docs/terraform-expansion/13-tf010-troubleshooting-lab.md
+# §"Progressive diagnosis, confirmed against the real CLI" for the full
+# transcript of fixing them one at a time and watching each next error
+# appear.
+# ---------------------------------------------------------------------------
+id: TF-010
+slug: tf-010-troubleshooting
+title: Troubleshooting a Broken Configuration
+track: terraform
+topic: troubleshooting
+difficulty: advanced
+level: challenge
+duration_minutes: 60
+order: 18
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-007
+
+story: >
+  You are the on-call platform engineer. A developer merged a Terraform
+  change to the ledger service's configuration on Friday afternoon, and the
+  pipeline has been failing since. The engineer who wrote it is on leave
+  until next week, and nobody reviewed it closely enough to say what is
+  wrong — only that `terraform apply` never got past the first error.
+
+  You have the configuration, the Terraform CLI, and the same tools you
+  would reach for on any broken project: `terraform validate` and
+  `terraform plan`. Nothing here is a trick question with one hidden typo —
+  there is more than one problem, of genuinely different kinds, and fixing
+  the first one is usually what makes the second one visible.
+
+objectives:
+  - Read a Terraform error back to the file and line that caused it
+  - Distinguish a type error, a broken reference, and a missing module argument
+  - Fix problems one at a time and recognise genuine progress versus a new failure
+  - Repair a configuration without changing what it is meant to produce
+  - Confirm the result by reading applied state and outputs, not by assuming
+
+task:
+  summary: Diagnose and repair a Terraform configuration that will not apply, until it produces the intended settings, runbook, and audit policy.
+  description: >
+    Work in the `terraform` directory of your lab environment. It holds the
+    ledger service's configuration exactly as it was left, and every check
+    in this lab looks at that directory.
+
+    The configuration is meant to produce three things:
+
+      - `settings.json`, recording the service name and environment, from
+        the `service_name` and `environment` input variables;
+      - `runbook.md`, whose text names the settings file by its actual
+        filename — read from the resource that creates it, not typed in —
+        followed by a one-line summary built from the service name;
+      - `audit-prod.json`, produced by the `audit` module, recording the
+        environment and a retention period. The compliance policy for this
+        service is **30 days**, and the module has no default for it — the
+        root configuration must supply it.
+
+    Two outputs must work: `settings_path` and `audit_policy_path`, each
+    reporting where its file was written.
+
+    It does not work yet. Run `terraform init`, then `terraform validate`,
+    then `terraform plan`, in that order. Terraform reports the first
+    blocking problem it finds — fix it, then run `validate` again, because
+    the next problem is often invisible until the one in front of it is
+    gone. Read the file and line Terraform names in each error; that is
+    where the fix belongs, not necessarily where the symptom shows up.
+
+    Do not change what the configuration is meant to produce — the service
+    name in `terraform.tfvars`, the environment default, the retention
+    period, or any of the file names. Repair the configuration so that it
+    produces them as specified above.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/variables.tf
+      path: terraform/variables.tf
+      mode: '644'
+    - source: setup/terraform.tfvars
+      path: terraform/terraform.tfvars
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/outputs.tf
+      path: terraform/outputs.tf
+      mode: '644'
+    - source: setup/modules/audit/main.tf
+      path: terraform/modules/audit/main.tf
+      mode: '644'
+    - source: setup/modules/audit/variables.tf
+      path: terraform/modules/audit/variables.tf
+      mode: '644'
+    - source: setup/modules/audit/outputs.tf
+      path: terraform/modules/audit/outputs.tf
+      mode: '644'
+  # Only file presence is checked here. The configuration is deliberately
+  # invalid at hand-over, so a validity check would fail the lab's own
+  # setup, and the student would never see it.
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The ledger service's configuration is present
+    - type: file_exists
+      path: terraform/variables.tf
+      label: The input variables are present
+    - type: file_exists
+      path: terraform/outputs.tf
+      label: The outputs file is present
+    - type: directory_exists
+      path: terraform/modules/audit
+      label: The audit module is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: settings
+    label: The service settings resource is applied
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: settings
+    attribute: content
+    expected: '{"environment":"prod","service":"ledger-api"}'
+    label: The settings record the correct service and environment
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: runbook
+    label: The runbook resource is applied
+
+  - type: terraform_resource_references
+    dir: terraform
+    resource_type: local_file
+    name: runbook
+    attribute: content
+    references: local_file.settings
+    referenced_attribute: filename
+    label: The runbook names the settings file by reference, not by a typed-in filename
+
+  - type: file_content
+    path: terraform/runbook.md
+    contains: 'LEDGER-API is live'
+    label: The runbook carries the service summary line
+
+  - type: terraform_module_input
+    dir: terraform
+    module: audit
+    input: retention_days
+    expected: 30
+    label: The audit module is given the 30-day retention period the policy requires
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: audit_policy
+    module: module.audit
+    label: The audit module's policy resource is applied
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: audit_policy
+    module: module.audit
+    attribute: content
+    expected: '{"environment":"prod","retention_days":30}'
+    label: The audit policy records the correct environment and retention period
+
+  - type: terraform_output_references
+    dir: terraform
+    name: settings_path
+    reaches:
+      - local_file.settings
+    label: The settings_path output is derived from the settings resource
+
+  - type: terraform_output_references
+    dir: terraform
+    name: audit_policy_path
+    reaches:
+      - module.audit
+    label: The audit_policy_path output is derived from the audit module
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: settings_path
+    value: settings.json
+    label: The settings path is published correctly
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: audit_policy_path
+    value: audit-prod.json
+    label: The audit policy path is published correctly
+
+  - type: file_exists
+    path: terraform/settings.json
+    label: settings.json was created
+  - type: file_exists
+    path: terraform/runbook.md
+    label: runbook.md was created
+  - type: file_exists
+    path: terraform/audit-prod.json
+    label: audit-prod.json was created
+
+hints:
+  - level: 1
+    text: >
+      Run the three diagnostic commands in order before changing anything,
+      and read the file and line number each error names. Terraform stops
+      at the first blocking problem it finds, so fixing one is usually what
+      reveals the next — that is progress, not a new failure appearing from
+      nowhere.
+  - level: 2
+    text: >
+      The problems here are of genuinely different kinds: one stops the
+      configuration from type-checking at all, one is a reference to a
+      resource under a name that was never declared, one is a reference to
+      an attribute that resource does not have, one is a module call
+      missing something its interface requires, and one is a typo in a
+      local value's own name. None of them are formatting — `terraform fmt`
+      will not find any of these for you.
+  - level: 3
+    text: >
+      Compare every `var.` and `local.` reference against the names
+      actually declared in `variables.tf` and the `locals` block —
+      Terraform's "reference to undeclared" errors name the exact symbol it
+      could not find. Compare every resource reference
+      (`local_file.<name>`) against the resource labels actually used in
+      `main.tf`. Check what `modules/audit/variables.tf` requires against
+      what the `module "audit"` block in `main.tf` actually passes — the
+      compliance retention period is 30 days. And check a variable's
+      declared `type` against the default value underneath it; Terraform
+      checks that the two agree before anything else runs.
+
+references:
+  - title: Terraform CLI — terraform validate
+    url: https://developer.hashicorp.com/terraform/cli/commands/validate
+  - title: Terraform CLI — terraform plan
+    url: https://developer.hashicorp.com/terraform/cli/commands/plan
+  - title: Terraform language — References to values
+    url: https://developer.hashicorp.com/terraform/language/expressions/references
+  - title: Terraform language — Module blocks
+    url: https://developer.hashicorp.com/terraform/language/modules/syntax
+  - title: Terraform language — Input variables
+    url: https://developer.hashicorp.com/terraform/language/values/variables
+
+skills:
+  - terraform.troubleshoot.validate
+  - terraform.troubleshoot.plan
+  - terraform.troubleshoot.references
+  - terraform.modules.inputs
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '3'

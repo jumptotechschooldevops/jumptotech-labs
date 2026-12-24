@@ -1,0 +1,190 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-033 — Capstone: diagnose and ship under time pressure. The same
+# troubleshooting lesson as TF-010, deliberately kept flat (no modules) so
+# the exercise stays about reading Terraform's own error output fast, not
+# about module addressing — and scoped to a tighter duration to match the
+# scenario's framing.
+#
+# Instructor-only fault list (not disclosed to students — do not add this
+# table's contents to task.description):
+#
+#   1. variables.tf    — release_channel: type = number, default = "canary"
+#      (a string)              → Invalid default value for variable
+#   2. main.tf          — status_page's content references
+#      local_file.release_note (missing the s)
+#                               → Reference to undeclared resource
+#   3. main.tf          — same line, local.deploy_tags (plural; the real
+#      local is deploy_tag)    → Reference to undeclared local value
+#   4. outputs.tf       — status_page_path reads
+#      local_file.status_page.not_a_real_attribute
+#                               → Unsupported attribute
+#
+# Confirmed against the real CLI (1.14.6) before this lab shipped: the
+# four faults surface one at a time as each prior one is fixed, in exactly
+# this order — never two independent ones at once, unlike TF-010's fixture
+# (a difference worth knowing, not a discrepancy: the undeclared-local and
+# undeclared-resource references here sit in the same string-interpolated
+# expression, so Terraform reports the first one it reaches in that
+# expression before reporting the next).
+# ---------------------------------------------------------------------------
+id: TF-033
+slug: tf-033-capstone-under-pressure
+title: 'Capstone: Diagnose and Ship Under Time Pressure'
+track: terraform
+topic: capstone
+difficulty: advanced
+level: challenge
+duration_minutes: 30
+
+order: 34
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-010
+
+story: >
+  A hotfix needs to ship before the end of the on-call shift. The
+  configuration someone started is broken in more than one place, and
+  the deadline does not move - you have to find and fix every fault
+  yourself, reading Terraform's own error output, with no one available
+  to walk you through it.
+
+objectives:
+  - Diagnose multiple independent faults in a flat configuration under time pressure
+  - Distinguish a type error from a broken reference from a bad attribute path, from the error message alone
+  - Fix each fault at its root cause, not by renaming the error away
+  - Confirm every fix against the real CLI, not by assumption
+  - Ship a configuration that applies clean, with correct outputs
+
+task:
+  summary: Diagnose and fix every fault in this broken configuration, then apply it successfully with correct outputs - there is no module involved, only reading the errors fast and fixing the right thing.
+  description: >
+    Work in the `terraform` directory. The configuration there does not
+    currently validate. Run `terraform init`, then `terraform validate`
+    repeatedly as you fix each problem it reports - fixing one is usually
+    what reveals the next.
+
+    Do not change what the configuration is meant to produce:
+    `terraform.tfvars` supplies `service_name = "checkout-api"` and must
+    stay that way. `release_channel`'s default must remain a sensible
+    channel name as a string (any reasonable value - `"stable"` is a safe
+    choice to use in the fixed configuration's type, the student is free
+    to keep "canary" as a string instead of a number).
+
+    When you are done, `terraform apply` must succeed, and:
+
+      - `release-notes.json` must contain the service name and channel;
+      - `status.md` must reference the release notes' own filename
+        (not a typed-in string) and the deploy tag local value, rendered
+        correctly;
+      - the `status_page_path` output must publish `status.md`'s actual
+        filename, not a typed-in string or a broken attribute path.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+    - source: setup/variables.tf
+      path: terraform/variables.tf
+      mode: '644'
+    - source: setup/main.tf
+      path: terraform/main.tf
+      mode: '644'
+    - source: setup/outputs.tf
+      path: terraform/outputs.tf
+      mode: '644'
+    - source: setup/terraform.tfvars
+      path: terraform/terraform.tfvars
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/main.tf
+      label: The broken starter configuration is present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: release_notes
+    label: The release notes resource is applied
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: release_notes
+    attribute: content
+    expected: '{"channel":"canary","service":"checkout-api"}'
+    label: The release notes record the correct service and channel
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: status_page
+    label: The status page resource is applied
+  - type: terraform_resource_references
+    dir: terraform
+    resource_type: local_file
+    name: status_page
+    attribute: content
+    references: local_file.release_notes
+    referenced_attribute: filename
+    label: The status page genuinely references the release notes' own filename
+  - type: file_content
+    path: terraform/status.md
+    contains: 'Tag: checkout-api-canary'
+    label: The status page renders the correct deploy tag
+
+  - type: terraform_output_references
+    dir: terraform
+    name: status_page_path
+    reaches:
+      - local_file.status_page
+    label: Output status_page_path is derived from the status page resource
+  - type: terraform_output_equals
+    dir: terraform
+    name: release_notes_path
+    value: release-notes.json
+    label: Output release_notes_path publishes the correct filename
+
+hints:
+  - level: 1
+    text: >
+      Run `terraform validate` after every single fix, not only at the
+      end - it tells you exactly what is still broken, one problem at a
+      time, which is faster than reading the whole configuration hunting
+      for faults by eye.
+  - level: 2
+    text: >
+      A type error on a variable's own default blocks everything else
+      from even being checked - fix that one first regardless of what
+      order the errors seem to suggest.
+  - level: 3
+    text: >
+      Two of the remaining problems sit inside the same string
+      interpolation in `main.tf` - an undeclared resource reference and an
+      undeclared local value, right next to each other on one line. Fixing
+      one reveals the other was still there.
+
+references:
+  - title: Terraform CLI — validate
+    url: https://developer.hashicorp.com/terraform/cli/commands/validate
+  - title: Terraform language — resource references and the dependency graph
+    url: https://developer.hashicorp.com/terraform/language/resources/behavior
+
+skills:
+  - terraform.capstone.troubleshooting
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '3'

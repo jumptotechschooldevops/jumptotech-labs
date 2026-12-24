@@ -1,0 +1,198 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# TF-015 — module composition: a module that calls another module.
+#
+# Official objective this lab practises:
+#   Terraform Associate (004), domain 5 "Terraform modules"
+#   5c — "Describe variable scope between modules and child modules"
+#
+# TF-EXPANSION-005. Buildable entirely on TF-EXPANSION-002's module-aware
+# state addressing — the same nested-module address format
+# (`module.<outer>.module.<inner>.<type>.<name>`) already confirmed real
+# in TF-022's migration lab. No new verifier capability was needed.
+# ---------------------------------------------------------------------------
+id: TF-015
+slug: tf-015-module-composition
+title: 'Module Composition: Calling a Module from a Module'
+track: terraform
+topic: modules
+difficulty: advanced
+level: challenge
+duration_minutes: 45
+order: 28
+
+environment:
+  provider: terraform
+  isolation: container
+
+prerequisites:
+  - TF-007
+
+story: >
+  JumpToTech's platform team has an `application` module (from your
+  earlier work) and now wants a higher-level `environment` module that
+  wires together everything a new environment needs — network
+  configuration, an application deployment, anything else that gets added
+  later — so the root configuration for any environment is just one module
+  call, not a growing list of unrelated ones.
+
+objectives:
+  - Call a module from inside another module, not only from the root
+  - Read a doubly-nested module resource address
+  - Pass a value from a module's own variable down into the module it calls
+  - Read a value back up through two levels of module output
+  - Explain why a module's own variables are not visible to the modules it calls
+
+task:
+  summary: Build a network module, then an environment module that calls it, then call the environment module once from the root.
+  description: >
+    Work in the `terraform` directory of your lab environment. It already
+    contains `versions.tf`. Every check in this lab looks at that
+    directory and the modules you create inside it.
+
+    Build a module at `modules/network`, with its own `variables.tf`
+    declaring `environment` (string), a `main.tf` with a `local_file`
+    resource named `network_config` writing `network-<environment>.json`
+    with content recording the environment and a fixed CIDR block
+    `10.0.0.0/16`, and an `outputs.tf` publishing `network_config_path`.
+
+    Build a second module at `modules/environment`, with its own
+    `variables.tf` declaring `environment_name` (string). Inside it, call
+    the `network` module — `source = "../network"` — passing
+    `environment = var.environment_name`. Also declare, directly inside
+    `environment`, a `local_file` resource named `environment_manifest`
+    writing `environment-<environment_name>.json`, whose content records
+    the environment name and the network module's own
+    `network_config_path` output. Publish two outputs from `environment`:
+    `manifest_path` and `network_path` (the network module's own output,
+    passed up).
+
+    In the root configuration, call `environment` once —
+    `module "production" { source = "./modules/environment"; environment_name = "production" }` — and publish two root outputs,
+    `production_manifest` and `production_network`, each reading the
+    corresponding output from `module.production`.
+
+    Apply, then run `terraform state list` and find
+    `module.production.module.network.local_file.network_config` —
+    a resource two modules deep, addressed by naming both module calls in
+    order.
+
+setup:
+  files:
+    - source: setup/versions.tf
+      path: terraform/versions.tf
+      mode: '644'
+  verify:
+    - type: file_exists
+      path: terraform/versions.tf
+      label: The provider requirements are present
+
+requirements:
+  - type: terraform_initialized
+    dir: terraform
+    label: Terraform is initialised in the terraform directory
+
+  - type: terraform_module_exists
+    dir: terraform
+    name: production
+    source: ./modules/environment
+    label: The root calls the environment module once, as "production"
+
+  - type: terraform_module_input
+    dir: terraform
+    module: production
+    input: environment_name
+    expected: production
+    label: The production call names its environment
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: environment_manifest
+    module: module.production
+    label: The environment module's own manifest resource is applied
+
+  - type: terraform_resource_exists
+    dir: terraform
+    resource_type: local_file
+    name: network_config
+    module: module.production.module.network
+    label: The nested network module's resource is applied, two modules deep
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: network_config
+    module: module.production.module.network
+    attribute: content
+    expected: '{"cidr":"10.0.0.0/16","environment":"production"}'
+    label: The nested network config carries the correct environment and CIDR
+
+  - type: terraform_resource_attribute_equals
+    dir: terraform
+    resource_type: local_file
+    name: environment_manifest
+    module: module.production
+    attribute: content
+    expected: '{"environment":"production","network_path":"network-production.json"}'
+    label: The environment manifest's content is derived from the nested module's own output
+
+  - type: terraform_output_equals
+    dir: terraform
+    name: production_manifest
+    value: environment-production.json
+    label: The root publishes the environment manifest path
+  - type: terraform_output_equals
+    dir: terraform
+    name: production_network
+    value: network-production.json
+    label: The root publishes the nested network config path, passed up through two levels
+
+  - type: file_exists
+    path: terraform/network-production.json
+    label: network-production.json was created
+  - type: file_exists
+    path: terraform/environment-production.json
+    label: environment-production.json was created
+
+hints:
+  - level: 1
+    text: >
+      A module calling another module works exactly like the root calling
+      a module — the inner module has no idea whether its caller is the
+      root or another module. Nesting is just module blocks inside module
+      blocks.
+  - level: 2
+    text: >
+      `module.network.network_config_path` is readable inside
+      `modules/environment`'s own files, because that's where the `module
+      "network"` call lives. It is not automatically readable at the root —
+      the root only ever sees what `modules/environment` itself chooses to
+      publish as its own outputs.
+  - level: 3
+    text: >
+      A nested module's state address reads left to right, outer to inner:
+      `module.production.module.network.local_file.network_config`. If a
+      root output comes back empty, trace it one level at a time — does
+      `modules/environment` actually publish the value you're trying to
+      read at the root, and does `modules/network` actually publish the
+      value `modules/environment` is trying to read from it?
+
+references:
+  - title: Terraform language — Modules overview
+    url: https://developer.hashicorp.com/terraform/language/modules
+  - title: Terraform language — Module blocks
+    url: https://developer.hashicorp.com/terraform/language/modules/syntax
+  - title: Terraform CLI — Resource address syntax
+    url: https://developer.hashicorp.com/terraform/cli/state/resource-addressing
+
+skills:
+  - terraform.modules.compose
+  - terraform.modules.nested-addressing
+
+certification:
+  - certification: TERRAFORM-ASSOCIATE-004
+    relevant: true
+    domains:
+      - '5'
