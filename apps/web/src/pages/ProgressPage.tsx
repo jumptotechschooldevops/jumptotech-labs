@@ -30,7 +30,7 @@ import {
   StageStatusBadge,
 } from '../components/LearningPath';
 import { Badge, LoadingState, PageHeader, ProgressBar } from '../components/ui';
-import { FLAGSHIP_PATH_ID, gapSkills, useLearningPath, useProgressLookup } from '../lib/learningPath';
+import { gapSkills, useLearningPath, usePrimaryLearningPathId, useProgressLookup } from '../lib/learningPath';
 
 function TrackProgressCard({ track }: { track: TrackProgress }) {
   return (
@@ -81,7 +81,8 @@ function TrackProgressCard({ track }: { track: TrackProgress }) {
 }
 
 function LearningPathSections() {
-  const { definition, progress, reloadDefinition, reloadProgress } = useLearningPath(FLAGSHIP_PATH_ID);
+  const primaryPathId = usePrimaryLearningPathId();
+  const { definition, progress, reloadDefinition, reloadProgress } = useLearningPath(primaryPathId);
   const lookup = useProgressLookup(progress.data);
   const path = definition.data;
 

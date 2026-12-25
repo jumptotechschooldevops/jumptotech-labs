@@ -24,6 +24,20 @@ import type {
 /** The flagship path: the Learning Path link and the dashboard panel open it. */
 export const FLAGSHIP_PATH_ID = 'devops-engineer';
 
+/**
+ * The cybersecurity path, added alongside the 60-lab cybersecurity track
+ * (PLATFORM-INTEGRATION-003/004). There is no persisted "primary track" on a
+ * student record, so every page that used to assume DevOps now checks both
+ * known paths and prefers whichever one the student actually has progress in
+ * — see {@link pathIdForTrack} and {@link primaryLearningPathId}.
+ */
+export const CYBERSECURITY_PATH_ID = 'cybersecurity-analyst';
+
+/** Which learning path a lab's recommendation/progress belongs to, by track. */
+export function pathIdForTrack(track: string | undefined): string {
+  return track === 'cybersecurity' ? CYBERSECURITY_PATH_ID : FLAGSHIP_PATH_ID;
+}
+
 export interface Loadable<T> {
   status: 'loading' | 'ready' | 'error';
   data: T | null;
@@ -78,6 +92,35 @@ export function useLearningPath(pathId: string) {
 /** A 400 or 404 for the path id: the address is wrong, not the platform. */
 export function isUnknownPath(error: ApiError | null): boolean {
   return error?.code === 'LEARNING_PATH_NOT_FOUND' || error?.code === 'INVALID_LEARNING_PATH_ID';
+}
+
+/**
+ * Which path the dashboard/progress panels should open for this student.
+ *
+ * There is no stored "my track" on a student record, so this asks both known
+ * paths for progress and prefers whichever one the student has actually
+ * touched (completed or in-progress labs). Defaults to the DevOps path when
+ * neither has any activity yet, or when the cybersecurity lookup fails for a
+ * reason other than "not found" — a fresh or DevOps-only student keeps the
+ * exact behaviour this page had before the cybersecurity path existed.
+ */
+export function usePrimaryLearningPathId(): string {
+  const [pathId, setPathId] = useState(FLAGSHIP_PATH_ID);
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getLearningPathProgress(CYBERSECURITY_PATH_ID)
+      .then((progress) => {
+        if (cancelled) return;
+        const touched = progress.overall.labs.completed + progress.overall.labs.inProgress > 0;
+        if (touched) setPathId(CYBERSECURITY_PATH_ID);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return pathId;
 }
 
 export interface ProgressLookup {

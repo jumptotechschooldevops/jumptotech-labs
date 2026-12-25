@@ -457,20 +457,28 @@ function Groups({ data, send, group }: { data: Data; send: (c: Command) => void;
 }
 
 function History({ w }: { w: Work }) {
+  // Open by default, and newest first, when the latest event is a revision
+  // request: that is exactly the moment a student needs to see *why* before
+  // they retry, not scroll past every earlier attempt to find it.
+  const latest = w.history[w.history.length - 1];
+  const needsAttention = latest?.kind === 'revision';
   return (
-    <details>
+    <details open={needsAttention}>
       <summary>View results & feedback · {w.history.length} events</summary>
       {w.history.length === 0 && 'No submissions yet.'}
-      {w.history.map((h, i) => (
-        <p key={i}>
-          <strong>
-            {h.kind} · {date(h.time)}
-          </strong>{' '}
-          {h.score !== undefined && h.score + '%'} {h.passed?.join(', ')}
-          <br />
-          {h.text} {h.reason}
-        </p>
-      ))}
+      {[...w.history]
+        .map((h, i) => ({ h, i }))
+        .reverse()
+        .map(({ h, i }) => (
+          <p key={i}>
+            <strong>
+              {h.kind} · {date(h.time)}
+            </strong>{' '}
+            {h.score !== undefined && h.score + '%'} {h.passed?.join(', ')}
+            <br />
+            {h.text} {h.reason}
+          </p>
+        ))}
     </details>
   );
 }
@@ -916,7 +924,7 @@ function Dashboard({
   );
 }
 
-export type AssignmentNotice = { id: string; assignmentId: string; kind: string; text: string };
+export type AssignmentNotice = { id: string; assignmentId: string; kind: string; text: string; time: number };
 export interface NotificationChannel {
   deliver(notice: AssignmentNotice): Promise<void>;
 }
@@ -925,14 +933,14 @@ export function notifications(data: Data) {
   for (const t of data.tasks) {
     const w = t.work[0];
     if (!w || t.archived) continue;
-    const add = (kind: string, text: string) => {
+    const add = (kind: string, text: string, time: number) => {
       const id = t.id + ':' + kind;
-      items.set(id, { id, assignmentId: t.id, kind, text: t.title + ' · ' + text });
+      items.set(id, { id, assignmentId: t.id, kind, text: t.title + ' · ' + text, time });
     };
-    add('assigned', t.opens > data.now ? 'Scheduled' : 'Assigned');
-    if (w.overdue) add('overdue', 'Overdue');
-    else if (w.available && w.due - data.now <= 86400000) add('due', 'Due within 24 hours');
-    if (w.complete) add('done', 'Completed');
+    add('assigned', t.opens > data.now ? 'Scheduled' : 'Assigned', t.opens);
+    if (w.overdue) add('overdue', 'Overdue', w.due);
+    else if (w.available && w.due - data.now <= 86400000) add('due', 'Due within 24 hours', data.now);
+    if (w.complete) add('done', 'Completed', w.history.findLast((e) => e.kind !== 'submit')?.time ?? w.due);
     w.history.forEach((e, i) => {
       if (e.kind !== 'submit')
         add(
@@ -942,10 +950,13 @@ export function notifications(data: Data) {
             date(e.time) +
             ' ' +
             e.text,
+          e.time,
         );
     });
   }
-  return [...items.values()];
+  // Newest first — a student should not have to scroll past weeks-old
+  // "Assigned" notices to find the revision request that was just posted.
+  return [...items.values()].sort((a, b) => b.time - a.time);
 }
 function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
   const [filter, set] = useState('All');
@@ -957,13 +968,23 @@ function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
     .filter((t) => t.work[0]!.due >= data.now)
     .sort((a, b) => a.work[0]!.due - b.work[0]!.due);
   const completed = data.tasks.filter((t) => t.work[0]?.complete).length;
-  const tasks = data.tasks.filter(
-    (t) =>
-      filter === 'All' ||
-      (filter === 'Remaining' && remaining.includes(t)) ||
-      t.work[0]?.status === filter ||
-      (filter === 'Overdue' && t.work[0]?.overdue),
-  );
+  const tasks = data.tasks
+    .filter(
+      (t) =>
+        filter === 'All' ||
+        (filter === 'Remaining' && remaining.includes(t)) ||
+        t.work[0]?.status === filter ||
+        (filter === 'Overdue' && t.work[0]?.overdue),
+    )
+    // New/open assignments first, completed ones last — otherwise a just-created
+    // assignment can land below work that is already done, with nothing telling
+    // the student it needs attention.
+    .sort((a, b) => {
+      const doneA = a.work[0]?.complete ? 1 : 0;
+      const doneB = b.work[0]?.complete ? 1 : 0;
+      if (doneA !== doneB) return doneA - doneB;
+      return (a.work[0]?.due ?? 0) - (b.work[0]?.due ?? 0);
+    });
   return (
     <>
       <section>
@@ -1013,8 +1034,12 @@ function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
               <p>Technical passes require separate instructor approval. Save your evidence before ending each lab.</p>
             )}
             <p>
-              Assigned {date(t.opens, t.zone)} · Due {date(w.due, t.zone)} ·{' '}
-              {mins > 0 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm left' : 'Deadline reached'}
+              Assigned {date(t.opens, t.zone)} · Due {date(w.due, t.zone)}
+              {!w.complete && (
+                <>
+                  {' '}· {mins > 0 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm left' : 'Deadline reached'}
+                </>
+              )}
             </p>
             {t.optional && w.due < data.now && !t.late && !w.complete && <p>Optional practice closed.</p>}
             {!w.available &&
@@ -1057,8 +1082,11 @@ function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
               (!w.started ? (
                 <button onClick={() => send({ ...cmd, action: 'start' })}>Start assignment</button>
               ) : (
-                <details open={!w.attempts}>
+                <details open={!w.attempts || w.history[w.history.length - 1]?.kind === 'revision'}>
                   <summary>{w.attempts ? 'Retry' : 'Continue assignment'}</summary>
+                  {w.history[w.history.length - 1]?.kind === 'revision' && (
+                    <p>Your instructor asked for a revision — see "View results & feedback" above before you resubmit.</p>
+                  )}
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();

@@ -59,7 +59,7 @@ import { ErrorNotice } from '../components/ErrorNotice';
 import { IdleWarning } from '../components/IdleWarning';
 import { LabBrief } from '../components/LabBrief';
 import { LabTerminal, type LabTerminalHandle, type TerminalEvent } from '../components/LabTerminal';
-import { FLAGSHIP_PATH_ID } from '../lib/learningPath';
+import { pathIdForTrack } from '../lib/learningPath';
 import { LabTimer } from '../components/LabTimer';
 import { Recommendation, recommendsLab } from '../components/LearningPath';
 import { VerificationPanel, type VerifyState } from '../components/VerificationPanel';
@@ -1197,13 +1197,13 @@ export function WorkspacePage({ labId }: { labId: string }) {
  * complete, progress cannot be read — shows nothing, and the summary keeps its
  * link to the path page.
  */
-function useNextLabAfter(labId: string, enabled: boolean): LearningRecommendation | null {
+function useNextLabAfter(labId: string, track: string, enabled: boolean): LearningRecommendation | null {
   const [next, setNext] = useState<LearningRecommendation | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     Promise.resolve()
-      .then(() => api.getLearningPathProgress(FLAGSHIP_PATH_ID))
+      .then(() => api.getLearningPathProgress(pathIdForTrack(track)))
       .then((progress) => {
         const recommendation = progress?.recommendation;
         if (cancelled || !recommendation || !recommendsLab(recommendation) || recommendation.labId === labId) return;
@@ -1237,7 +1237,7 @@ function FinalSummary({
   launchError: ApiError | null;
 }) {
   const passed = attempt?.status === 'PASSED';
-  const next = useNextLabAfter(lab.id, passed && !otherRunning);
+  const next = useNextLabAfter(lab.id, lab.track, passed && !otherRunning);
 
   /*
    * The summary replaces the workspace in one render — the End dialog, and the
@@ -1298,7 +1298,7 @@ function FinalSummary({
                   one (above), and to the path page either way. */}
               <a
                 className={`btn ${next ? 'btn--secondary' : 'btn--primary'}`}
-                href={hrefFor({ name: 'path', pathId: FLAGSHIP_PATH_ID })}
+                href={hrefFor({ name: 'path', pathId: pathIdForTrack(lab.track) })}
               >
                 Continue the learning path
               </a>

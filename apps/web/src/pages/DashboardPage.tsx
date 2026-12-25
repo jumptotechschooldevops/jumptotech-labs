@@ -23,7 +23,7 @@ import { api } from '../lib/api';
 import { accessRefusal, describeError, toApiError } from '../lib/errors';
 import { ATTEMPT_LABEL, formatMoment, plural, sessionStatusText } from '../lib/format';
 import { hrefFor, usePageTitle } from '../lib/router';
-import { FLAGSHIP_PATH_ID, useLearningPath } from '../lib/learningPath';
+import { useLearningPath, usePrimaryLearningPathId } from '../lib/learningPath';
 import type { ApiError, AttemptSummary, LabAccess } from '../lib/types';
 import { ErrorNotice } from '../components/ErrorNotice';
 import { PathProgressSummary, Recommendation } from '../components/LearningPath';
@@ -178,7 +178,8 @@ function FirstSteps() {
  * by the panel above, so this panel explains rather than repeating the button.
  */
 function LearningPathPanel() {
-  const { definition, progress, reloadDefinition, reloadProgress } = useLearningPath(FLAGSHIP_PATH_ID);
+  const primaryPathId = usePrimaryLearningPathId();
+  const { definition, progress, reloadDefinition, reloadProgress } = useLearningPath(primaryPathId);
   const path = definition.data;
   const firstTime =
     progress.data !== null && progress.data.overall.labs.completed + progress.data.overall.labs.inProgress === 0;
@@ -235,9 +236,24 @@ function LearningPathPanel() {
   );
 }
 
+/**
+ * Everything below this page assumes a learner: "your progress", "your next
+ * lab". An instructor or admin signing in here was never meant to land on it
+ * — send them straight to the Instructor Dashboard (the staff view of
+ * `Assignments`) instead, same as the classroom/admin nav already does.
+ */
+function useRedirectStaffAway(role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN' | undefined) {
+  useEffect(() => {
+    if (role === 'INSTRUCTOR' || role === 'ADMIN') {
+      location.replace(hrefFor({ name: 'assignments' }));
+    }
+  }, [role]);
+}
+
 export function DashboardPage() {
   const auth = useAuth();
   const catalog = useCatalog();
+  useRedirectStaffAway(auth.identity?.role);
 
   const [attempts, setAttempts] = useState<AttemptSummary[] | null>(null);
   const [attemptsError, setAttemptsError] = useState<ApiError | null>(null);
@@ -265,6 +281,8 @@ export function DashboardPage() {
       cancelled = true;
     };
   }, [attemptsNonce]);
+
+  if (auth.identity?.role === 'INSTRUCTOR' || auth.identity?.role === 'ADMIN') return null;
 
   const name = auth.identity ? displayNameFor(auth.identity) : null;
   const firstTime = attempts !== null && attempts.length === 0;
