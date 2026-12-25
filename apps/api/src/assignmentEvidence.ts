@@ -10,7 +10,11 @@ const reviewed = new Map([
 ]);
 type Lab = ReturnType<LabRegistry['get']>;
 export function rubricFor(lab: Lab) {
-  const { directory, sourcePath, ...definition } = lab;
+  // grading_mode (PLATFORM-INTEGRATION-011) is review-routing metadata, not part of
+  // what this pin reviews. It defaults onto every lab's parsed object, so it must be
+  // excluded here or the pin breaks for CYB-007/CYB-012 the moment the field exists,
+  // even though their actual technical definition never changed.
+  const { directory, sourcePath, grading_mode, ...definition } = lab;
   const expected = reviewed.get(lab.id);
   if (!expected || lab.track !== 'cybersecurity') return;
   const digest = createHash('sha256').update(JSON.stringify(definition)).digest('hex');
@@ -22,7 +26,7 @@ export function rubricFor(lab: Lab) {
 export function technicalRubric(lab: Lab) {
   if (lab.track !== 'cybersecurity') return;
   if (reviewed.has(lab.id)) return rubricFor(lab);
-  const { directory, sourcePath, ...definition } = lab;
+  const { directory, sourcePath, grading_mode, ...definition } = lab;
   return createHash('sha256').update('technical-only/v1/').update(JSON.stringify(definition)).digest('hex');
 }
 
