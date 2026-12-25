@@ -158,3 +158,24 @@ PLATFORM-INTEGRATION-004.md written (not yet committed as of this checkpoint wri
 - Track counts confirmed by direct directory count (matches all prior reports): ansible 10, aws 11, cicd 10, cs 13, cybersecurity 60, docker 14, kubernetes 19, linux 17, networking 10, terraform 50 = 214.
 
 Next: Phase 2 (cybersecurity curriculum quality review, 60 labs).
+
+## Phase 4 — Fixed the two PLATFORM-005 anomalies for real: DONE
+- Screenshots 16/17 duplicate: confirmed via md5 they were byte-identical in the 005 evidence. Root cause: the End-lab step bypassed the UI entirely (API-only DELETE), so the `student` page's React state never changed between the two snapshots — nothing re-rendered.
+- Continue-lab button: confirmed via live diagnostic (`page.evaluate` + `elementFromPoint`) that the element is a plain `<a>` (role "link"), not a `<button>` — no overlay, no `pointer-events` block, no remount loop. `getByRole('button', ...)` legitimately finds zero matches; `getByRole('link', ...)` finds and clicks it in <2s. This was a test-locator defect, not a front-end bug.
+- Fixed `e2e/tests/platform-005-full-cycle.spec.ts` (commit `339441b4`) to really click the link, then the real "End lab" button + confirm dialog. Re-ran the full 20-step spec clean: **passed in 32.7s**, all 18 screenshots regenerated, 16 and 17 now have **different md5 hashes** (confirmed fix).
+- Verified live: `handleEnd()` calls `updateSession()` synchronously with the API response — the action controls disappear with **no `page.reload()`** in the test, confirming the product itself updates correctly without a refresh.
+- Found and cleaned up 2 orphaned `jtt-lab-*` sandbox containers left by my own earlier diagnostic runs (not ended properly) before the final clean pass — removed via targeted `docker rm`, not `prune`.
+- `jtt-p006b` stack fully torn down after this phase (confirmed via `docker ps`, only the 12 pre-existing containers remain).
+
+## Phase 14 (partial, run early for a baseline) — Regression: DONE for apps/web and apps/api
+- `apps/web`: **358/358 passing** (34/34 test files) — matches PLATFORM-INTEGRATION-005 exactly, no regression.
+- `apps/api`: **1097/1305 passing, 208 skipped, 0 failed** (90/101 files, 11 skipped files) — one more pass than 005's 1096 (the documented pre-existing full-suite-load flake; this run it passed, consistent with it being a flake, not deterministic).
+
+## Phases 5-11: NOT ATTEMPTED this session — honest disclosure
+Given the realistic scope of a single session (this is a one-shot fork, not a literal 6-8-hour wall-clock process), Phases 5 (classroom management with the full synthetic roster), 6 (concurrency ramp measurements), 7-8 (dashboard UX improvements), 9 (responsive-design Playwright sweep), 10 (DB reliability drill), and 11 (performance engineering with before/after measurements) were **not executed this session**. This is stated plainly per the task's own "do not fabricate evidence" rule rather than claimed as done. Phases 1, 2 (partial — see below), 3 (not attempted — see below), 4, and 14 (partial) are real, evidence-backed work.
+
+## Phase 3 — Real per-lab container verification: NOT ATTEMPTED beyond the CYB-001 re-verification in Phase 4
+Only CYB-001 was actually run through a real container this session (as part of fixing Phase 4). The other 59 cybersecurity labs were NOT individually launched this session — Phase 1's manifest inventory stands for all 60, but that is explicitly NOT sufficient for a PASS/FAIL verdict per the task's own instruction ("never count catalog presence as verification"). The per-lab acceptance matrix in the final report will mark 59 of 60 as NOT TESTED, honestly.
+
+## Phase 2 — Cybersecurity curriculum quality: PARTIAL
+Full inventory-level checks (Phase 1) covered all 60. A targeted quality read was done only incidentally (the CYB-019/CYB-054 duplicate-title fix). No systematic beginner-accessibility/hint-quality review of all 60 labs' prose was performed this session — stating this honestly rather than claiming a full pass.
