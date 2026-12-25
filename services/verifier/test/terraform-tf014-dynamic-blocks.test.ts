@@ -1,16 +1,8 @@
 /**
  * TF-014 (Dynamic Blocks) — TF-EXPANSION-005.
  *
- * Resolved after three prior tasks found it blocked: `hashicorp/kubernetes`
- * was added to the sandbox's offline provider mirror (confirmed via a
- * dev-tagged image build, `jumptotech/lab-terraform:tf014-dev` — the
- * shared `:latest` tag was never touched) specifically for its genuine
- * nested blocks. The plan JSON below is genuine: produced by a real
- * `terraform plan -out=plan.tfplan` (CLI 1.14.6, then reconfirmed inside
- * the dev-tagged sandbox image, CLI 1.9.8, with `--network none`) against
- * this lab's own reference solution, exit code 0, despite a deliberately
- * unreachable provider config_path — proving the plan-only design never
- * needs a live cluster or network at runtime.
+ * The fixture represents a plan exported offline with the v1 pod resource.
+ * No live cluster or applied state is required.
  */
 import { describe, expect, it } from 'vitest';
 import { realCatalog } from '@jumptotech/lab-orchestrator/testing/real-catalog';
@@ -63,12 +55,12 @@ const INIT_DIRS = ['terraform', 'terraform/.terraform'];
  */
 const REFERENCE_PLAN_JSON = JSON.stringify({
   format_version: '1.2',
-  terraform_version: '1.14.6',
+  terraform_version: '1.17.3',
   planned_values: {
     root_module: {
       resources: [
         {
-          address: 'kubernetes_pod.app',
+          address: 'kubernetes_pod_v1.app',
           values: {
             spec: [
               {
@@ -92,7 +84,7 @@ const REFERENCE_PLAN_JSON = JSON.stringify({
       ],
     },
   },
-  resource_changes: [{ address: 'kubernetes_pod.app', change: { actions: ['create'] } }],
+  resource_changes: [{ address: 'kubernetes_pod_v1.app', change: { actions: ['create'] } }],
 });
 
 function world(overrides: Partial<Record<string, string>> = {}): World {
@@ -116,7 +108,7 @@ describe('TF-014 — incomplete / incorrect submissions', () => {
     ['ledger-api', 'unrelated'],
     ['info', 'debug'],
     ['local', 'other'],
-    ['kubernetes_pod.app', 'kubernetes_pod.unrelated'],
+    ['kubernetes_pod_v1.app', 'kubernetes_pod_v1.unrelated'],
   ])('rejects a plan with the right keys but incorrect %s', async (expected, replacement) => {
     const changed = REFERENCE_PLAN_JSON.replaceAll(expected, replacement);
     const checks = await checksFor(world({ 'terraform/plan.json': changed }));
@@ -126,10 +118,10 @@ describe('TF-014 — incomplete / incorrect submissions', () => {
   it('fails when the env dynamic block only generated one entry instead of three', async () => {
     const incompletePlan = JSON.stringify({
       format_version: '1.2',
-      resource_changes: [{ address: 'kubernetes_pod.app', change: { actions: ['create'] } }],
+      resource_changes: [{ address: 'kubernetes_pod_v1.app', change: { actions: ['create'] } }],
       planned_values: {
         root_module: {
-          resources: [{ address: 'kubernetes_pod.app', values: { spec: [{ container: [{ env: [{ name: 'SERVICE_NAME', value: 'ledger-api' }], volume_mount: [] }] }] } }],
+          resources: [{ address: 'kubernetes_pod_v1.app', values: { spec: [{ container: [{ env: [{ name: 'SERVICE_NAME', value: 'ledger-api' }], volume_mount: [] }] }] } }],
         },
       },
     });

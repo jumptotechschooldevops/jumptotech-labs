@@ -39,6 +39,7 @@ export const DEFAULT_TERRAFORM_SANDBOX_IMAGE = 'jumptotech/lab-terraform:latest'
 export interface TerraformProviderOptions {
   runtime: ContainerRuntimePort;
   image?: string;
+  tf014Image?: string;
   home?: string;
   now?: () => number;
   /** Which runtime owns these sandboxes; see RUNTIME_OWNER_LABEL. */
@@ -46,6 +47,12 @@ export interface TerraformProviderOptions {
 }
 
 export class TerraformLabProvider extends ContainerLabProvider {
+  readonly #tf014Image: string;
+
+  protected override imageForLab(labId: string): string {
+    return labId === 'TF-014' ? this.#tf014Image : this.image;
+  }
+
   constructor(options: TerraformProviderOptions) {
     super({
       id: 'terraform',
@@ -59,5 +66,11 @@ export class TerraformLabProvider extends ContainerLabProvider {
       ...(options.now ? { now: options.now } : {}),
       ...(options.runtimeOwner ? { runtimeOwner: options.runtimeOwner } : {}),
     });
+    // A dedicated image is never a fallback for a missing standard image.
+    if (this.image.includes('@') && !options.tf014Image) {
+      throw new Error('Set TERRAFORM_TF014_SANDBOX_IMAGE when pinning Terraform by digest');
+    }
+    this.#tf014Image = options.tf014Image ?? `${this.image}-tf014`;
+    if (this.#tf014Image === this.image) throw new Error('TF-014 requires a separate sandbox image');
   }
 }

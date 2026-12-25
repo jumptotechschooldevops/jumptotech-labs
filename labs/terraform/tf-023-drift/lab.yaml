@@ -168,7 +168,7 @@ references:
   - title: Terraform — Purpose of Terraform state
     url: https://developer.hashicorp.com/terraform/language/state/purpose
   - title: local_file resource
-    url: https://registry.terraform.io/providers/hashicorp/local/2.5.2/docs/resources/file
+    url: https://registry.terraform.io/providers/hashicorp/local/2.9.1/docs/resources/file
 
 skills:
   - terraform.drift.detect

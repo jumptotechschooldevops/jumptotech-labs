@@ -165,6 +165,31 @@ describe('LinuxLabProvider — create', () => {
 });
 
 describe('TerraformLabProvider — create', () => {
+  const tf014 = path.join(LABS_DIR, 'terraform', 'tf-014-dynamic-blocks', 'lab.yaml');
+  const standard = 'jumptotech/lab-terraform:latest';
+
+  it('isolates TF-014 while retaining Terraform sandbox limits', async () => {
+    const dedicated = standard + '-tf014';
+    const runtime = new FakeContainerRuntime({ images: [standard, dedicated] });
+    const provider = new TerraformLabProvider({ runtime });
+    const result = await provider.create(contextFor(await loadLabDefinition(tf014)));
+    expect(result.ok).toBe(true);
+    expect(runtime.created.at(-1)).toMatchObject({
+      image: dedicated,
+      network: 'none',
+      pidsLimit: DEFAULT_SESSION_POLICY.sandbox.pidsLimit,
+      memory: DEFAULT_SESSION_POLICY.sandbox.memory,
+      cpus: DEFAULT_SESSION_POLICY.sandbox.cpus,
+    });
+  });
+
+  it('never falls back to standard when the TF-014 image is absent', async () => {
+    const runtime = new FakeContainerRuntime({ images: [standard] });
+    const provider = new TerraformLabProvider({ runtime });
+    expect((await provider.create(contextFor(await loadLabDefinition(tf014)))).ok).toBe(false);
+    expect(() => new TerraformLabProvider({ runtime, tf014Image: standard })).toThrow(/separate/);
+  });
+
   it('seeds the lab starter files into the sandbox home', async () => {
     const lab = await loadLabDefinition(TF_001);
     const runtime = new FakeContainerRuntime();

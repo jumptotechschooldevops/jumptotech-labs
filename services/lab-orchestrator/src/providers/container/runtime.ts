@@ -306,6 +306,7 @@ export class DockerCliRuntime implements ContainerRuntimePort {
 
     const argv = [
       'run',
+      ...(spec.provider === 'terraform' ? ['--pull=never'] : []),
       '--detach',
       '--name',
       spec.name,

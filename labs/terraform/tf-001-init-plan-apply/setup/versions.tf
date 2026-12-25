@@ -11,11 +11,11 @@ terraform {
   required_providers {
     local = {
       source  = "hashicorp/local"
-      version = "2.5.2"
+      version = "2.9.1"
     }
     random = {
       source  = "hashicorp/random"
-      version = "3.6.3"
+      version = "3.9.1"
     }
   }
 }

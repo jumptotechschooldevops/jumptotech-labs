@@ -105,6 +105,7 @@ terraform apply -auto-approve -no-color -input=false
 let enabled = false;
 let skipReason = '';
 const runtime = new DockerCliRuntime();
+const terraformImage = process.env.TERRAFORM_SANDBOX_IMAGE ?? DEFAULT_TERRAFORM_SANDBOX_IMAGE;
 
 async function dockerAvailable(): Promise<string> {
   if (process.env.RUN_INTEGRATION_TESTS !== '1') {
@@ -115,7 +116,7 @@ async function dockerAvailable(): Promise<string> {
   } catch (error) {
     return `no container runtime is reachable (${(error as Error).message})`;
   }
-  for (const image of [DEFAULT_LINUX_SANDBOX_IMAGE, DEFAULT_TERRAFORM_SANDBOX_IMAGE]) {
+  for (const image of [DEFAULT_LINUX_SANDBOX_IMAGE, terraformImage]) {
     if (!(await runtime.imageExists(image))) {
       return `sandbox image '${image}' is not built — run: npm run sandbox:build`;
     }
@@ -143,7 +144,7 @@ async function harness(options: { now?: () => number } = {}): Promise<Harness> {
 
   const providers = new ProviderRegistry({ availabilityTtlMs: 0 });
   providers.register({ provider: new LinuxLabProvider({ runtime }) });
-  providers.register({ provider: new TerraformLabProvider({ runtime }) });
+  providers.register({ provider: new TerraformLabProvider({ runtime, image: terraformImage }) });
 
   const sessions = new SessionManager({
     registry,
@@ -490,6 +491,27 @@ describe.runIf(process.env.RUN_INTEGRATION_TESTS === '1')('real Terraform sandbo
     const { app } = await harness();
     const session = await startLab(app, 'TF-001');
 
+    await asStudent(session.sandboxRef, `
+      set -eu
+      test "$(id -u)" = 1001
+      test "$(id -un)" = student
+      test "$HOME" = /home/student
+      if command -v sudo; then exit 1; fi
+      test "$TF_CLI_CONFIG_FILE" = /etc/terraform/cli.tfrc
+      test ! -w "$TF_CLI_CONFIG_FILE"
+      test ! -w /usr/local/bin/terraform
+      grep -q filesystem_mirror "$TF_CLI_CONFIG_FILE"
+      if grep -Eq '^[[:space:]]*(direct|network_mirror)[[:space:]]*[{]' "$TF_CLI_CONFIG_FILE"; then exit 1; fi
+      test ! -e /opt/terraform/mirror/registry.terraform.io/hashicorp/kubernetes
+      for provider in local random; do
+        dir="/opt/terraform/mirror/registry.terraform.io/hashicorp/$provider"
+        test ! -w "$dir"
+        set -- "$dir"/*.zip
+        test "$#" = 1
+        test -r "$1"
+        test ! -w "$1"
+      done
+    `);
     const version = await asStudent(session.sandboxRef, 'terraform version');
     expect(version.stdout).toMatch(/Terraform v\d+\.\d+\.\d+/);
 
