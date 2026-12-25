@@ -187,6 +187,16 @@ Dated; not maintained after their pass. Newest first within each group.
 | [cybersecurity-expansion/26-instructor-debrief.md](cybersecurity-expansion/26-instructor-debrief.md) | 2026-12-24 |
 | [cybersecurity-expansion/27-remediation-results.md](cybersecurity-expansion/27-remediation-results.md) | 2026-12-24 |
 | [cybersecurity-expansion/28-engineering-checkpoint.md](cybersecurity-expansion/28-engineering-checkpoint.md) | 2026-12-24 |
+| [cybersecurity-expansion/29-security-plus-domain-mapping-2026-12.md](cybersecurity-expansion/29-security-plus-domain-mapping-2026-12.md) | 2026-12-24 |
+| [cybersecurity-expansion/30-instructor-rubric-consistency.md](cybersecurity-expansion/30-instructor-rubric-consistency.md) | 2026-12-24 |
+| [cybersecurity-expansion/31-beginner-pilot-curriculum.md](cybersecurity-expansion/31-beginner-pilot-curriculum.md) | 2026-12-24 |
+| [cybersecurity-expansion/32-restricted-access-inventory.md](cybersecurity-expansion/32-restricted-access-inventory.md) | 2026-12-24 |
+| [cybersecurity-expansion/33-remediation-summary-ru.md](cybersecurity-expansion/33-remediation-summary-ru.md) | 2026-12-24 |
+| [cyber-grading/README.md](cyber-grading/README.md) | 2026-12-24 |
+| [cyber-grading/matrix.md](cyber-grading/matrix.md) | 2026-12-24 |
+| [cyber-integration/README.md](cyber-integration/README.md) | 2026-12-24 |
+| [cyber-integration/002-pilot.md](cyber-integration/002-pilot.md) | 2026-12-24 |
+| [cyber-integration/002-release-validation.md](cyber-integration/002-release-validation.md) | 2026-12-24 |
 | [cybersecurity-expansion/grading-coverage.csv](cybersecurity-expansion/grading-coverage.csv) | 2026-12-24 |
 | [cybersecurity-expansion/assignment-inventory.json](cybersecurity-expansion/assignment-inventory.json) | 2026-12-24 |
 | [cybersecurity-expansion/audit/README.md](cybersecurity-expansion/audit/README.md) | 2026-12-24 |

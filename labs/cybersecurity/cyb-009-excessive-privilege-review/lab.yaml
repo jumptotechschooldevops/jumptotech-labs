@@ -10,8 +10,10 @@ environment:
   provider: linux
 prerequisites:
   - CYB-007
-story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
-  only on the local synthetic training data.
+story: Simulation at fictional JumpToTech Bank. CYB-007 hardened who can log in; this lab hardens what an
+  account that is already logged in is allowed to do once it is there — a service account with far more
+  sudo power than its actual job needs. The duty analyst has requested a documented review. Work only on
+  the local synthetic training data.
 objectives:
   - Validate one staged least-privilege service grant
   - Check supporting evidence and explain the limits of the result
@@ -75,11 +77,22 @@ requirements:
     label: Preserve the complete original access-review-notes.txt
 hints:
   - level: 1
-    text: Separate the invoking identity from the target identity.
+    text: >-
+      Worked example of the syntax: a line like `alice ALL=(bob) NOPASSWD: /usr/bin/whoami` means the
+      account before `ALL=` (alice) is who runs sudo, the name in parentheses (bob) is who the command
+      actually runs as, and everything after the colon is the one exact command alice may run — nothing
+      else. `ALL=(ALL)` instead of `(bob)` would mean "may run as anyone," which is far broader than one
+      service account restarting its own service should ever need. Read the access review notes for the
+      one command this account actually needs, then write a single line in that same shape, naming the
+      narrowest Runas identity the task allows.
   - level: 2
-    text: Compare the executable and every argument to the approval.
+    text: Compare the executable and every argument to the approval. The command after the colon must
+      match character for character, including its full path — not just "close enough."
   - level: 3
-    text: Check for extra grants and validate the staged file.
+    text: Check for extra grants and validate the staged file. A second line, a wildcard, or an `ALL`
+      anywhere in the command position undoes the restriction even if the first line looks right; run
+      `sudo visudo -cf` on the staged copy yourself and note its exit status before you consider this
+      done.
 references:
   - title: sudoers(5) — Linux manual page
     url: https://man7.org/linux/man-pages/man5/sudoers.5.html

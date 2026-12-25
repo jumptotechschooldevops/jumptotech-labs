@@ -10,8 +10,10 @@ environment:
   provider: linux
 prerequisites:
   - CYB-001
-story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
-  only on the local synthetic training data.
+story: Simulation at fictional JumpToTech Bank. CYB-001 asked you to find and fix security risks; this
+  lab asks a different question about an incident that already happened — not "what is wrong" but "what
+  did it actually cost." The duty analyst has requested a documented review. Work only on the local
+  synthetic training data.
 objectives:
   - Distinguish primary and secondary CIA effects
   - Check supporting evidence and explain the limits of the result
@@ -113,11 +115,22 @@ requirements:
     label: Preserve the complete original incident-3.txt
 hints:
   - level: 1
-    text: Write one sentence about what changed.
+    text: >-
+      Worked example on a different scenario: a courier loses a USB drive holding a client list on the
+      way to a meeting. Nobody has misused it yet, but anyone who finds it can read every name on it
+      right now. The most direct, already-happened consequence is that data meant to stay private could
+      now be seen by someone who should not see it — that points to one specific leg of the triad. A
+      worry about whether the team still has a backup copy is a separate, secondary question, not the
+      main thing this incident demonstrates. For each case below, ask the same question: of the three
+      legs, which one did the incident actually break first, before any secondary worry? Write one
+      sentence about what changed.
   - level: 2
-    text: Separate data disclosure from loss of access.
+    text: Separate data disclosure from loss of access. If nobody can reach a service, that is not the same
+      thing as someone reading data they should not have, and both are different from a value being
+      changed without permission.
   - level: 3
-    text: Match the most direct consequence to the case number.
+    text: Match the most direct consequence to the case number. Ask, "was the data read, was it changed, or
+      was the service simply unreachable?" — exactly one of those three is the main effect in each case.
 references:
   - title: NIST SP 800-12 — An Introduction to Information Security
     url: https://csrc.nist.gov/pubs/sp/800/12/r1/final

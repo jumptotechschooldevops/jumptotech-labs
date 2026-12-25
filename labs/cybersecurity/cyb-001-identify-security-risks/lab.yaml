@@ -10,8 +10,15 @@ environment:
   provider: linux
 prerequisites:
   - LINUX-002
-story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
-  only on the local synthetic training data.
+story: >-
+  Simulation at fictional JumpToTech Bank. This is the first lab in the Cybersecurity track, and every
+  later lab repeats the same worksheet pattern this one introduces — you will be asked to write short
+  answers into a plain-text file, one `KEY=value` per line, using the exact wording the evidence gives
+  you, not a rephrasing and not extra punctuation. The automated check reads that file directly, the
+  same way it reads every file and permission you touch; it does not read anything you typed in the
+  terminal, only the state you leave behind. LINUX-002 taught you to read and set permission bits; this
+  lab is the first time you use that skill to decide whether a permission is actually a risk. The duty
+  analyst has requested a documented review. Work only on the local synthetic training data.
 objectives:
   - Repair unsafe access while preserving the original objects
   - Check supporting evidence and explain the limits of the result
@@ -136,11 +143,23 @@ requirements:
     label: Original lab group retained
 hints:
   - level: 1
-    text: Inspect all three permission classes.
+    text: >-
+      Worked example on a different file: `ls -l` shows `-rwsr-xr-x` on a file called `tool.bin`. The
+      `s` where an `x` would normally sit, in the owner's position, is the setuid bit — it means the
+      program runs with its owner's privilege, not the privilege of whoever launches it, which matters a
+      lot if the owner is root. `stat -c '%a %n' *` in a directory prints every file's three-or-four-digit
+      mode next to its name in one pass, which is faster than reading `ls -l` output one line at a time.
+      Walk `/opt/finance-app` the same way and look for three different problems: a mode that lets
+      *anyone* write, a mode with an unexpected privilege bit set, and a mode that lets anyone *read*
+      something that should be private.
   - level: 2
-    text: Separate special bits from ordinary execute permission.
+    text: Separate special bits from ordinary execute permission. A mode's last three digits control who
+      may read, write and execute; any setuid, setgid or sticky bit is a separate, fourth digit in front
+      of those three — removing the fourth digit does not change the other three.
   - level: 3
-    text: Recheck the original basenames, modes and contents after editing.
+    text: Recheck the original basenames, modes and contents after editing. Write the bare filename, not
+      the full path, into the worksheet, and confirm with `cat` that you only changed permissions, not
+      the file's content.
 references:
   - title: chmod(1) — Linux manual page
     url: https://man7.org/linux/man-pages/man1/chmod.1.html

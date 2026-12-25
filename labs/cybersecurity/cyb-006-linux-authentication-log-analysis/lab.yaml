@@ -10,8 +10,10 @@ environment:
   provider: linux
 prerequisites:
   - CYB-003
-story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
-  only on the local synthetic training data.
+story: Simulation at fictional JumpToTech Bank. CYB-003 looked for one source hammering one account;
+  this lab asks you to spot the opposite shape — one source trying several different accounts a couple
+  of times each, called spraying rather than a brute force. The duty analyst has requested a documented
+  review. Work only on the local synthetic training data.
 objectives:
   - Investigate multi-account login failures without inferring password reuse
   - Check supporting evidence and explain the limits of the result
@@ -95,11 +97,22 @@ requirements:
     label: Preserve the complete original sshd-auth.log
 hints:
   - level: 1
-    text: Separate retries followed by success.
+    text: >-
+      Worked example on a different log: one source tries "FAILED user=ops", "FAILED user=ops",
+      "FAILED user=web", "SUCCESS user=dana" from a completely different address. That source only ever
+      tried two distinct accounts (ops and web) and never succeeded on either — that is a small, probably
+      ordinary amount of noise, not a spray worth flagging. The pattern this lab is actually about is one
+      single source trying several *different* accounts, a couple of times each, over a short window,
+      with none of them succeeding. Group this log's FAILED lines by source address first, then by
+      account within that source.
   - level: 2
-    text: Count events and unique accounts separately.
+    text: Count events and unique accounts separately. The total number of FAILED lines from the source
+      you are investigating is one number; how many distinct account names appear in those lines is a
+      different, usually smaller number — do not confuse the two.
   - level: 3
-    text: Check the time range and one benign alternative.
+    text: Check the time range and one benign alternative. The first and last FAILED timestamps from that
+      one source give you the window; a scheduled job retrying a wrong credential is one honest
+      alternative explanation worth naming even if spraying is more likely.
 references:
   - title: "MITRE ATT&CK — T1110.003: Password Spraying"
     url: https://attack.mitre.org/techniques/T1110/003/

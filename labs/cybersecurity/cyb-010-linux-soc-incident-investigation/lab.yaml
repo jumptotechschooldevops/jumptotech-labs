@@ -12,8 +12,14 @@ prerequisites:
   - CYB-006
   - CYB-008
   - CYB-009
-story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
-  only on the local synthetic training data.
+story: >-
+  Simulation at fictional JumpToTech Bank. This is the module's capstone — it asks for three skills at
+  once, each one you already practiced alone. CYB-006 taught you to read an authentication log for a
+  pattern, CYB-008 taught you to find and stop something that does not belong without destroying it as
+  evidence, and CYB-009 taught you to tell an approved grant from an unapproved one. Here, a login
+  pattern you recognise leads to two different leftover artifacts, and you have to tell which of several
+  similar-looking files is approved and which is not before you touch any of them. The duty analyst has
+  requested a documented review. Work only on the local synthetic training data.
 objectives:
   - Correlate authentication with unauthorized changes and preserve approved jobs
   - Check supporting evidence and explain the limits of the result
@@ -119,11 +125,23 @@ requirements:
     label: Preserve the complete original incident-auth.log
 hints:
   - level: 1
-    text: Order authentication events by account.
+    text: >-
+      Worked example: on a different host, an authorized_keys file holds two lines, each ending in a
+      comment like `# ci-runner@build-03` or `# jdoe@laptop`. One comment names a real, long-standing
+      deploy identity; the other was added later and does not match anything in the approval inventory.
+      The fix removes only the line whose comment is not approved, leaving the other line, and every
+      other character in the file, exactly as it was. The same logic applies to the two scheduled-job
+      files here: one matches what the inventory approves, one does not — order the authentication events
+      by account first, since that tells you which account to trust less before you look at what it left
+      behind.
   - level: 2
-    text: Compare key comments and job paths with the approval.
+    text: Compare key comments and job paths with the approval. A file that merely looks similar to the
+      approved one is not the same as a byte-for-byte match — check every field, not just the parts that
+      are easy to read at a glance.
   - level: 3
-    text: Check both what remains and what was removed.
+    text: Check both what remains and what was removed. A correct answer here removes exactly one
+      artifact of each kind and leaves the other kind completely untouched — removing both, or removing
+      neither, is not the same as removing only the unapproved one.
 references:
   - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
     url: https://csrc.nist.gov/pubs/sp/800/61/r2/final

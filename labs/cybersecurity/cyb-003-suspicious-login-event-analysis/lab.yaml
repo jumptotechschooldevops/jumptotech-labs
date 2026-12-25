@@ -11,8 +11,10 @@ environment:
 prerequisites:
   - CYB-002
   - LINUX-007
-story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
-  only on the local synthetic training data.
+story: Simulation at fictional JumpToTech Bank. LINUX-007 taught you to search a log for one known fact;
+  this lab asks you to find a pattern you were not told to look for first — a burst of failures followed
+  by a success — in a log whose lines are not printed in time order. The duty analyst has requested a
+  documented review. Work only on the local synthetic training data.
 objectives:
   - Separate login evidence from an account compromise hypothesis
   - Check supporting evidence and explain the limits of the result
@@ -99,11 +101,22 @@ requirements:
     label: Preserve the complete original auth-events.log
 hints:
   - level: 1
-    text: Group records by source and user.
+    text: >-
+      Worked example on a different log: three lines read, in print order, "09:00 FAILED user=bob
+      source=10.0.0.9", "08:58 FAILED user=bob source=10.0.0.9", "08:59 FAILED user=bob source=10.0.0.9".
+      Printed order makes it look like one failure, then two more later — but sorted by time it is
+      actually 08:58, 08:59, 09:00: three failures in a row from the same user and source, one minute
+      apart. Always sort a group's timestamps before you count or compare them. Group this lab's records
+      by source and user the same way, then sort each group by time before you look for a pattern.
   - level: 2
-    text: Sort within a group before counting.
+    text: Sort within a group before counting. A burst of FAILED lines immediately followed by one SUCCESS
+      line, all from the same source and user, is the pattern this lab is asking about — one source
+      trying repeatedly against one account.
   - level: 3
-    text: Separate failures from the subsequent successful event.
+    text: Separate failures from the subsequent successful event. The first FAILED line in the sorted burst
+      gives you one answer, the SUCCESS line right after the last FAILED line gives you another, and the
+      count of FAILED lines in between (inclusive of the first, exclusive of the SUCCESS) gives you a
+      third.
 references:
   - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
     url: https://csrc.nist.gov/pubs/sp/800/61/r2/final

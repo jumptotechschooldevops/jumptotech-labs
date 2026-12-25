@@ -10,8 +10,10 @@ environment:
   provider: linux
 prerequisites:
   - CYB-001
-story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
-  only on the local synthetic training data.
+story: Simulation at fictional JumpToTech Bank. CYB-001 gave you three files to check by name; this one
+  gives you a whole directory tree and no name at all — you have to search for the one file that does
+  not belong, the same reading-the-mode skill at a larger scale. The duty analyst has requested a
+  documented review. Work only on the local synthetic training data.
 objectives:
   - Repair excess write access while preserving group read access
   - Check supporting evidence and explain the limits of the result
@@ -80,11 +82,20 @@ requirements:
     label: Original lab group retained
 hints:
   - level: 1
-    text: List regular files recursively.
+    text: >-
+      Worked example on a different tree: a file shows mode 664. The first digit (6) is the owner's
+      rwx bits, the second (6) is the group's, the third (4) is everyone else's. 4 in octal means
+      read-only (r--); it does not include write (which would need the 2 bit, making the digit 6 or 7).
+      So a file ending in 4 is world-readable but not world-writable — not what this lab is looking for.
+      A file ending in 2, 3, 6 or 7 in its last digit does include world write. List the files in
+      /srv/webapp recursively with their modes and look specifically at that last digit.
   - level: 2
-    text: Look at the final permission digit independently.
+    text: Look at the final permission digit independently. A static asset meant for a web server to serve
+      is normally world-*readable* on purpose — that is not a finding by itself. You are looking for the
+      one file that is also world-*writable*, which is never normal for application configuration.
   - level: 3
-    text: Compare the reported original mode with your pre-change notes.
+    text: Compare the reported original mode with your pre-change notes. The relative path you record
+      should start from inside /srv/webapp, not include the /srv/webapp prefix itself.
 references:
   - title: find(1) — Linux manual page
     url: https://man7.org/linux/man-pages/man1/find.1.html

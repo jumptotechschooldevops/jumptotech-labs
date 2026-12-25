@@ -79,11 +79,20 @@ requirements:
     label: Preserve the complete original baseline-accounts.txt
 hints:
   - level: 1
-    text: Compare numeric IDs before looking at names.
+    text: >-
+      Worked example: a fresh Linux host normally has several accounts the baseline never mentions —
+      things like bin, daemon, sys or www-data, all with low, non-zero UIDs. None of those are a finding;
+      they come with the operating system and the baseline was never meant to list every one of them. The
+      baseline in this lab is scoped to one specific question: which account has UID 0, the same
+      privilege level as root. `cut -d: -f1,3 /etc/passwd` lists every account with its UID side by side
+      — ignore every row whose UID is not 0, then compare only the UID-0 rows against the baseline.
   - level: 2
-    text: Restrict the comparison to the stated account population.
+    text: Restrict the comparison to the stated account population. Only one account on this host has
+      UID 0 and is not on the approved list — that is the one this lab is about, not any ordinary
+      service account with an ordinary UID.
   - level: 3
-    text: Verify shell and password state independently.
+    text: Verify shell and password state independently. Changing the shell and locking the password are
+      two separate actions with two separate commands — doing one does not automatically do the other.
 references:
   - title: "CIS Critical Security Controls — Control 5: Account Management"
     url: https://www.cisecurity.org/controls/account-management

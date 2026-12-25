@@ -55,11 +55,21 @@ requirements:
       - MALICIOUS_PROCESS_PATH
 hints:
   - level: 1
-    text: Compare the command, path and owner.
+    text: >-
+      Worked example: `ps aux` on an ordinary host shows lines like `root 812 /usr/sbin/cron -f` and
+      `student 1190 bash` — processes running from normal system paths with normal owners, nothing to
+      flag. A process worth investigating instead runs from somewhere a program has no business starting
+      from, such as a dot-directory under /tmp, and is owned by an account that would not normally run
+      background work. List every running process with its full command line and owner, then look
+      specifically for one whose path is out of place rather than for a name that merely sounds
+      suspicious.
   - level: 2
-    text: Record the full path separately from flags.
+    text: Record the full path separately from flags. The executable path itself is the identifying fact;
+      any arguments after it are extra detail, not the answer this lab's report is asking for.
   - level: 3
-    text: Recheck the process list before submitting.
+    text: Recheck the process list before submitting. Write down the path, owner and the time you observed
+      it running — in that order — before you send any termination signal, because once it is stopped you
+      cannot observe it again.
 references:
   - title: "MITRE ATT&CK — T1496: Resource Hijacking"
     url: https://attack.mitre.org/techniques/T1496/
