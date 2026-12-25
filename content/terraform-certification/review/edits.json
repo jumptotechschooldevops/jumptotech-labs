@@ -1,0 +1,644 @@
+{
+  "TFQ-101": {
+    "type": "scenario",
+    "difficulty": "Beginner"
+  },
+  "TFQ-102": {
+    "type": "single",
+    "difficulty": "Beginner"
+  },
+  "TFQ-103": {
+    "type": "true_false",
+    "difficulty": "Beginner"
+  },
+  "TFQ-104": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "choices": [
+      "Infrastructure code changes can be reviewed, versioned and reverted in Git",
+      "The same configuration can be used to build repeated, consistent copies of an environment",
+      "Infrastructure becomes immune to provider outages because the configuration describes it locally",
+      "Cloud provider costs are reduced automatically because the tool selects cheaper resources",
+      "Credentials are no longer required, because the configuration authenticates on its own"
+    ]
+  },
+  "TFQ-105": {
+    "type": "scenario",
+    "difficulty": "Beginner",
+    "choices": [
+      "Repeatable provisioning from a single definition reduces unintended differences between environments",
+      "Faster provisioning, because a tool issues API calls more quickly than a human clicks",
+      "Automatic cost reporting, which shows which environment is more expensive",
+      "Built-in monitoring, which alerts when the two environments diverge"
+    ],
+    "explanation": "Reusing the same reviewed code gives each environment a common baseline. Explicit inputs explain intentional differences. External changes can still introduce drift, so teams should also review refreshed plans."
+  },
+  "TFQ-106": {
+    "type": "single",
+    "difficulty": "Beginner"
+  },
+  "TFQ-107": {
+    "type": "scenario",
+    "difficulty": "Beginner"
+  },
+  "TFQ-108": {
+    "type": "true_false",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-201": {
+    "type": "single",
+    "difficulty": "Beginner"
+  },
+  "TFQ-202": {
+    "type": "multiple",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-203": {
+    "type": "scenario",
+    "difficulty": "Beginner"
+  },
+  "TFQ-204": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "choices": [
+      "A plugin that implements operations such as managing resources or reading data sources",
+      "A cloud account that Terraform authenticates against before it can plan",
+      "A module published to the Terraform Registry that packages reusable resources",
+      "A backend that stores Terraform state remotely for a team"
+    ],
+    "explanation": "Providers supply schemas and implement operations. A cloud provider may call remote APIs, while a local provider may work entirely on disk. Core coordinates those operations. A cloud account is an authorization boundary, a module packages configuration and a backend manages state storage."
+  },
+  "TFQ-205": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "With default installation settings, where does Terraform install provider plugins for a working directory?"
+  },
+  "TFQ-206": {
+    "type": "true_false",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-207": {
+    "type": "scenario",
+    "difficulty": "Beginner"
+  },
+  "TFQ-208": {
+    "type": "configuration",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-209": {
+    "type": "multiple",
+    "difficulty": "Advanced",
+    "question": "One module explicitly requires three distinct providers. Pick two true statements.",
+    "choices": [
+      "Each of the three distinct sources has an entry in the module’s required_providers block",
+      "terraform init installs the required plugins before planning",
+      "Terraform runs each provider in a separate working directory",
+      "Only one provider may be used per resource block, and the rest must go in modules",
+      "Terraform merges the three providers' resource types into one namespace, so type names must be globally unique"
+    ],
+    "explanation": "The requirements describe packages and constraints. A root can use several providers in a single working directory. Each managed resource selects a provider configuration, explicitly when type names might otherwise be ambiguous."
+  },
+  "TFQ-210": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "choices": [
+      "It maps managed instance addresses to real objects, including imported ones",
+      "It records dependency and metadata information used to plan the next change",
+      "It stores the provider plugins so they do not need reinstalling",
+      "It holds the configuration itself, so the `.tf` files can be deleted after apply",
+      "It caches the credentials used for the last apply so the next run needs none"
+    ]
+  },
+  "TFQ-211": {
+    "type": "single",
+    "difficulty": "Intermediate",
+    "question": "A tracked resource still exists remotely. Its declaration was deleted, its provider remains configured and there is no move or removal rule. What does a normal plan propose?"
+  },
+  "TFQ-301": {
+    "type": "single",
+    "difficulty": "Beginner"
+  },
+  "TFQ-302": {
+    "type": "single",
+    "difficulty": "Intermediate",
+    "question": "An engineer runs terraform apply interactively on an initialized root with pending changes, no saved plan and default approval settings. What happens?"
+  },
+  "TFQ-303": {
+    "type": "multiple",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-304": {
+    "type": "troubleshooting",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-305": {
+    "type": "true_false",
+    "difficulty": "Beginner",
+    "explanation": "Repeating init with unchanged configuration prepares dependencies without recreating managed objects. A backend change may require a separate state migration decision."
+  },
+  "TFQ-306": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "choices": [
+      "That syntax and internal references agree with installed schemas",
+      "That the resources described in the configuration currently exist in the provider",
+      "That the configuration is formatted according to the canonical style",
+      "That the state file matches the real infrastructure"
+    ],
+    "explanation": "Validation can call installed provider plugins to check configuration. It does not verify remote service access, inspect live resources or check state drift. Use trusted plugins even for static checks."
+  },
+  "TFQ-307": {
+    "type": "troubleshooting",
+    "difficulty": "Intermediate",
+    "question": "`terraform validate` reports \"Missing required provider\" on a directory that has never been initialised. What is the most likely cause?",
+    "explanation": "The directory needs installed provider schemas before static validation. Run terraform init -backend=false for an isolated validation job. A missing provider package is different from a missing provider configuration, such as an alias still needed by a resource.",
+    "choices": [
+      "Validation lacks the provider schemas installed by terraform init",
+      "The configuration contains a syntax error that only `terraform fmt` can reveal",
+      "The state file is missing, and validate compares configuration to state",
+      "The provider requires credentials, which validate reads at start-up"
+    ]
+  },
+  "TFQ-308": {
+    "type": "configuration",
+    "difficulty": "Intermediate",
+    "question": "A plan marks an immutable argument as forcing replacement and shows -/+ at the same address. What will happen?"
+  },
+  "TFQ-309": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "question": "A release engineer is preparing a normal execution plan with default refresh behavior. Which two capabilities does terraform plan provide?",
+    "explanation": "Normal planning refreshes observed values in memory. The -out option saves the proposed actions for later execution. A saved plan can become stale, and actual service calls can fail. Planning alone does not commit the proposed changes.",
+    "choices": [
+      "It can save proposed actions with -out for reviewed execution later",
+      "It refreshes its view of existing objects before comparing them with the configuration",
+      "It applies any change it considers low risk without prompting",
+      "It permanently writes its proposed changes into the state file",
+      "It requires the `-target` option whenever more than one resource changes"
+    ]
+  },
+  "TFQ-310": {
+    "type": "configuration",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-311": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "explanation": "A positional saved plan authorizes its recorded decisions without another confirmation. Automatic approval without the file generates a fresh plan. Protect the saved artifact and require review before invoking apply.",
+    "choices": [
+      "terraform apply tfplan",
+      "terraform apply -auto-approve",
+      "terraform plan -apply tfplan",
+      "terraform apply -plan=tfplan"
+    ]
+  },
+  "TFQ-312": {
+    "type": "true_false",
+    "difficulty": "Beginner"
+  },
+  "TFQ-313": {
+    "type": "scenario",
+    "difficulty": "Beginner",
+    "explanation": "Destroy plans removal of managed instances, including imported objects. Review protections and remote dependencies before confirmation. Forgetting bindings leaves objects running.",
+    "choices": [
+      "terraform destroy targets managed instances in the selected workspace state",
+      "`terraform destroy`, which removes every object the provider account contains",
+      "`terraform apply -destroy-all`, which reads the configuration and deletes everything it describes",
+      "`terraform state rm`, which deletes the objects and clears state"
+    ]
+  },
+  "TFQ-314": {
+    "type": "troubleshooting",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-315": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "question": "A repository maintainer is choosing between formatting files locally and checking style in CI. Select two behaviors of terraform fmt."
+  },
+  "TFQ-316": {
+    "type": "scenario",
+    "difficulty": "Beginner"
+  },
+  "TFQ-401": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "choices": [
+      "A resource manages an object. A data block reads information without taking ownership.",
+      "A `resource` block is evaluated at plan time; a `data` block is evaluated at apply time",
+      "A `resource` block belongs to the root module; a `data` block may only appear in a child module",
+      "A `resource` block is written in HCL; a `data` block is written in JSON"
+    ]
+  },
+  "TFQ-402": {
+    "type": "scenario",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-403": {
+    "type": "configuration",
+    "difficulty": "Intermediate",
+    "explanation": "Use the resource type, then the local label, then the attribute. The data namespace refers to lookups and var selects declared inputs.",
+    "choices": [
+      "random_pet.release.id",
+      "data.random_pet.release.id",
+      "random_pet.id.release",
+      "var.random_pet.release.id"
+    ]
+  },
+  "TFQ-404": {
+    "type": "true_false",
+    "difficulty": "Beginner"
+  },
+  "TFQ-405": {
+    "type": "troubleshooting",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-406": {
+    "type": "configuration",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-407": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "choices": [
+      "A calling module can read a child module's output as `module.<name>.<output>`",
+      "Root outputs are recorded in state and available through terraform output",
+      "An output value can be referenced from inside the module that declares it, as `output.<name>`",
+      "Outputs are evaluated before resources are created, so they can be used as resource arguments",
+      "An output marked `sensitive` is omitted from state entirely"
+    ]
+  },
+  "TFQ-408": {
+    "type": "configuration",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-409": {
+    "type": "multiple",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-410": {
+    "type": "configuration",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-411": {
+    "type": "configuration",
+    "difficulty": "Intermediate",
+    "explanation": "Square brackets around a `for` expression produce a tuple (braces would produce a map or object). Iterating a map yields key and value, the expression after the colon says what to emit — here the key — and the `if` clause filters. `for` expressions do support conditions, which is what makes them a filter as well as a transformation.",
+    "choices": [
+      "A tuple of the map keys whose element has a `tier` of \"public\"",
+      "A map of the same shape as `var.services`, filtered to public tiers",
+      "A single string joining every public service name",
+      "An error, because a `for` expression cannot include a condition"
+    ],
+    "question": "Given a map of service objects with a tier field, what does [for name, config in var.services : name if config.tier == \"public\"] produce?"
+  },
+  "TFQ-412": {
+    "type": "configuration",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-413": {
+    "type": "multiple",
+    "difficulty": "Advanced",
+    "explanation": "Core supplies built-ins, and HCL cannot declare new functions. Providers can offer additional namespaced functions. Known inputs often allow evaluation at plan time.",
+    "choices": [
+      "join, merge and jsonencode are built-in functions usable in local value expressions",
+      "The set of functions is fixed by Terraform, and a configuration cannot define its own",
+      "A configuration can define a custom function with a `function` block in the root module",
+      "Functions may perform arbitrary shell commands when passed a command string",
+      "Functions are evaluated only at apply time, never during a plan"
+    ]
+  },
+  "TFQ-414": {
+    "type": "scenario",
+    "difficulty": "Intermediate",
+    "question": "A `null_resource` must not run until a configuration file has been written by a `local_file` resource, but its arguments do not refer to that file in any way. How should the ordering be expressed inside this same root?"
+  },
+  "TFQ-415": {
+    "type": "scenario",
+    "difficulty": "Intermediate",
+    "question": "A replacement can coexist with the original under a different name. Which lifecycle rule schedules creation before deletion?",
+    "explanation": "create_before_destroy reverses replacement order. Verify unique names, quota, health and traffic cutover separately. Existence of a replacement alone does not guarantee availability."
+  },
+  "TFQ-416": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "choices": [
+      "Terraform can run independent resource operations concurrently using its dependency graph",
+      "A resource argument referencing another managed object’s attribute can create an implicit dependency",
+      "Every dependency must be declared with `depends_on`, because Terraform does not infer any",
+      "`depends_on` accepts arbitrary expressions, including function calls",
+      "Dependencies are read from the order of blocks within each `.tf` file"
+    ],
+    "explanation": "Core schedules graph nodes when prerequisites are available, subject to concurrency limits. Static depends_on references express hidden prerequisites. File order provides no dependency information."
+  },
+  "TFQ-417": {
+    "type": "scenario",
+    "difficulty": "Beginner"
+  },
+  "TFQ-418": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "On a managed resource, where do precondition and postcondition blocks belong?"
+  },
+  "TFQ-419": {
+    "type": "single",
+    "difficulty": "Advanced",
+    "question": "During a normal apply, how does a failing assertion inside a `check` block differ from a failing resource `postcondition`?",
+    "choices": [
+      "A check warns while a postcondition blocks dependent work",
+      "A failed check stops the run; a failed postcondition only logs at TRACE level",
+      "Both stop the run, but a check reports its message first",
+      "Neither affects the run; both are informational only"
+    ],
+    "explanation": "In a regular apply a failed check assertion allows work to continue. A failed postcondition can occur after creation and prevents downstream consumers from relying on the failed result. Already completed changes are not automatically reversed."
+  },
+  "TFQ-420": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "choices": [
+      "Terraform masks the value in ordinary human-readable plan and apply output",
+      "Expressions using the value generally inherit its sensitivity",
+      "The value is encrypted in the state file",
+      "The value is omitted from the state file entirely",
+      "The value can no longer be used as a resource argument"
+    ],
+    "explanation": "Sensitivity limits routine display. Unless deliberately declassified, derived values generally carry that marking too. Ordinary sensitive inputs can still reach state, and machine-readable exports may reveal them. Protect storage and logs separately."
+  },
+  "TFQ-421": {
+    "type": "scenario",
+    "difficulty": "Advanced",
+    "question": "In Terraform 1.10 or later, which feature can supply a temporary password to a provider configuration without recording that input in the plan or state?",
+    "explanation": "An ephemeral input can flow into provider configuration from Terraform 1.10. Ordinary persisted arguments cannot consume it. Passing the value to a managed resource requires an eligible destination such as a provider-supported write-only argument available from Terraform 1.11. Redaction alone does not prevent storage."
+  },
+  "TFQ-422": {
+    "type": "single",
+    "difficulty": "Beginner"
+  },
+  "TFQ-501": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "question": "Pick the two module sources that use a relative local directory or a public registry address.",
+    "explanation": "The ./ prefix resolves from the caller. The three-part address selects a public registry package. An absolute path can work but is machine-specific."
+  },
+  "TFQ-502": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "During a normal CLI workflow, which step installs remote modules for a fresh working directory?"
+  },
+  "TFQ-503": {
+    "type": "true_false",
+    "difficulty": "Beginner"
+  },
+  "TFQ-504": {
+    "type": "scenario",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-505": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "How should a child module expose a resource ID as part of its public Terraform interface?"
+  },
+  "TFQ-506": {
+    "type": "scenario",
+    "difficulty": "Beginner"
+  },
+  "TFQ-507": {
+    "type": "multiple",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-508": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "Which three filenames conventionally separate the implementation, inputs and outputs of a module?"
+  },
+  "TFQ-509": {
+    "type": "configuration",
+    "difficulty": "Advanced",
+    "question": "A registry module uses version = \"~> 0.11.0\". Which stable releases are eligible, assuming they exist?"
+  },
+  "TFQ-510": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "choices": [
+      "A local path loads the checked-out directory directly",
+      "Local modules are always version 1.0.0 by convention",
+      "Version constraints are only supported for providers, never for modules",
+      "Local modules must instead declare their version in a `required_version` argument"
+    ]
+  },
+  "TFQ-511": {
+    "type": "multiple",
+    "difficulty": "Advanced",
+    "question": "Pick the 2 reasons a team should pin an exact release (assuming immutable releases) on every registry module they call.",
+    "explanation": "An exact immutable release avoids unreviewed changes to the directly selected module on new installations. A version range may resolve differently. Check nested dependencies separately. Provider requirements and resource tracking still apply."
+  },
+  "TFQ-601": {
+    "type": "single",
+    "difficulty": "Beginner"
+  },
+  "TFQ-602": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "question": "Pick two risks of sharing a deployment whose only state lives on an unprotected developer laptop.",
+    "choices": [
+      "Other runners lack a shared authoritative snapshot when the laptop is unavailable",
+      "Plaintext attributes may be exposed to other users of the laptop",
+      "The local backend cannot record dependencies between resources",
+      "The local backend limits a configuration to ten resources",
+      "Local state cannot be read by `terraform state list`"
+    ]
+  },
+  "TFQ-603": {
+    "type": "configuration",
+    "difficulty": "Intermediate",
+    "question": "A `backend \"local\"` block sets `path = \"state/service.tfstate\"`. What changes for the default workspace after initialization?"
+  },
+  "TFQ-604": {
+    "type": "single",
+    "difficulty": "Beginner"
+  },
+  "TFQ-605": {
+    "type": "multiple",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-606": {
+    "type": "troubleshooting",
+    "difficulty": "Intermediate",
+    "question": "Your own remote run terminated and automatic unlock failed. You confirmed no operation is active. Which command releases its lock on a supporting backend?"
+  },
+  "TFQ-607": {
+    "type": "multiple",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-608": {
+    "type": "single",
+    "difficulty": "Intermediate",
+    "question": "An initialized root must move its local state into a new remote backend. Which command explicitly requests copying the existing state?",
+    "choices": [
+      "Run terraform init -migrate-state and review the migration prompts",
+      "Run `terraform apply`, which recreates every resource against the new backend",
+      "Copy `terraform.tfstate` into the remote store by hand before the next run",
+      "Run `terraform import` for each resource, to re-adopt it under the new backend"
+    ],
+    "explanation": "Pause writers, protect a backup and confirm the destination before migration. The -migrate-state option requests copying existing state. Verify expected IDs at the destination before resuming deployments. Reconfiguration alone skips copying."
+  },
+  "TFQ-609": {
+    "type": "true_false",
+    "difficulty": "Beginner"
+  },
+  "TFQ-610": {
+    "type": "scenario",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-611": {
+    "type": "scenario",
+    "difficulty": "Intermediate",
+    "choices": [
+      "Declare the old and new addresses in a moved block",
+      "Run `terraform state rm` then `terraform import` under the new name",
+      "Add `lifecycle { ignore_changes = [name] }` to the renamed resource",
+      "Rename it and run `terraform apply -refresh-only`"
+    ],
+    "explanation": "Use a moved block with from = local_file.report and to = local_file.daily_report on separate lines. Terraform can retain the existing binding if the arguments still match. A refresh-only apply cannot express an address migration."
+  },
+  "TFQ-612": {
+    "type": "single",
+    "difficulty": "Advanced",
+    "question": "How does terraform state rm compare with a removed block configured with lifecycle { destroy = false }?",
+    "explanation": "The CLI changes the binding immediately. A removed block puts the decision through plan and apply. Its default is destruction, so preserving the remote object requires destroy = false.",
+    "choices": [
+      "Both preserve the object. Only removed documents the decision in code.",
+      "`state rm` destroys the object; a `removed` block only forgets it",
+      "`state rm` is for data sources; a `removed` block is for managed resources",
+      "A `removed` block destroys the object; `state rm` only forgets it"
+    ]
+  },
+  "TFQ-701": {
+    "type": "single",
+    "difficulty": "Beginner"
+  },
+  "TFQ-702": {
+    "type": "multiple",
+    "difficulty": "Advanced",
+    "explanation": "An import block declares adoption during planning. For a target lacking a resource declaration, -generate-config-out can write a starting configuration to a new file. Review the complete plan before applying because the same run can include updates or replacements in addition to binding the object."
+  },
+  "TFQ-703": {
+    "type": "troubleshooting",
+    "difficulty": "Intermediate",
+    "choices": [
+      "A configured field differs and requires replacement",
+      "The import failed and wrote nothing to state",
+      "The import always requires one replacement to take ownership",
+      "The provider does not support importing this resource type"
+    ]
+  },
+  "TFQ-704": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "Which command prints a concise address list without including attribute values?"
+  },
+  "TFQ-705": {
+    "type": "scenario",
+    "difficulty": "Beginner"
+  },
+  "TFQ-706": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "question": "An automation job needs machine-readable results for a trusted parser. Which two statements correctly describe CLI inspection commands?"
+  },
+  "TFQ-707": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "Which environment variable enables verbose logs and which five standard severity levels can it select?"
+  },
+  "TFQ-708": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "With TF_LOG enabled, which setting appends diagnostic output to a specified file?"
+  },
+  "TFQ-709": {
+    "type": "true_false",
+    "difficulty": "Beginner"
+  },
+  "TFQ-801": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "In a CLI-driven HCP Terraform run with hosted remote execution, where do planning and applying happen?",
+    "explanation": "Hosted workers execute operations and HCP Terraform records the run. Local execution with hosted state is a distinct mode. Agent mode allows execution in an organization-controlled environment.",
+    "choices": [
+      "Both stages run on HCP Terraform workers",
+      "A plan or apply that runs locally but stores its state remotely",
+      "A plan that runs remotely while the apply always runs locally",
+      "An operation performed by the provider rather than by Terraform"
+    ]
+  },
+  "TFQ-802": {
+    "type": "multiple",
+    "difficulty": "Intermediate",
+    "question": "Select the two supported HCP Terraform workflows among these options."
+  },
+  "TFQ-803": {
+    "type": "true_false",
+    "difficulty": "Beginner"
+  },
+  "TFQ-804": {
+    "type": "scenario",
+    "difficulty": "Beginner",
+    "choices": [
+      "Enforced plan policies using Sentinel or OPA",
+      "Run triggers, which run a policy workspace before the target workspace",
+      "Variable sets, which apply a policy variable to every workspace",
+      "The private registry, which only publishes compliant modules"
+    ]
+  },
+  "TFQ-805": {
+    "type": "multiple",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-806": {
+    "type": "single",
+    "difficulty": "Intermediate",
+    "question": "What does drift detection in HCP Terraform health assessments evaluate?",
+    "choices": [
+      "Whether live infrastructure differs from the declared configuration",
+      "Measuring how long each run takes, to report on pipeline performance",
+      "Scanning module code for style violations before it is published",
+      "Verifying that provider plugins are the latest available version"
+    ],
+    "explanation": "HCP Terraform health assessments can detect configuration drift and evaluate continuous validation checks. Drift detection compares live settings with configuration. It does not report every difference between state and the live object. Review the proposed reconciliation before deciding whether to update the configuration or restore the remote settings."
+  },
+  "TFQ-807": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "choices": [
+      "An isolated run context with state and settings",
+      "A named folder inside a single shared state file",
+      "A group of projects that share one set of credentials",
+      "A snapshot of state taken before each apply"
+    ]
+  },
+  "TFQ-808": {
+    "type": "scenario",
+    "difficulty": "Beginner"
+  },
+  "TFQ-809": {
+    "type": "multiple",
+    "difficulty": "Intermediate"
+  },
+  "TFQ-810": {
+    "type": "single",
+    "difficulty": "Beginner"
+  },
+  "TFQ-811": {
+    "type": "single",
+    "difficulty": "Beginner",
+    "question": "Which command starts interactive browser authentication for an unauthenticated CLI user connecting to HCP Terraform?",
+    "explanation": "terraform login starts a browser flow for the CLI and stores the resulting token using the configured credentials mechanism. The user still needs workspace authorization. Automation can use a separately configured service identity."
+  },
+  "TFQ-812": {
+    "type": "scenario",
+    "difficulty": "Advanced",
+    "question": "A team has paused writes and backed up its initialized S3 state. How can it use the CLI to migrate to a new HCP Terraform workspace without recreating resources?",
+    "explanation": "Authenticate first and use a destination workspace that has never run. Replace the backend with the cloud block, initialize and confirm the migration prompts. Compare destination IDs and a fresh plan before allowing writes. Keep the old writers disabled."
+  }
+}

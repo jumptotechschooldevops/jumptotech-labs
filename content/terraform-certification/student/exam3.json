@@ -1,0 +1,621 @@
+{
+  "id": "E3",
+  "minutes": 60,
+  "passingPercent": 80,
+  "instructions": "Allow 60 minutes. Choose one answer unless marked multiple, then select all correct options. Submit once. Exact matches earn one point. Blank or partial answers earn zero. JumpToTech uses 48/60 for practice only. This is not an official HashiCorp cut score.",
+  "items": [
+    {
+      "id": "JQ182",
+      "question": "A reviewer can inspect a plan but cannot confirm a normal apply. What should an administrator inspect?",
+      "type": "troubleshooting",
+      "options": [
+        "The operating system of the reviewer’s laptop",
+        "Effective workspace team permissions",
+        "The order of resources in the plan"
+      ]
+    },
+    {
+      "id": "JQ025",
+      "question": "What does provider = aws.west select inside a resource?",
+      "type": "configuration",
+      "options": [
+        "A named CLI credentials profile by definition",
+        "A named AWS configuration",
+        "An AWS workspace"
+      ]
+    },
+    {
+      "id": "TFQ-806",
+      "question": "What does drift detection in HCP Terraform health assessments evaluate?",
+      "type": "single",
+      "options": [
+        "Verifying that provider plugins are the latest available version",
+        "Whether live infrastructure differs from the declared configuration",
+        "Measuring how long each run takes, to report on pipeline performance",
+        "Scanning module code for style violations before it is published"
+      ]
+    },
+    {
+      "id": "JQ132",
+      "question": "A local backend uses workspaces other than default. What setting controls the parent directory of their states?",
+      "type": "configuration",
+      "options": [
+        "workspace_dir",
+        "The provider alias",
+        "The AWS_PROFILE environment variable"
+      ]
+    },
+    {
+      "id": "TFQ-511",
+      "question": "Pick the 2 reasons a team should pin an exact release (assuming immutable releases) on every registry module they call.",
+      "type": "multiple",
+      "options": [
+        "So that a new module release cannot change their infrastructure without a deliberate change on their side",
+        "So that the module's resources are excluded from state",
+        "So that everyone running the configuration resolves the same module code",
+        "So that the module's own provider requirements are ignored",
+        "So that Terraform can skip downloading the module on later runs"
+      ]
+    },
+    {
+      "id": "TFQ-305",
+      "question": "Running `terraform init` a second time in an already-initialised directory will destroy and recreate the resources it manages.",
+      "type": "true_false",
+      "options": [
+        "True",
+        "False"
+      ]
+    },
+    {
+      "id": "TFQ-414",
+      "question": "A `null_resource` must not run until a configuration file has been written by a `local_file` resource, but its arguments do not refer to that file in any way. How should the ordering be expressed inside this same root?",
+      "type": "scenario",
+      "options": [
+        "Add `depends_on = [local_file.config]` to the null_resource",
+        "Split the two resources into separate working directories and apply in order",
+        "Move the null_resource below the local_file in the same file",
+        "Add `lifecycle { create_before_destroy = true }` to the local_file"
+      ]
+    },
+    {
+      "id": "TFQ-610",
+      "question": "Someone changed a Terraform-managed object directly in the provider's console. Which command updates state to record what is really there, without changing any infrastructure?",
+      "type": "scenario",
+      "options": [
+        "terraform apply -auto-approve",
+        "terraform apply -refresh-only",
+        "terraform state rm",
+        "terraform force-unlock"
+      ]
+    },
+    {
+      "id": "JQ009",
+      "question": "A security baseline must reach 40 independently deployed services. What makes rollout reviewable?",
+      "type": "scenario",
+      "options": [
+        "Maintain unrelated copies and rely on verbal announcements",
+        "Change every backend to point at one shared state key",
+        "Release a shared module and track consumer upgrades"
+      ]
+    },
+    {
+      "id": "JQ037",
+      "question": "Untrusted forks can edit Terraform code. How should production planning be isolated?",
+      "type": "scenario",
+      "options": [
+        "Use an unprivileged review stage and reserve credentials for approved revisions",
+        "Pass secrets only during init and trust the checkout for later stages",
+        "Expose deployment credentials to every pull request plan"
+      ]
+    },
+    {
+      "id": "JQ049",
+      "question": "A successful plan -detailed-exitcode returns 2. Which CI path fits?",
+      "type": "configuration",
+      "options": [
+        "Route changes for review",
+        "Report a Terraform execution error",
+        "Skip review because no change was detected"
+      ]
+    },
+    {
+      "id": "JQ094",
+      "question": "Why does a dynamic \"lifecycle\" block fail even with a fixed iterator?",
+      "type": "configuration",
+      "options": [
+        "Terraform must process lifecycle before expanding dynamic content",
+        "Terraform prohibits every nested block inside resources",
+        "Lifecycle needs a string iterator"
+      ]
+    },
+    {
+      "id": "TFQ-311",
+      "question": "Which command applies a previously saved plan file without prompting for confirmation?",
+      "type": "single",
+      "options": [
+        "terraform apply -plan=tfplan",
+        "terraform apply -auto-approve",
+        "terraform apply tfplan",
+        "terraform plan -apply tfplan"
+      ]
+    },
+    {
+      "id": "JQ127",
+      "question": "Two clean builds resolve different module patches despite identical provider locks. What closes the gap?",
+      "type": "scenario",
+      "options": [
+        "Add more provider platform hashes",
+        "Pin the CLI while leaving the module range unchanged",
+        "Pin exact module releases and review updates"
+      ]
+    },
+    {
+      "id": "JQ021",
+      "question": "An installed provider reports an unsupported argument copied from a newer example. What evidence should you inspect?",
+      "type": "troubleshooting",
+      "options": [
+        "The state lock owner",
+        "The selected provider version and its schema",
+        "The current CLI workspace list"
+      ]
+    },
+    {
+      "id": "JQ003",
+      "question": "A valid Terraform definition can live in a JSON configuration file.",
+      "type": "true_false",
+      "options": [
+        "True",
+        "False"
+      ]
+    },
+    {
+      "id": "JQ179",
+      "question": "A platform portal already generates approved configuration archives. Which workflow can submit them programmatically?",
+      "type": "scenario",
+      "options": [
+        "Manual editing of managed state",
+        "Direct edits to the provider lock file",
+        "API-driven runs"
+      ]
+    },
+    {
+      "id": "JQ057",
+      "question": "A provider created a database but timed out before its ID reached state. What is the safest next step?",
+      "type": "troubleshooting",
+      "options": [
+        "Forget every database binding before planning",
+        "Retry creation until an ID is recorded",
+        "Reconcile actual identity and import if the binding is missing"
+      ]
+    },
+    {
+      "id": "JQ101",
+      "question": "A subnet must be in the permitted region before launching a VM. Where can the VM enforce that assumption?",
+      "type": "scenario",
+      "options": [
+        "A postcondition on the newly created VM",
+        "A warning-only check",
+        "Resource precondition"
+      ]
+    },
+    {
+      "id": "JQ196",
+      "question": "A CI pipeline needs noninteractive access to app.terraform.io. Which approach avoids a browser and source-controlled tokens?",
+      "type": "scenario",
+      "options": [
+        "Write an API token into a module output",
+        "Commit a CLI credentials file in the project",
+        "Inject TF_TOKEN_app_terraform_io from a restricted secret store"
+      ]
+    },
+    {
+      "id": "TFQ-707",
+      "question": "Which environment variable enables verbose logs and which five standard severity levels can it select?",
+      "type": "single",
+      "options": [
+        "TF_LOG, accepting TRACE, DEBUG, INFO, WARN and ERROR",
+        "TF_LOG_LEVEL, accepting VERBOSE and QUIET",
+        "TF_DEBUG, accepting on and off",
+        "TERRAFORM_VERBOSE, accepting 0 to 5"
+      ]
+    },
+    {
+      "id": "TFQ-506",
+      "question": "A configuration calls the same local module twice, as `module \"ledger\"` and `module \"accounts\"`. What is true of the resources they create?",
+      "type": "scenario",
+      "options": [
+        "Terraform refuses to plan, because a module may only be called once per configuration",
+        "The second call overwrites the resources created by the first",
+        "Each call produces its own resources, addressed under `module.ledger.` and `module.accounts.` respectively",
+        "Both calls share one set of resources, and the arguments of the second call win"
+      ]
+    },
+    {
+      "id": "JQ012",
+      "question": "A new cluster endpoint is unknown until apply and the Kubernetes provider needs it during planning. How should CI handle this dependency?",
+      "type": "scenario",
+      "options": [
+        "Move the provider block below the cluster block",
+        "Provision the cluster first and pass its known endpoint into a second root",
+        "Add depends_on to each namespace and assume provider startup waits"
+      ]
+    },
+    {
+      "id": "JQ170",
+      "question": "Yesterday’s entries appear at the start of a new diagnostic file. Why?",
+      "type": "troubleshooting",
+      "options": [
+        "The path automatically merges workspace histories",
+        "TF_LOG_PATH appends when the path is reused",
+        "Terraform restored history from remote state"
+      ]
+    },
+    {
+      "id": "JQ114",
+      "question": "Files in a nested directory automatically become part of the parent Terraform module.",
+      "type": "true_false",
+      "options": [
+        "True",
+        "False"
+      ]
+    },
+    {
+      "id": "TFQ-412",
+      "question": "Which expression sets `instance_count` to 3 when `var.environment` is \"prod\" and 1 otherwise?",
+      "type": "configuration",
+      "options": [
+        "coalesce(var.environment == \"prod\", 3, 1)",
+        "if var.environment == \"prod\" then 3 else 1",
+        "lookup(var.environment, \"prod\", 3, 1)",
+        "var.environment == \"prod\" ? 3 : 1"
+      ]
+    },
+    {
+      "id": "JQ156",
+      "question": "A completed import block may remain in configuration as a record of adoption.",
+      "type": "true_false",
+      "options": [
+        "True",
+        "False"
+      ]
+    },
+    {
+      "id": "JQ040",
+      "question": "A CI cache reuses backend metadata from another environment. State already exists at the intended destination. Which action avoids copying the old state?",
+      "type": "troubleshooting",
+      "options": [
+        "Automatically migrate the cached source over the destination",
+        "Approve an empty plan against the cached backend",
+        "Verify the target and initialize with -reconfigure"
+      ]
+    },
+    {
+      "id": "JQ177",
+      "question": "A remote run must reach an internal Kubernetes API without exposing it publicly. What design fits?",
+      "type": "scenario",
+      "options": [
+        "Set a longer timeout without providing a network route",
+        "Configure a developer’s local kubeconfig only",
+        "Place an authorized HCP agent in a network with private reachability"
+      ]
+    },
+    {
+      "id": "TFQ-409",
+      "question": "Pick the 2 true statements about Terraform's collection types.",
+      "type": "multiple",
+      "options": [
+        "A set can be indexed by position, as `local.things[0]`",
+        "A map's elements are identified by string keys",
+        "A list's elements are identified by string keys",
+        "A set has no ordering and no duplicate elements",
+        "A tuple requires every element to have the same type"
+      ]
+    },
+    {
+      "id": "JQ008",
+      "question": "Moving to IaC automatically eliminates differences caused by manual edits.",
+      "type": "true_false",
+      "options": [
+        "True",
+        "False"
+      ]
+    },
+    {
+      "id": "JQ044",
+      "question": "Which defect is a static configuration error?",
+      "type": "single",
+      "options": [
+        "Two resources with the same type and label in one module",
+        "An exhausted cloud quota",
+        "An IP range already in use by a different deployment"
+      ]
+    },
+    {
+      "id": "TFQ-606",
+      "question": "Your own remote run terminated and automatic unlock failed. You confirmed no operation is active. Which command releases its lock on a supporting backend?",
+      "type": "troubleshooting",
+      "options": [
+        "Delete the state file and run terraform init again",
+        "terraform apply -lock=false, which clears the stale lock as a side effect",
+        "terraform state rm --lock",
+        "terraform force-unlock <LOCK_ID>"
+      ]
+    },
+    {
+      "id": "JQ083",
+      "question": "CI needs a string output without JSON quotes. Which flag fits a primitive value?",
+      "type": "scenario",
+      "options": [
+        "-raw",
+        "-json",
+        "-no-color"
+      ]
+    },
+    {
+      "id": "TFQ-206",
+      "question": "A provider block is required in the configuration before Terraform can use that provider's resources.",
+      "type": "true_false",
+      "options": [
+        "True",
+        "False"
+      ]
+    },
+    {
+      "id": "TFQ-811",
+      "question": "Which command starts interactive browser authentication for an unauthenticated CLI user connecting to HCP Terraform?",
+      "type": "single",
+      "options": [
+        "Copy the organisation's state file into the working directory",
+        "Run `terraform login` to obtain and store an API token for HCP Terraform",
+        "Export the organisation's private key as TF_CLOUD_KEY",
+        "Run `terraform workspace new` to create the remote workspace locally"
+      ]
+    },
+    {
+      "id": "JQ065",
+      "question": "CI runs terraform fmt -check from the root and misses a misformatted .tf file in a nested module. What change extends coverage?",
+      "type": "troubleshooting",
+      "options": [
+        "Add -diff to the existing root check",
+        "Include child directories with -recursive",
+        "Run init to register the nested module"
+      ]
+    },
+    {
+      "id": "JQ152",
+      "question": "Where is the identifier format for importing a specific resource defined?",
+      "type": "single",
+      "options": [
+        "The provider resource documentation",
+        "The order of resources in state",
+        "The module directory name"
+      ]
+    },
+    {
+      "id": "JQ117",
+      "question": "A call supplies cost_center but the child declares only team. Why is the argument rejected?",
+      "type": "troubleshooting",
+      "options": [
+        "The root must define a local named cost_center",
+        "The child lacks a matching output",
+        "The child has no matching input"
+      ]
+    },
+    {
+      "id": "TFQ-209",
+      "question": "One module explicitly requires three distinct providers. Pick two true statements.",
+      "type": "multiple",
+      "options": [
+        "terraform init installs the required plugins before planning",
+        "Terraform merges the three providers' resource types into one namespace, so type names must be globally unique",
+        "Only one provider may be used per resource block, and the rest must go in modules",
+        "Each of the three distinct sources has an entry in the module’s required_providers block",
+        "Terraform runs each provider in a separate working directory"
+      ]
+    },
+    {
+      "id": "JQ001",
+      "question": "What artifact expresses the desired queue retention period for future runs?",
+      "type": "single",
+      "options": [
+        "A resource argument in HCL",
+        "A previous apply transcript",
+        "A screenshot of the current console setting"
+      ]
+    },
+    {
+      "id": "JQ161",
+      "question": "An auditor needs only three resource IDs from a sensitive snapshot. Which export follows least disclosure?",
+      "type": "scenario",
+      "options": [
+        "Mark root outputs sensitive and share the raw snapshot",
+        "Attach full show -json output to the ticket",
+        "Filter in a trusted job and deliver only approved fields"
+      ]
+    },
+    {
+      "id": "TFQ-608",
+      "question": "An initialized root must move its local state into a new remote backend. Which command explicitly requests copying the existing state?",
+      "type": "single",
+      "options": [
+        "Run terraform init -migrate-state and review the migration prompts",
+        "Run `terraform import` for each resource, to re-adopt it under the new backend",
+        "Copy `terraform.tfstate` into the remote store by hand before the next run",
+        "Run `terraform apply`, which recreates every resource against the new backend"
+      ]
+    },
+    {
+      "id": "TFQ-807",
+      "question": "What is an HCP Terraform workspace?",
+      "type": "single",
+      "options": [
+        "A named folder inside a single shared state file",
+        "A group of projects that share one set of credentials",
+        "A snapshot of state taken before each apply",
+        "An isolated run context with state and settings"
+      ]
+    },
+    {
+      "id": "JQ108",
+      "question": "Vault supplies credentials for a 40-minute deployment. Which operational detail affects completion?",
+      "type": "scenario",
+      "options": [
+        "Lease lifetime and renewal behavior",
+        "The order of locals in source",
+        "The age of the provider package cache"
+      ]
+    },
+    {
+      "id": "JQ087",
+      "question": "A variable expects object({name=string}). Its caller includes an extra tier attribute. What reaches the module after conversion?",
+      "type": "configuration",
+      "options": [
+        "Only name",
+        "Both attributes unchanged",
+        "A required conversion error for any extra field"
+      ]
+    },
+    {
+      "id": "JQ047",
+      "question": "What happens to a reference local.cost when only locals { price = 1 } exists?",
+      "type": "configuration",
+      "options": [
+        "It evaluates to null automatically",
+        "Terraform guesses the closest declared name",
+        "Validation reports an undeclared local"
+      ]
+    },
+    {
+      "id": "JQ188",
+      "question": "Several workspaces in one project require a shared nonsecret region setting. What minimizes duplication?",
+      "type": "scenario",
+      "options": [
+        "A single shared state file for the entire project",
+        "A project-scoped variable set",
+        "A separate manually edited copy in every workspace"
+      ]
+    },
+    {
+      "id": "JQ031",
+      "question": "A plan suddenly proposes creating every service after selecting a workspace. What should you inspect first?",
+      "type": "troubleshooting",
+      "options": [
+        "Change all resource names to unused names",
+        "Workspace state and backend key",
+        "Resource block indentation"
+      ]
+    },
+    {
+      "id": "JQ110",
+      "question": "Reading a secret through a conventional persisted Vault data source guarantees it never appears in state.",
+      "type": "true_false",
+      "options": [
+        "True",
+        "False"
+      ]
+    },
+    {
+      "id": "TFQ-603",
+      "question": "A `backend \"local\"` block sets `path = \"state/service.tfstate\"`. What changes for the default workspace after initialization?",
+      "type": "configuration",
+      "options": [
+        "Terraform reads and writes state at that path instead of ./terraform.tfstate",
+        "Terraform copies state to that path after each apply, keeping the default as the primary",
+        "Nothing, because `path` is only meaningful for remote backends",
+        "Terraform stores only outputs at that path"
+      ]
+    },
+    {
+      "id": "JQ069",
+      "question": "In data.aws_ami.base.id, what does base name?",
+      "type": "configuration",
+      "options": [
+        "A local lookup label",
+        "The AWS account ID",
+        "A provider alias named base"
+      ]
+    },
+    {
+      "id": "TFQ-607",
+      "question": "Pick the 2 things a team gains by moving state to a properly configured remote backend.",
+      "type": "multiple",
+      "options": [
+        "Resource dependencies no longer need to be expressed in configuration",
+        "State can be encrypted at rest and access-controlled by the storage system",
+        "Terraform stops recording sensitive attribute values in state",
+        "The configuration no longer needs `terraform init`",
+        "State is shared, so every engineer and pipeline plans against the same record"
+      ]
+    },
+    {
+      "id": "TFQ-314",
+      "question": "A resource carries `lifecycle { prevent_destroy = true }`. What happens when someone runs `terraform destroy` on that workspace?",
+      "type": "troubleshooting",
+      "options": [
+        "Terraform fails with an error and destroys nothing",
+        "Terraform prompts for an extra confirmation and then destroys it",
+        "Terraform destroys everything except that resource",
+        "Terraform ignores the setting, because `prevent_destroy` only affects `apply`"
+      ]
+    },
+    {
+      "id": "JQ071",
+      "question": "A lookup reads an identifier produced by a new resource. Why does the plan defer reading it?",
+      "type": "scenario",
+      "options": [
+        "A state lock always defers data reads",
+        "Every data source runs exclusively at apply",
+        "An input is unknown until creation"
+      ]
+    },
+    {
+      "id": "JQ015",
+      "question": "Does required_version = \">= 1.10\" set the minimum AWS plugin version?",
+      "type": "configuration",
+      "options": [
+        "Yes, it constrains every plugin",
+        "No, it constrains Terraform CLI",
+        "No, it constrains child module versions"
+      ]
+    },
+    {
+      "id": "JQ164",
+      "question": "A lifecycle investigation compares recorded values with current service behavior. Why can state show alone mislead?",
+      "type": "troubleshooting",
+      "options": [
+        "It always changes infrastructure during inspection",
+        "It returns only configuration defaults",
+        "It reads the last snapshot without performing a fresh service read"
+      ]
+    },
+    {
+      "id": "JQ111",
+      "question": "In source = \"../network\", where does resolution start?",
+      "type": "configuration",
+      "options": [
+        "The directory of the calling module",
+        "The provider installation cache",
+        "The current user’s home folder"
+      ]
+    },
+    {
+      "id": "JQ100",
+      "question": "In validation, what does error_message supply?",
+      "type": "configuration",
+      "options": [
+        "A condition that is evaluated as a boolean",
+        "A fallback input value",
+        "Guidance when a condition fails"
+      ]
+    },
+    {
+      "id": "TFQ-404",
+      "question": "Referring to one resource's attribute from another resource's argument creates a dependency that Terraform uses to order the two operations.",
+      "type": "true_false",
+      "options": [
+        "True",
+        "False"
+      ]
+    }
+  ]
+}

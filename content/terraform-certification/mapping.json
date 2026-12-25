@@ -1,0 +1,935 @@
+{
+  "1a": {
+    "unit": "U1a",
+    "labs": [
+      "TF-001"
+    ],
+    "labScope": "supplemental",
+    "practice": [
+      "TFQ-101",
+      "TFQ-102",
+      "TFQ-103",
+      "JQ001",
+      "JQ002",
+      "JQ003",
+      "JQ004"
+    ],
+    "interviews": [
+      "INT001"
+    ],
+    "recovery": [
+      "TF-C01"
+    ]
+  },
+  "1b": {
+    "unit": "U1b",
+    "labs": [
+      "TF-019",
+      "TF-029"
+    ],
+    "labScope": "supplemental",
+    "practice": [
+      "TFQ-104",
+      "TFQ-105",
+      "TFQ-106",
+      "JQ005",
+      "JQ006",
+      "JQ007",
+      "JQ008",
+      "JQ009"
+    ],
+    "interviews": [
+      "INT002",
+      "INT050",
+      "INT149"
+    ],
+    "recovery": [
+      "TF-C01"
+    ]
+  },
+  "1c": {
+    "unit": "U1c",
+    "labs": [
+      "TF-032"
+    ],
+    "labScope": "supplemental",
+    "practice": [
+      "TFQ-107",
+      "TFQ-108",
+      "JQ010",
+      "JQ011",
+      "JQ012",
+      "JQ013",
+      "JQ014"
+    ],
+    "interviews": [
+      "INT003",
+      "INT111"
+    ],
+    "recovery": [
+      "TF-C01"
+    ]
+  },
+  "2a": {
+    "unit": "U2a",
+    "labs": [
+      "TF-021",
+      "TF-001"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-201",
+      "TFQ-202",
+      "TFQ-203",
+      "JQ015",
+      "JQ016",
+      "JQ017",
+      "JQ018",
+      "JQ019"
+    ],
+    "interviews": [
+      "INT004",
+      "INT082",
+      "INT113"
+    ],
+    "recovery": []
+  },
+  "2b": {
+    "unit": "U2b",
+    "labs": [
+      "TF-001"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-204",
+      "TFQ-205",
+      "TFQ-206",
+      "JQ020",
+      "JQ021",
+      "JQ022",
+      "JQ023",
+      "JQ024"
+    ],
+    "interviews": [
+      "INT005",
+      "INT083"
+    ],
+    "recovery": []
+  },
+  "2c": {
+    "unit": "U2c",
+    "labs": [
+      "TF-032"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-207",
+      "TFQ-208",
+      "TFQ-209",
+      "JQ025",
+      "JQ026",
+      "JQ027",
+      "JQ028",
+      "JQ029"
+    ],
+    "interviews": [
+      "INT006",
+      "INT049",
+      "INT084",
+      "INT112"
+    ],
+    "recovery": []
+  },
+  "2d": {
+    "unit": "U2d",
+    "labs": [
+      "TF-004"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-210",
+      "TFQ-211",
+      "JQ030",
+      "JQ031",
+      "JQ032",
+      "JQ033",
+      "JQ034"
+    ],
+    "interviews": [
+      "INT007",
+      "INT085",
+      "INT114",
+      "INT150"
+    ],
+    "recovery": []
+  },
+  "3a": {
+    "unit": "U3a",
+    "labs": [
+      "TF-001",
+      "TF-029"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-301",
+      "TFQ-302",
+      "JQ035",
+      "JQ036",
+      "JQ037",
+      "JQ038"
+    ],
+    "interviews": [
+      "INT008",
+      "INT041",
+      "INT076",
+      "INT115",
+      "INT144"
+    ],
+    "recovery": []
+  },
+  "3b": {
+    "unit": "U3b",
+    "labs": [
+      "TF-001",
+      "TF-021"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-303",
+      "TFQ-304",
+      "TFQ-305",
+      "JQ039",
+      "JQ040",
+      "JQ041",
+      "JQ042",
+      "JQ043"
+    ],
+    "interviews": [
+      "INT009",
+      "INT077"
+    ],
+    "recovery": []
+  },
+  "3c": {
+    "unit": "U3c",
+    "labs": [
+      "TF-010",
+      "TF-029",
+      "TF-033"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-306",
+      "TFQ-307",
+      "JQ044",
+      "JQ045",
+      "JQ046",
+      "JQ047",
+      "JQ048"
+    ],
+    "interviews": [
+      "INT010",
+      "INT040",
+      "INT074",
+      "INT075",
+      "INT108",
+      "INT143"
+    ],
+    "recovery": []
+  },
+  "3d": {
+    "unit": "U3d",
+    "labs": [
+      "TF-011"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-308",
+      "TFQ-309",
+      "TFQ-310",
+      "JQ049",
+      "JQ050",
+      "JQ051",
+      "JQ052",
+      "JQ053"
+    ],
+    "interviews": [
+      "INT011",
+      "INT048",
+      "INT078",
+      "INT110",
+      "INT116",
+      "INT145"
+    ],
+    "recovery": []
+  },
+  "3e": {
+    "unit": "U3e",
+    "labs": [
+      "TF-001",
+      "TF-029"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-311",
+      "TFQ-312",
+      "JQ054",
+      "JQ055",
+      "JQ056",
+      "JQ057",
+      "JQ058"
+    ],
+    "interviews": [
+      "INT012",
+      "INT079",
+      "INT109",
+      "INT117",
+      "INT146"
+    ],
+    "recovery": []
+  },
+  "3f": {
+    "unit": "U3f",
+    "labs": [
+      "TF-012"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-313",
+      "TFQ-314",
+      "JQ059",
+      "JQ060",
+      "JQ061",
+      "JQ062",
+      "JQ063"
+    ],
+    "interviews": [
+      "INT013",
+      "INT051",
+      "INT080",
+      "INT118"
+    ],
+    "recovery": []
+  },
+  "3g": {
+    "unit": "U3g",
+    "labs": [
+      "TF-029"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-315",
+      "TFQ-316",
+      "JQ064",
+      "JQ065",
+      "JQ066",
+      "JQ067",
+      "JQ068"
+    ],
+    "interviews": [
+      "INT014",
+      "INT081"
+    ],
+    "recovery": []
+  },
+  "4a": {
+    "unit": "U4a",
+    "labs": [
+      "TF-006",
+      "TF-001"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-401",
+      "TFQ-402",
+      "JQ069",
+      "JQ070",
+      "JQ071",
+      "JQ072",
+      "JQ073"
+    ],
+    "interviews": [
+      "INT015",
+      "INT042",
+      "INT086",
+      "INT119"
+    ],
+    "recovery": []
+  },
+  "4b": {
+    "unit": "U4b",
+    "labs": [
+      "TF-005"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-403",
+      "TFQ-404",
+      "JQ074",
+      "JQ075",
+      "JQ076",
+      "JQ077",
+      "JQ078",
+      "JQ079"
+    ],
+    "interviews": [
+      "INT016",
+      "INT087",
+      "INT120"
+    ],
+    "recovery": []
+  },
+  "4c": {
+    "unit": "U4c",
+    "labs": [
+      "TF-002",
+      "TF-003"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-405",
+      "TFQ-406",
+      "TFQ-407",
+      "JQ080",
+      "JQ081",
+      "JQ082",
+      "JQ083",
+      "JQ084"
+    ],
+    "interviews": [
+      "INT017",
+      "INT018",
+      "INT043",
+      "INT088",
+      "INT121"
+    ],
+    "recovery": []
+  },
+  "4d": {
+    "unit": "U4d",
+    "labs": [
+      "TF-017"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-408",
+      "TFQ-409",
+      "TFQ-410",
+      "JQ085",
+      "JQ086",
+      "JQ087",
+      "JQ088",
+      "JQ089"
+    ],
+    "interviews": [
+      "INT019",
+      "INT053",
+      "INT089",
+      "INT122"
+    ],
+    "recovery": []
+  },
+  "4e": {
+    "unit": "U4e",
+    "labs": [
+      "TF-013",
+      "TF-018"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-411",
+      "TFQ-412",
+      "TFQ-413",
+      "JQ090",
+      "JQ091",
+      "JQ092",
+      "JQ093",
+      "JQ094"
+    ],
+    "interviews": [
+      "INT020",
+      "INT021",
+      "INT044",
+      "INT052",
+      "INT054",
+      "INT090",
+      "INT091",
+      "INT123"
+    ],
+    "recovery": []
+  },
+  "4f": {
+    "unit": "U4f",
+    "labs": [
+      "TF-008",
+      "TF-016"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-414",
+      "TFQ-415",
+      "TFQ-416",
+      "JQ095",
+      "JQ096",
+      "JQ097",
+      "JQ098",
+      "JQ099"
+    ],
+    "interviews": [
+      "INT022",
+      "INT045",
+      "INT055",
+      "INT056",
+      "INT092",
+      "INT124",
+      "INT147"
+    ],
+    "recovery": []
+  },
+  "4g": {
+    "unit": "U4g",
+    "labs": [
+      "TF-025"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-417",
+      "TFQ-418",
+      "TFQ-419",
+      "JQ100",
+      "JQ101",
+      "JQ102",
+      "JQ103",
+      "JQ104"
+    ],
+    "interviews": [
+      "INT023",
+      "INT057",
+      "INT093",
+      "INT125"
+    ],
+    "recovery": []
+  },
+  "4h": {
+    "unit": "U4h",
+    "labs": [
+      "TF-020"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-420",
+      "TFQ-421",
+      "TFQ-422",
+      "JQ105",
+      "JQ106",
+      "JQ107",
+      "JQ108",
+      "JQ109",
+      "JQ110"
+    ],
+    "interviews": [
+      "INT024",
+      "INT058",
+      "INT094",
+      "INT126",
+      "INT127"
+    ],
+    "recovery": []
+  },
+  "5a": {
+    "unit": "U5a",
+    "labs": [
+      "TF-007",
+      "TF-015"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-501",
+      "TFQ-502",
+      "TFQ-503",
+      "JQ111",
+      "JQ112",
+      "JQ113",
+      "JQ114",
+      "JQ115"
+    ],
+    "interviews": [
+      "INT025",
+      "INT059",
+      "INT095",
+      "INT128"
+    ],
+    "recovery": []
+  },
+  "5b": {
+    "unit": "U5b",
+    "labs": [
+      "TF-007"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-504",
+      "TFQ-505",
+      "JQ116",
+      "JQ117",
+      "JQ118",
+      "JQ119"
+    ],
+    "interviews": [
+      "INT026",
+      "INT060",
+      "INT129"
+    ],
+    "recovery": []
+  },
+  "5c": {
+    "unit": "U5c",
+    "labs": [
+      "TF-015",
+      "TF-032"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-506",
+      "TFQ-507",
+      "TFQ-508",
+      "JQ120",
+      "JQ121",
+      "JQ122",
+      "JQ123",
+      "JQ124"
+    ],
+    "interviews": [
+      "INT027",
+      "INT061",
+      "INT096",
+      "INT130"
+    ],
+    "recovery": []
+  },
+  "5d": {
+    "unit": "U5d",
+    "labs": [
+      "TF-007",
+      "TF-021"
+    ],
+    "labScope": "supplemental",
+    "practice": [
+      "TFQ-509",
+      "TFQ-510",
+      "TFQ-511",
+      "JQ125",
+      "JQ126",
+      "JQ127",
+      "JQ128",
+      "JQ129",
+      "JQ130"
+    ],
+    "interviews": [
+      "INT028",
+      "INT062",
+      "INT097",
+      "INT131"
+    ],
+    "recovery": [
+      "TF-C04"
+    ]
+  },
+  "6a": {
+    "unit": "U6a",
+    "labs": [
+      "TF-026"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-601",
+      "TFQ-602",
+      "TFQ-603",
+      "JQ131",
+      "JQ132",
+      "JQ133",
+      "JQ134",
+      "JQ135"
+    ],
+    "interviews": [
+      "INT029",
+      "INT063",
+      "INT132"
+    ],
+    "recovery": []
+  },
+  "6b": {
+    "unit": "U6b",
+    "labs": [
+      "TF-028"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-604",
+      "TFQ-605",
+      "TFQ-606",
+      "JQ136",
+      "JQ137",
+      "JQ138",
+      "JQ139",
+      "JQ140"
+    ],
+    "interviews": [
+      "INT030",
+      "INT064",
+      "INT098",
+      "INT133"
+    ],
+    "recovery": [
+      "TF-C02"
+    ]
+  },
+  "6c": {
+    "unit": "U6c",
+    "labs": [
+      "TF-027"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-607",
+      "TFQ-608",
+      "TFQ-609",
+      "JQ141",
+      "JQ142",
+      "JQ143",
+      "JQ144",
+      "JQ145"
+    ],
+    "interviews": [
+      "INT031",
+      "INT065",
+      "INT099",
+      "INT134"
+    ],
+    "recovery": [
+      "TF-C02"
+    ]
+  },
+  "6d": {
+    "unit": "U6d",
+    "labs": [
+      "TF-023",
+      "TF-022",
+      "TF-035"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-610",
+      "TFQ-611",
+      "TFQ-612",
+      "JQ146",
+      "JQ147",
+      "JQ148",
+      "JQ149",
+      "JQ150",
+      "JQ151"
+    ],
+    "interviews": [
+      "INT032",
+      "INT046",
+      "INT066",
+      "INT100",
+      "INT135",
+      "INT148"
+    ],
+    "recovery": []
+  },
+  "7a": {
+    "unit": "U7a",
+    "labs": [
+      "TF-009"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-701",
+      "TFQ-702",
+      "TFQ-703",
+      "JQ152",
+      "JQ153",
+      "JQ154",
+      "JQ155",
+      "JQ156",
+      "JQ157",
+      "JQ158"
+    ],
+    "interviews": [
+      "INT033",
+      "INT067",
+      "INT101",
+      "INT136"
+    ],
+    "recovery": []
+  },
+  "7b": {
+    "unit": "U7b",
+    "labs": [
+      "TF-004",
+      "TF-034"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-704",
+      "TFQ-705",
+      "TFQ-706",
+      "JQ159",
+      "JQ160",
+      "JQ161",
+      "JQ162",
+      "JQ163",
+      "JQ164",
+      "JQ165"
+    ],
+    "interviews": [
+      "INT034",
+      "INT047",
+      "INT068",
+      "INT102",
+      "INT137"
+    ],
+    "recovery": []
+  },
+  "7c": {
+    "unit": "U7c",
+    "labs": [
+      "TF-010",
+      "TF-035"
+    ],
+    "labScope": "supplemental",
+    "practice": [
+      "TFQ-707",
+      "TFQ-708",
+      "TFQ-709",
+      "JQ166",
+      "JQ167",
+      "JQ168",
+      "JQ169",
+      "JQ170",
+      "JQ171",
+      "JQ172",
+      "JQ173",
+      "JQ174"
+    ],
+    "interviews": [
+      "INT035",
+      "INT069",
+      "INT103",
+      "INT138"
+    ],
+    "recovery": []
+  },
+  "8a": {
+    "unit": "U8a",
+    "labs": [
+      "TF-031"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-801",
+      "TFQ-802",
+      "TFQ-803",
+      "JQ175",
+      "JQ176",
+      "JQ177",
+      "JQ178",
+      "JQ179",
+      "JQ180"
+    ],
+    "interviews": [
+      "INT036",
+      "INT070",
+      "INT104",
+      "INT139"
+    ],
+    "recovery": [
+      "TF-C03"
+    ]
+  },
+  "8b": {
+    "unit": "U8b",
+    "labs": [
+      "TF-031"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-804",
+      "TFQ-805",
+      "TFQ-806",
+      "JQ181",
+      "JQ182",
+      "JQ183",
+      "JQ184",
+      "JQ185",
+      "JQ186"
+    ],
+    "interviews": [
+      "INT037",
+      "INT071",
+      "INT105",
+      "INT140"
+    ],
+    "recovery": [
+      "TF-C03"
+    ]
+  },
+  "8c": {
+    "unit": "U8c",
+    "labs": [
+      "TF-031",
+      "TF-019"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-807",
+      "TFQ-808",
+      "TFQ-809",
+      "JQ187",
+      "JQ188",
+      "JQ189",
+      "JQ190",
+      "JQ191",
+      "JQ192",
+      "JQ193"
+    ],
+    "interviews": [
+      "INT038",
+      "INT072",
+      "INT106",
+      "INT141"
+    ],
+    "recovery": [
+      "TF-C03"
+    ]
+  },
+  "8d": {
+    "unit": "U8d",
+    "labs": [
+      "TF-031"
+    ],
+    "labScope": "related",
+    "practice": [
+      "TFQ-810",
+      "TFQ-811",
+      "TFQ-812",
+      "JQ194",
+      "JQ195",
+      "JQ196",
+      "JQ197",
+      "JQ198",
+      "JQ199"
+    ],
+    "interviews": [
+      "INT039",
+      "INT073",
+      "INT107",
+      "INT142"
+    ],
+    "recovery": [
+      "TF-C03"
+    ]
+  }
+}

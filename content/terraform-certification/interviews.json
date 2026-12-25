@@ -1,0 +1,4235 @@
+[
+  {
+    "id": "INT001",
+    "objective": "1a",
+    "difficulty": "Beginner",
+    "question": "How would you explain Terraform to a new developer?",
+    "answer": "It provisions infrastructure from declarations.",
+    "technical": "Core builds a graph and providers translate changes into API calls.",
+    "simple": "Describe the result and preview the work.",
+    "example": "An API team declares a queue before shipping workers.",
+    "followUp": "Where does the queue ID live?",
+    "misconception": "It runs a list of shell commands.",
+    "concepts": [
+      "desired state",
+      "resource address",
+      "convergence"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It provisions infrastructure from declarations.",
+      "Also explains the operational effect in this example. An API team declares a queue before shipping workers.",
+      "Also gives a defensible answer and a verification step for this follow-up. Where does the queue ID live?"
+    ],
+    "labs": [
+      "TF-001"
+    ]
+  },
+  {
+    "id": "INT002",
+    "objective": "1b",
+    "difficulty": "Beginner",
+    "question": "Why put infrastructure changes through pull requests?",
+    "answer": "They expose intent for review.",
+    "technical": "A versioned diff plus plan connects a proposed edit to operational effects.",
+    "simple": "Teammates can catch mistakes before release.",
+    "example": "A reviewer flags a public ingress rule.",
+    "followUp": "What would code review alone miss?",
+    "misconception": "Git prevents risky changes.",
+    "concepts": [
+      "repeatability",
+      "version control",
+      "peer review"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. They expose intent for review.",
+      "Also explains the operational effect in this example. A reviewer flags a public ingress rule.",
+      "Also gives a defensible answer and a verification step for this follow-up. What would code review alone miss?"
+    ],
+    "labs": [
+      "TF-019",
+      "TF-029"
+    ]
+  },
+  {
+    "id": "INT003",
+    "objective": "1c",
+    "difficulty": "Beginner",
+    "question": "Can we manage cloud and on-premises services together?",
+    "answer": "Yes, with appropriate providers and connectivity.",
+    "technical": "Each provider needs its own endpoint access and authorization from the runner.",
+    "simple": "One workflow can reach different systems.",
+    "example": "A private agent configures VMware and public DNS.",
+    "followUp": "Which component needs private DNS resolution?",
+    "misconception": "One cloud login covers all services.",
+    "concepts": [
+      "multi-cloud",
+      "hybrid networks",
+      "provider schemas"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Yes, with appropriate providers and connectivity.",
+      "Also explains the operational effect in this example. A private agent configures VMware and public DNS.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which component needs private DNS resolution?"
+    ],
+    "labs": [
+      "TF-032"
+    ]
+  },
+  {
+    "id": "INT004",
+    "objective": "2a",
+    "difficulty": "Beginner",
+    "question": "Why commit the dependency lock file?",
+    "answer": "It records reviewed provider selections.",
+    "technical": "Init checks package hashes and reuses compatible selections across runs.",
+    "simple": "Teammates install verified builds.",
+    "example": "Linux CI uses the reviewed Random provider version.",
+    "followUp": "How would you approve an upgrade?",
+    "misconception": "It stores cloud passwords.",
+    "concepts": [
+      "provider constraints",
+      "dependency lock",
+      "checksums"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It records reviewed provider selections.",
+      "Also explains the operational effect in this example. Linux CI uses the reviewed Random provider version.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you approve an upgrade?"
+    ],
+    "labs": [
+      "TF-021",
+      "TF-001"
+    ]
+  },
+  {
+    "id": "INT005",
+    "objective": "2b",
+    "difficulty": "Beginner",
+    "question": "What does the AWS provider contribute?",
+    "answer": "It implements AWS resource behavior.",
+    "technical": "Its schema and API logic support reads, plans and writes scheduled by Core.",
+    "simple": "It translates Terraform changes into AWS requests.",
+    "example": "The plugin reads bucket tags during planning.",
+    "followUp": "Who orders dependent actions?",
+    "misconception": "The CLI includes every AWS API implementation.",
+    "concepts": [
+      "plugin schema",
+      "API calls",
+      "provider configuration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It implements AWS resource behavior.",
+      "Also explains the operational effect in this example. The plugin reads bucket tags during planning.",
+      "Also gives a defensible answer and a verification step for this follow-up. Who orders dependent actions?"
+    ],
+    "labs": [
+      "TF-001"
+    ]
+  },
+  {
+    "id": "INT006",
+    "objective": "2c",
+    "difficulty": "Beginner",
+    "question": "How would you name a second AWS region configuration?",
+    "answer": "Use a provider alias.",
+    "technical": "Set region on an aliased provider and select it through the resource provider argument.",
+    "simple": "Choose which regional connection a resource uses.",
+    "example": "Audit logs belong in us-west-2.",
+    "followUp": "What happens without explicit selection?",
+    "misconception": "A second default block works.",
+    "concepts": [
+      "provider alias",
+      "provider mapping",
+      "default configuration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use a provider alias.",
+      "Also explains the operational effect in this example. Audit logs belong in us-west-2.",
+      "Also gives a defensible answer and a verification step for this follow-up. What happens without explicit selection?"
+    ],
+    "labs": [
+      "TF-032"
+    ]
+  },
+  {
+    "id": "INT007",
+    "objective": "2d",
+    "difficulty": "Beginner",
+    "question": "Why does Terraform need state after a successful apply?",
+    "answer": "It needs persistent object bindings.",
+    "technical": "Provider identifiers tie future updates and deletes to configuration addresses.",
+    "simple": "Terraform remembers which object belongs to each declaration.",
+    "example": "A VPC rename must retain its live ID.",
+    "followUp": "What happens if that snapshot disappears?",
+    "misconception": "State is only a performance cache.",
+    "concepts": [
+      "bindings",
+      "refresh",
+      "resource identity"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It needs persistent object bindings.",
+      "Also explains the operational effect in this example. A VPC rename must retain its live ID.",
+      "Also gives a defensible answer and a verification step for this follow-up. What happens if that snapshot disappears?"
+    ],
+    "labs": [
+      "TF-004"
+    ]
+  },
+  {
+    "id": "INT008",
+    "objective": "3a",
+    "difficulty": "Beginner",
+    "question": "How would you deliver a small Terraform change?",
+    "answer": "Write, plan, review and apply.",
+    "technical": "Initialize the checkout and use consistent inputs for preview and execution.",
+    "simple": "Check the expected result before changing anything.",
+    "example": "A team increases worker count by one.",
+    "followUp": "How would you confirm convergence?",
+    "misconception": "Apply first and review later.",
+    "concepts": [
+      "write plan apply",
+      "change approval",
+      "release verification"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Write, plan, review and apply.",
+      "Also explains the operational effect in this example. A team increases worker count by one.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you confirm convergence?"
+    ],
+    "labs": [
+      "TF-001",
+      "TF-029"
+    ]
+  },
+  {
+    "id": "INT009",
+    "objective": "3b",
+    "difficulty": "Beginner",
+    "question": "What do you run after cloning a root module?",
+    "answer": "Run terraform init.",
+    "technical": "It sets up backend access and resolves providers and child modules.",
+    "simple": "Prepare the directory before checking changes.",
+    "example": "An ephemeral runner downloads a private network module.",
+    "followUp": "What can fail before planning?",
+    "misconception": "Validate installs every dependency.",
+    "concepts": [
+      "backend initialization",
+      "module installation",
+      "provider installation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Run terraform init.",
+      "Also explains the operational effect in this example. An ephemeral runner downloads a private network module.",
+      "Also gives a defensible answer and a verification step for this follow-up. What can fail before planning?"
+    ],
+    "labs": [
+      "TF-001",
+      "TF-021"
+    ]
+  },
+  {
+    "id": "INT010",
+    "objective": "3c",
+    "difficulty": "Beginner",
+    "question": "What confidence does validate give you?",
+    "answer": "It checks internal configuration consistency.",
+    "technical": "Installed schemas reveal invalid arguments and broken references without testing live permissions.",
+    "simple": "It finds mistakes in how the code fits together.",
+    "example": "CI catches a misspelled subnet attribute.",
+    "followUp": "What still requires planning?",
+    "misconception": "It confirms available AWS quota.",
+    "concepts": [
+      "syntax checks",
+      "schemas",
+      "static validation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It checks internal configuration consistency.",
+      "Also explains the operational effect in this example. CI catches a misspelled subnet attribute.",
+      "Also gives a defensible answer and a verification step for this follow-up. What still requires planning?"
+    ],
+    "labs": [
+      "TF-010",
+      "TF-029",
+      "TF-033"
+    ]
+  },
+  {
+    "id": "INT011",
+    "objective": "3d",
+    "difficulty": "Beginner",
+    "question": "Which part of a plan do you review first?",
+    "answer": "I inspect deletes and replacements.",
+    "technical": "I trace each affected address to the field forcing replacement and assess dependencies.",
+    "simple": "Find what might disappear first.",
+    "example": "A name change replaces a customer queue.",
+    "followUp": "How would you protect in-flight messages?",
+    "misconception": "A low change count guarantees safety.",
+    "concepts": [
+      "replacement",
+      "unknown values",
+      "saved plan"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. I inspect deletes and replacements.",
+      "Also explains the operational effect in this example. A name change replaces a customer queue.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you protect in-flight messages?"
+    ],
+    "labs": [
+      "TF-011"
+    ]
+  },
+  {
+    "id": "INT012",
+    "objective": "3e",
+    "difficulty": "Beginner",
+    "question": "What happens when you apply a saved plan?",
+    "answer": "Terraform executes the recorded decisions.",
+    "technical": "Supplying a plan file counts as approval, so review and access controls belong upstream.",
+    "simple": "The approved file drives the release.",
+    "example": "A protected deployment job applies a reviewed network plan.",
+    "followUp": "What if state changed meanwhile?",
+    "misconception": "It prompts for new settings.",
+    "concepts": [
+      "approval",
+      "saved plan",
+      "partial failure"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Terraform executes the recorded decisions.",
+      "Also explains the operational effect in this example. A protected deployment job applies a reviewed network plan.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if state changed meanwhile?"
+    ],
+    "labs": [
+      "TF-001",
+      "TF-029"
+    ]
+  },
+  {
+    "id": "INT013",
+    "objective": "3f",
+    "difficulty": "Beginner",
+    "question": "How do you retire a short-lived environment?",
+    "answer": "Review a destroy plan for its state.",
+    "technical": "Check workspace, managed inventory and data retention before confirming deletion.",
+    "simple": "Verify the target before cleanup.",
+    "example": "A preview environment closes after merge.",
+    "followUp": "What if a bucket retains files?",
+    "misconception": "Deleting the repository releases resources.",
+    "concepts": [
+      "destroy plan",
+      "retention",
+      "managed scope"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Review a destroy plan for its state.",
+      "Also explains the operational effect in this example. A preview environment closes after merge.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if a bucket retains files?"
+    ],
+    "labs": [
+      "TF-012"
+    ]
+  },
+  {
+    "id": "INT014",
+    "objective": "3g",
+    "difficulty": "Beginner",
+    "question": "How do you keep Terraform formatting consistent in CI?",
+    "answer": "Run fmt -check -recursive.",
+    "technical": "Check mode reports differences without rewriting the checkout and recursion includes nested modules.",
+    "simple": "Fail the style check so authors can fix their files.",
+    "example": "A child module fails indentation review.",
+    "followUp": "Which flag shows the diff?",
+    "misconception": "Use apply to normalize files.",
+    "concepts": [
+      "canonical formatting",
+      "recursive checks",
+      "CI"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Run fmt -check -recursive.",
+      "Also explains the operational effect in this example. A child module fails indentation review.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which flag shows the diff?"
+    ],
+    "labs": [
+      "TF-029"
+    ]
+  },
+  {
+    "id": "INT015",
+    "objective": "4a",
+    "difficulty": "Beginner",
+    "question": "When would you choose a data source?",
+    "answer": "When I need to read an existing object.",
+    "technical": "The lookup supplies attributes without taking lifecycle ownership.",
+    "simple": "Use a shared object without managing it.",
+    "example": "A service reads its platform VPC.",
+    "followUp": "How do you handle multiple matches?",
+    "misconception": "A lookup adopts the VPC.",
+    "concepts": [
+      "managed resource",
+      "data source",
+      "lookup filters"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. When I need to read an existing object.",
+      "Also explains the operational effect in this example. A service reads its platform VPC.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you handle multiple matches?"
+    ],
+    "labs": [
+      "TF-006",
+      "TF-001"
+    ]
+  },
+  {
+    "id": "INT016",
+    "objective": "4b",
+    "difficulty": "Beginner",
+    "question": "How does a subnet know which VPC to use?",
+    "answer": "Reference the VPC ID attribute.",
+    "technical": "The expression supplies the ID and creates a dependency edge.",
+    "simple": "Terraform waits for the network before using it.",
+    "example": "A subnet uses aws_vpc.main.id.",
+    "followUp": "What if the ID is unknown at plan?",
+    "misconception": "Put the VPC file first.",
+    "concepts": [
+      "attribute traversal",
+      "dependency graph",
+      "unknown values"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Reference the VPC ID attribute.",
+      "Also explains the operational effect in this example. A subnet uses aws_vpc.main.id.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if the ID is unknown at plan?"
+    ],
+    "labs": [
+      "TF-005"
+    ]
+  },
+  {
+    "id": "INT017",
+    "objective": "4c",
+    "difficulty": "Beginner",
+    "question": "How do variables and locals differ?",
+    "answer": "Variables accept inputs and locals name internal expressions.",
+    "technical": "A caller can set a variable while the module computes locals from references.",
+    "simple": "One comes in and the other is calculated.",
+    "example": "A team supplies env and derives a naming prefix.",
+    "followUp": "Can tfvars override a local?",
+    "misconception": "Both are external parameters.",
+    "concepts": [
+      "inputs",
+      "locals",
+      "outputs"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Variables accept inputs and locals name internal expressions.",
+      "Also explains the operational effect in this example. A team supplies env and derives a naming prefix.",
+      "Also gives a defensible answer and a verification step for this follow-up. Can tfvars override a local?"
+    ],
+    "labs": [
+      "TF-002",
+      "TF-003"
+    ]
+  },
+  {
+    "id": "INT018",
+    "objective": "4c",
+    "difficulty": "Beginner",
+    "question": "How would a script read a deployed endpoint?",
+    "answer": "Expose a root output and use terraform output.",
+    "technical": "An apply persists the root output and -raw returns primitive text for a trusted script.",
+    "simple": "Publish just the result the script needs.",
+    "example": "A smoke test reads a load balancer hostname.",
+    "followUp": "How would you handle a secret output?",
+    "misconception": "Parse the interactive progress log.",
+    "concepts": [
+      "inputs",
+      "locals",
+      "outputs"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Expose a root output and use terraform output.",
+      "Also explains the operational effect in this example. A smoke test reads a load balancer hostname.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you handle a secret output?"
+    ],
+    "labs": [
+      "TF-002",
+      "TF-003"
+    ]
+  },
+  {
+    "id": "INT019",
+    "objective": "4d",
+    "difficulty": "Beginner",
+    "question": "When is a map preferable to a list?",
+    "answer": "When entries have stable names.",
+    "technical": "String keys preserve identity independently of position and fit for_each.",
+    "simple": "Look up a service by name.",
+    "example": "Teams add named queues to a catalog.",
+    "followUp": "What happens when a key changes?",
+    "misconception": "A list automatically tracks names.",
+    "concepts": [
+      "collections",
+      "object constraints",
+      "optional attributes"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. When entries have stable names.",
+      "Also explains the operational effect in this example. Teams add named queues to a catalog.",
+      "Also gives a defensible answer and a verification step for this follow-up. What happens when a key changes?"
+    ],
+    "labs": [
+      "TF-017"
+    ]
+  },
+  {
+    "id": "INT020",
+    "objective": "4e",
+    "difficulty": "Beginner",
+    "question": "How would you create three similar workers?",
+    "answer": "Use count for interchangeable instances.",
+    "technical": "count.index starts at zero and forms part of the address.",
+    "simple": "Use a number when the copies are alike.",
+    "example": "A test fleet has three identical nodes.",
+    "followUp": "When would you choose for_each instead?",
+    "misconception": "Count starts at one.",
+    "concepts": [
+      "for expressions",
+      "for_each",
+      "dynamic blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use count for interchangeable instances.",
+      "Also explains the operational effect in this example. A test fleet has three identical nodes.",
+      "Also gives a defensible answer and a verification step for this follow-up. When would you choose for_each instead?"
+    ],
+    "labs": [
+      "TF-013"
+    ]
+  },
+  {
+    "id": "INT021",
+    "objective": "4e",
+    "difficulty": "Beginner",
+    "question": "What is a dynamic block useful for?",
+    "answer": "Generating repeatable nested blocks.",
+    "technical": "It iterates over input values to emit content accepted by a resource schema.",
+    "simple": "Build several settings inside one object.",
+    "example": "A firewall has one ingress block per rule.",
+    "followUp": "Can it generate lifecycle?",
+    "misconception": "It creates separate managed resources.",
+    "concepts": [
+      "for expressions",
+      "for_each",
+      "dynamic blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Generating repeatable nested blocks.",
+      "Also explains the operational effect in this example. A firewall has one ingress block per rule.",
+      "Also gives a defensible answer and a verification step for this follow-up. Can it generate lifecycle?"
+    ],
+    "labs": [
+      "TF-018"
+    ]
+  },
+  {
+    "id": "INT022",
+    "objective": "4f",
+    "difficulty": "Beginner",
+    "question": "When would you add depends_on?",
+    "answer": "For a necessary dependency invisible to expressions.",
+    "technical": "A static reference adds ordering when no argument consumes the prerequisite.",
+    "simple": "Sometimes a service must be ready even when its ID is unused.",
+    "example": "Bootstrap needs an attached IAM policy.",
+    "followUp": "Does ordering ensure propagation?",
+    "misconception": "Add it to every block.",
+    "concepts": [
+      "depends_on",
+      "lifecycle",
+      "replacement order"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. For a necessary dependency invisible to expressions.",
+      "Also explains the operational effect in this example. Bootstrap needs an attached IAM policy.",
+      "Also gives a defensible answer and a verification step for this follow-up. Does ordering ensure propagation?"
+    ],
+    "labs": [
+      "TF-008",
+      "TF-016"
+    ]
+  },
+  {
+    "id": "INT023",
+    "objective": "4g",
+    "difficulty": "Beginner",
+    "question": "How would you reject unsupported environment names?",
+    "answer": "Validate the input against allowed values.",
+    "technical": "A contains expression and clear error_message stop invalid known values early.",
+    "simple": "Tell callers exactly which choices work.",
+    "example": "An app accepts dev, stage and prod.",
+    "followUp": "Where would you check a returned ID?",
+    "misconception": "A description enforces allowed values.",
+    "concepts": [
+      "input validation",
+      "preconditions",
+      "postconditions",
+      "checks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Validate the input against allowed values.",
+      "Also explains the operational effect in this example. An app accepts dev, stage and prod.",
+      "Also gives a defensible answer and a verification step for this follow-up. Where would you check a returned ID?"
+    ],
+    "labs": [
+      "TF-025"
+    ]
+  },
+  {
+    "id": "INT024",
+    "objective": "4h",
+    "difficulty": "Beginner",
+    "question": "What does marking a variable sensitive accomplish?",
+    "answer": "It limits routine display.",
+    "technical": "Terraform propagates sensitivity through many expressions but ordinary values can still persist.",
+    "simple": "Hidden on screen can still mean saved on disk.",
+    "example": "A database password appears masked during review.",
+    "followUp": "How do you protect the snapshot?",
+    "misconception": "Sensitive encrypts the backend.",
+    "concepts": [
+      "Vault",
+      "ephemeral values",
+      "write-only arguments",
+      "redaction"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It limits routine display.",
+      "Also explains the operational effect in this example. A database password appears masked during review.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you protect the snapshot?"
+    ],
+    "labs": [
+      "TF-020"
+    ]
+  },
+  {
+    "id": "INT025",
+    "objective": "5a",
+    "difficulty": "Beginner",
+    "question": "What is the root module?",
+    "answer": "The configuration directory selected for execution.",
+    "technical": "Terraform evaluates its top-level configuration files together and follows explicit module calls.",
+    "simple": "It is the starting folder for the deployment.",
+    "example": "CI selects stacks/payments as its working directory.",
+    "followUp": "How are child directories included?",
+    "misconception": "All subfolders load automatically.",
+    "concepts": [
+      "module source",
+      "registry",
+      "Git revision"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. The configuration directory selected for execution.",
+      "Also explains the operational effect in this example. CI selects stacks/payments as its working directory.",
+      "Also gives a defensible answer and a verification step for this follow-up. How are child directories included?"
+    ],
+    "labs": [
+      "TF-007",
+      "TF-015"
+    ]
+  },
+  {
+    "id": "INT026",
+    "objective": "5b",
+    "difficulty": "Beginner",
+    "question": "Can a child read a root variable by name?",
+    "answer": "Pass the value explicitly.",
+    "technical": "Declare a child input and bind it in the module call to the root expression.",
+    "simple": "Each module receives its own settings.",
+    "example": "A billing module receives a cost center.",
+    "followUp": "How does it return a tag map?",
+    "misconception": "Root variables are global.",
+    "concepts": [
+      "module scope",
+      "input contract",
+      "output contract"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Pass the value explicitly.",
+      "Also explains the operational effect in this example. A billing module receives a cost center.",
+      "Also gives a defensible answer and a verification step for this follow-up. How does it return a tag map?"
+    ],
+    "labs": [
+      "TF-007"
+    ]
+  },
+  {
+    "id": "INT027",
+    "objective": "5c",
+    "difficulty": "Beginner",
+    "question": "How do you connect a network module to an app?",
+    "answer": "Pass network outputs into application inputs.",
+    "technical": "Output references express dependency and keep internal resource addresses private.",
+    "simple": "Share only what the app needs.",
+    "example": "An ECS service receives private subnet IDs.",
+    "followUp": "What if the network module changes internally?",
+    "misconception": "Read child locals directly.",
+    "concepts": [
+      "module composition",
+      "instance addresses",
+      "dependency inversion"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Pass network outputs into application inputs.",
+      "Also explains the operational effect in this example. An ECS service receives private subnet IDs.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if the network module changes internally?"
+    ],
+    "labs": [
+      "TF-015",
+      "TF-032"
+    ]
+  },
+  {
+    "id": "INT028",
+    "objective": "5d",
+    "difficulty": "Beginner",
+    "question": "Why choose an exact registry module version?",
+    "answer": "It makes the selected release predictable.",
+    "technical": "The provider lock file excludes module releases and a range may resolve differently on fresh installs.",
+    "simple": "New releases wait for a deliberate edit.",
+    "example": "A bank promotes a tested VPC module release.",
+    "followUp": "How would you test a patch?",
+    "misconception": "Init locks all modules forever.",
+    "concepts": [
+      "module constraints",
+      "semantic versions",
+      "Git pinning"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It makes the selected release predictable.",
+      "Also explains the operational effect in this example. A bank promotes a tested VPC module release.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you test a patch?"
+    ],
+    "labs": [
+      "TF-007",
+      "TF-021"
+    ]
+  },
+  {
+    "id": "INT029",
+    "objective": "6a",
+    "difficulty": "Beginner",
+    "question": "Where is state in a fresh local exercise?",
+    "answer": "Usually terraform.tfstate in the root working directory.",
+    "technical": "The local backend uses disk and supports a configurable default path.",
+    "simple": "The laptop holds the deployment record.",
+    "example": "A trainee resumes an offline file exercise.",
+    "followUp": "Why exclude that file from Git?",
+    "misconception": "State lives in providers.tf.",
+    "concepts": [
+      "local backend",
+      "workspace directory",
+      "backups"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Usually terraform.tfstate in the root working directory.",
+      "Also explains the operational effect in this example. A trainee resumes an offline file exercise.",
+      "Also gives a defensible answer and a verification step for this follow-up. Why exclude that file from Git?"
+    ],
+    "labs": [
+      "TF-026"
+    ]
+  },
+  {
+    "id": "INT030",
+    "objective": "6b",
+    "difficulty": "Beginner",
+    "question": "What should you do when another pipeline holds a lock?",
+    "answer": "Wait and identify the owner.",
+    "technical": "Inspect job status before deciding whether the lock is abandoned.",
+    "simple": "Avoid two writers modifying one record.",
+    "example": "A network pipeline queues behind an existing release.",
+    "followUp": "What does lock-timeout change?",
+    "misconception": "Always bypass the lock.",
+    "concepts": [
+      "state locking",
+      "lock ownership",
+      "timeout"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Wait and identify the owner.",
+      "Also explains the operational effect in this example. A network pipeline queues behind an existing release.",
+      "Also gives a defensible answer and a verification step for this follow-up. What does lock-timeout change?"
+    ],
+    "labs": [
+      "TF-028"
+    ]
+  },
+  {
+    "id": "INT031",
+    "objective": "6c",
+    "difficulty": "Beginner",
+    "question": "Why move team state to remote storage?",
+    "answer": "Give authorized runners a durable shared snapshot.",
+    "technical": "A configured backend can support centralized access, locking and recovery controls.",
+    "simple": "Everyone works from the same record.",
+    "example": "Two release runners use a versioned S3 bucket.",
+    "followUp": "What protection must be configured explicitly?",
+    "misconception": "Remote means publicly accessible.",
+    "concepts": [
+      "remote storage",
+      "backend configuration",
+      "state migration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Give authorized runners a durable shared snapshot.",
+      "Also explains the operational effect in this example. Two release runners use a versioned S3 bucket.",
+      "Also gives a defensible answer and a verification step for this follow-up. What protection must be configured explicitly?"
+    ],
+    "labs": [
+      "TF-027"
+    ]
+  },
+  {
+    "id": "INT032",
+    "objective": "6d",
+    "difficulty": "Beginner",
+    "question": "What is infrastructure drift?",
+    "answer": "Live settings have diverged from intent.",
+    "technical": "A refreshed plan compares remote observations with declared arguments subject to lifecycle rules.",
+    "simple": "Someone or something changed the running system.",
+    "example": "An operator adds an emergency firewall rule.",
+    "followUp": "Should every difference be reverted?",
+    "misconception": "Only Git edits cause drift.",
+    "concepts": [
+      "drift",
+      "refresh-only",
+      "moved blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Live settings have diverged from intent.",
+      "Also explains the operational effect in this example. An operator adds an emergency firewall rule.",
+      "Also gives a defensible answer and a verification step for this follow-up. Should every difference be reverted?"
+    ],
+    "labs": [
+      "TF-023",
+      "TF-022",
+      "TF-035"
+    ]
+  },
+  {
+    "id": "INT033",
+    "objective": "7a",
+    "difficulty": "Beginner",
+    "question": "How do you bring an existing bucket under management?",
+    "answer": "Declare it and import the correct ID.",
+    "technical": "Bind one address to the bucket and compare the resulting plan before further changes.",
+    "simple": "Tell Terraform which existing bucket to manage.",
+    "example": "A legacy logs bucket moves to platform ownership.",
+    "followUp": "What could trigger replacement?",
+    "misconception": "Import copies all bucket contents.",
+    "concepts": [
+      "import block",
+      "remote ID",
+      "configuration generation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Declare it and import the correct ID.",
+      "Also explains the operational effect in this example. A legacy logs bucket moves to platform ownership.",
+      "Also gives a defensible answer and a verification step for this follow-up. What could trigger replacement?"
+    ],
+    "labs": [
+      "TF-009"
+    ]
+  },
+  {
+    "id": "INT034",
+    "objective": "7b",
+    "difficulty": "Beginner",
+    "question": "How do you find a tracked instance without opening raw state?",
+    "answer": "Use state list then state show.",
+    "technical": "The first command returns addresses and the second renders one stored instance.",
+    "simple": "Find the name and inspect its record.",
+    "example": "Support checks a worker ID during triage.",
+    "followUp": "How current is that result?",
+    "misconception": "State show always queries AWS.",
+    "concepts": [
+      "state list",
+      "state show",
+      "JSON inspection"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use state list then state show.",
+      "Also explains the operational effect in this example. Support checks a worker ID during triage.",
+      "Also gives a defensible answer and a verification step for this follow-up. How current is that result?"
+    ],
+    "labs": [
+      "TF-004",
+      "TF-034"
+    ]
+  },
+  {
+    "id": "INT035",
+    "objective": "7c",
+    "difficulty": "Beginner",
+    "question": "How would you get more detail from a failed validation?",
+    "answer": "Enable TF_LOG temporarily.",
+    "technical": "Set DEBUG for the invocation, protect stderr and remove sensitive material before sharing.",
+    "simple": "Collect a short private diagnostic trace.",
+    "example": "An engineer diagnoses a plugin startup crash.",
+    "followUp": "How would you focus on provider messages?",
+    "misconception": "Verbose output is always safe to publish.",
+    "concepts": [
+      "TF_LOG",
+      "TF_LOG_PATH",
+      "diagnostic redaction"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Enable TF_LOG temporarily.",
+      "Also explains the operational effect in this example. An engineer diagnoses a plugin startup crash.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you focus on provider messages?"
+    ],
+    "labs": [
+      "TF-010",
+      "TF-035"
+    ]
+  },
+  {
+    "id": "INT036",
+    "objective": "8a",
+    "difficulty": "Beginner",
+    "question": "What is a speculative plan?",
+    "answer": "A preview that cannot be applied.",
+    "technical": "Pull request runs can show proposed changes before a deployable revision exists.",
+    "simple": "Reviewers see effects without deploying the branch.",
+    "example": "A PR previews database replacement.",
+    "followUp": "What event starts a deployable run?",
+    "misconception": "Merging applies the preview file directly.",
+    "concepts": [
+      "speculative runs",
+      "remote execution",
+      "approval"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. A preview that cannot be applied.",
+      "Also explains the operational effect in this example. A PR previews database replacement.",
+      "Also gives a defensible answer and a verification step for this follow-up. What event starts a deployable run?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT037",
+    "objective": "8b",
+    "difficulty": "Beginner",
+    "question": "What is policy as code?",
+    "answer": "Automated rules evaluate proposed infrastructure.",
+    "technical": "An enforced rule can block runs that violate organization requirements.",
+    "simple": "Put a repeatable safety check before release.",
+    "example": "Security rejects unapproved public buckets.",
+    "followUp": "How does advisory enforcement differ?",
+    "misconception": "Any warning blocks deployment.",
+    "concepts": [
+      "team permissions",
+      "policy enforcement",
+      "private registry",
+      "health assessments"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Automated rules evaluate proposed infrastructure.",
+      "Also explains the operational effect in this example. Security rejects unapproved public buckets.",
+      "Also gives a defensible answer and a verification step for this follow-up. How does advisory enforcement differ?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT038",
+    "objective": "8c",
+    "difficulty": "Beginner",
+    "question": "How do CLI workspaces help a small test project?",
+    "answer": "They select separate states for the same root.",
+    "technical": "The active workspace changes the snapshot used by a backend while declarations remain shared.",
+    "simple": "Try separate copies of the same setup.",
+    "example": "QA creates isolated test runs with unique names.",
+    "followUp": "Why might production need stronger boundaries?",
+    "misconception": "A workspace creates an AWS account.",
+    "concepts": [
+      "projects",
+      "workspaces",
+      "variable sets"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. They select separate states for the same root.",
+      "Also explains the operational effect in this example. QA creates isolated test runs with unique names.",
+      "Also gives a defensible answer and a verification step for this follow-up. Why might production need stronger boundaries?"
+    ],
+    "labs": [
+      "TF-031",
+      "TF-019"
+    ]
+  },
+  {
+    "id": "INT039",
+    "objective": "8d",
+    "difficulty": "Beginner",
+    "question": "How does a developer connect a root to HCP Terraform?",
+    "answer": "Configure cloud, authenticate and initialize.",
+    "technical": "The organization and workspace mapping guide initialization and possible migration.",
+    "simple": "Point the CLI to the intended service workspace.",
+    "example": "A team links its development billing root.",
+    "followUp": "What confirms the correct destination?",
+    "misconception": "Login automatically migrates every root.",
+    "concepts": [
+      "cloud integration",
+      "CLI authentication",
+      "migration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Configure cloud, authenticate and initialize.",
+      "Also explains the operational effect in this example. A team links its development billing root.",
+      "Also gives a defensible answer and a verification step for this follow-up. What confirms the correct destination?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT040",
+    "objective": "3c",
+    "difficulty": "Beginner",
+    "question": "What does terraform test add beyond validation?",
+    "answer": "It exercises configured runs and assertions.",
+    "technical": "Test files can use plan or apply and check expected conditions against outputs or resources.",
+    "simple": "Verify behavior with example inputs.",
+    "example": "A module test checks naming conventions.",
+    "followUp": "Which tests might cost money?",
+    "misconception": "All tests are static.",
+    "concepts": [
+      "syntax checks",
+      "schemas",
+      "static validation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It exercises configured runs and assertions.",
+      "Also explains the operational effect in this example. A module test checks naming conventions.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which tests might cost money?"
+    ],
+    "labs": [
+      "TF-024"
+    ]
+  },
+  {
+    "id": "INT041",
+    "objective": "3a",
+    "difficulty": "Beginner",
+    "question": "What checks belong before a production apply?",
+    "answer": "Run formatting, validation, tests and a reviewed plan.",
+    "technical": "Use a trusted job for real provider access and require approval of the target revision.",
+    "simple": "Catch mistakes before granting write access.",
+    "example": "A PR must pass network module tests.",
+    "followUp": "Where should the plan be stored?",
+    "misconception": "Successful formatting approves deployment.",
+    "concepts": [
+      "write plan apply",
+      "change approval",
+      "release verification"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Run formatting, validation, tests and a reviewed plan.",
+      "Also explains the operational effect in this example. A PR must pass network module tests.",
+      "Also gives a defensible answer and a verification step for this follow-up. Where should the plan be stored?"
+    ],
+    "labs": [
+      "TF-029"
+    ]
+  },
+  {
+    "id": "INT042",
+    "objective": "4a",
+    "difficulty": "Beginner",
+    "question": "How do you distinguish a resource type from its label?",
+    "answer": "The type selects provider behavior and the label names the block locally.",
+    "technical": "Both components form an address. The remote service name is often a separate argument.",
+    "simple": "An internal code name can differ from the actual object name.",
+    "example": "aws_sqs_queue.jobs uses a remote name of billing-jobs.",
+    "followUp": "What changes if you rename only the label?",
+    "misconception": "The label always becomes the AWS name.",
+    "concepts": [
+      "managed resource",
+      "data source",
+      "lookup filters"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. The type selects provider behavior and the label names the block locally.",
+      "Also explains the operational effect in this example. aws_sqs_queue.jobs uses a remote name of billing-jobs.",
+      "Also gives a defensible answer and a verification step for this follow-up. What changes if you rename only the label?"
+    ],
+    "labs": [
+      "TF-001"
+    ]
+  },
+  {
+    "id": "INT043",
+    "objective": "4c",
+    "difficulty": "Beginner",
+    "question": "Where would you keep nonsecret environment inputs?",
+    "answer": "Use reviewed environment-specific variable files.",
+    "technical": "Pass the intended file explicitly and verify the selected state separately.",
+    "simple": "Choose settings and deployment target together.",
+    "example": "Staging supplies smaller database capacity.",
+    "followUp": "Does a tfvars filename select a workspace?",
+    "misconception": "The file automatically isolates state.",
+    "concepts": [
+      "inputs",
+      "locals",
+      "outputs"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use reviewed environment-specific variable files.",
+      "Also explains the operational effect in this example. Staging supplies smaller database capacity.",
+      "Also gives a defensible answer and a verification step for this follow-up. Does a tfvars filename select a workspace?"
+    ],
+    "labs": [
+      "TF-019"
+    ]
+  },
+  {
+    "id": "INT044",
+    "objective": "4e",
+    "difficulty": "Beginner",
+    "question": "Why use a conditional expression?",
+    "answer": "It selects between compatible values based on a boolean.",
+    "technical": "Terraform resolves a common result type and evaluates the selected branch for a known condition.",
+    "simple": "Choose one setting based on another.",
+    "example": "Production receives three replicas while QA receives one.",
+    "followUp": "What if the condition is unknown?",
+    "misconception": "Both alternatives create resources.",
+    "concepts": [
+      "for expressions",
+      "for_each",
+      "dynamic blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It selects between compatible values based on a boolean.",
+      "Also explains the operational effect in this example. Production receives three replicas while QA receives one.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if the condition is unknown?"
+    ],
+    "labs": [
+      "TF-018"
+    ]
+  },
+  {
+    "id": "INT045",
+    "objective": "4f",
+    "difficulty": "Beginner",
+    "question": "What does prevent_destroy protect against?",
+    "answer": "Planned deletion while the rule remains configured.",
+    "technical": "A replacement requiring destruction also conflicts with the guard.",
+    "simple": "It can stop an accidental teardown during review.",
+    "example": "A production database rejects a destructive resize.",
+    "followUp": "What if the declaration disappears?",
+    "misconception": "It blocks console deletion.",
+    "concepts": [
+      "depends_on",
+      "lifecycle",
+      "replacement order"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Planned deletion while the rule remains configured.",
+      "Also explains the operational effect in this example. A production database rejects a destructive resize.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if the declaration disappears?"
+    ],
+    "labs": [
+      "TF-008"
+    ]
+  },
+  {
+    "id": "INT046",
+    "objective": "6d",
+    "difficulty": "Beginner",
+    "question": "What is a moved block for?",
+    "answer": "It records a change of address.",
+    "technical": "Planning relates the old binding to the new declaration before calculating differences.",
+    "simple": "Keep the same object under a new code name.",
+    "example": "An S3 bucket moves into a storage module.",
+    "followUp": "Why keep old moves for consumers?",
+    "misconception": "It copies data across regions.",
+    "concepts": [
+      "drift",
+      "refresh-only",
+      "moved blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It records a change of address.",
+      "Also explains the operational effect in this example. An S3 bucket moves into a storage module.",
+      "Also gives a defensible answer and a verification step for this follow-up. Why keep old moves for consumers?"
+    ],
+    "labs": [
+      "TF-022"
+    ]
+  },
+  {
+    "id": "INT047",
+    "objective": "7b",
+    "difficulty": "Beginner",
+    "question": "Why avoid sharing an entire state file with support?",
+    "answer": "It may contain credentials and private infrastructure details.",
+    "technical": "Select the minimum fields needed and redact outputs in a restricted job.",
+    "simple": "Send only the evidence needed to investigate.",
+    "example": "An incident ticket includes a sanitized resource ID.",
+    "followUp": "Could a saved plan also leak data?",
+    "misconception": "Only variable files contain secrets.",
+    "concepts": [
+      "state list",
+      "state show",
+      "JSON inspection"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It may contain credentials and private infrastructure details.",
+      "Also explains the operational effect in this example. An incident ticket includes a sanitized resource ID.",
+      "Also gives a defensible answer and a verification step for this follow-up. Could a saved plan also leak data?"
+    ],
+    "labs": [
+      "TF-004"
+    ]
+  },
+  {
+    "id": "INT048",
+    "objective": "3d",
+    "difficulty": "Beginner",
+    "question": "How do you spot an unexpected cost increase during review?",
+    "answer": "Inspect growth in count, size and retained services.",
+    "technical": "A plan describes resource changes but pricing requires separate estimates and usage assumptions.",
+    "simple": "Check what gets larger or stays running.",
+    "example": "A preview adds a NAT gateway per zone.",
+    "followUp": "How would you compare availability benefits?",
+    "misconception": "Terraform plan always quotes exact prices.",
+    "concepts": [
+      "replacement",
+      "unknown values",
+      "saved plan"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Inspect growth in count, size and retained services.",
+      "Also explains the operational effect in this example. A preview adds a NAT gateway per zone.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you compare availability benefits?"
+    ],
+    "labs": [
+      "TF-011"
+    ]
+  },
+  {
+    "id": "INT049",
+    "objective": "2c",
+    "difficulty": "Beginner",
+    "question": "What separates an AWS region from an account?",
+    "answer": "Region selects geography and identity determines account access.",
+    "technical": "Provider credentials or assumed roles select an account independently of region settings.",
+    "simple": "Location and ownership are different choices.",
+    "example": "Staging and production both run in Ohio.",
+    "followUp": "How do you verify the active identity?",
+    "misconception": "Changing region switches accounts.",
+    "concepts": [
+      "provider alias",
+      "provider mapping",
+      "default configuration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Region selects geography and identity determines account access.",
+      "Also explains the operational effect in this example. Staging and production both run in Ohio.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you verify the active identity?"
+    ],
+    "labs": [
+      "TF-032"
+    ]
+  },
+  {
+    "id": "INT050",
+    "objective": "1b",
+    "difficulty": "Beginner",
+    "question": "How would you avoid copying a whole stack for QA?",
+    "answer": "Reuse modules with explicit environment inputs.",
+    "technical": "Share tested implementation while isolating state and environment-specific resource names.",
+    "simple": "Use the same design with separate settings.",
+    "example": "QA runs smaller compute under a separate backend key.",
+    "followUp": "How would you prevent naming collisions?",
+    "misconception": "Share the production state file.",
+    "concepts": [
+      "repeatability",
+      "version control",
+      "peer review"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Reuse modules with explicit environment inputs.",
+      "Also explains the operational effect in this example. QA runs smaller compute under a separate backend key.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you prevent naming collisions?"
+    ],
+    "labs": [
+      "TF-019"
+    ]
+  },
+  {
+    "id": "INT051",
+    "objective": "3f",
+    "difficulty": "Intermediate",
+    "question": "Why clean up preview environments promptly?",
+    "answer": "Idle resources can keep accruing charges.",
+    "technical": "Track owner and expiry and review teardown against the isolated preview state.",
+    "simple": "Turn off what the team no longer needs.",
+    "example": "A closed PR triggers a cleanup review.",
+    "followUp": "What should survive the preview?",
+    "misconception": "Deleting the branch stops billing.",
+    "concepts": [
+      "destroy plan",
+      "retention",
+      "managed scope"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Idle resources can keep accruing charges.",
+      "Also explains the operational effect in this example. A closed PR triggers a cleanup review.",
+      "Also gives a defensible answer and a verification step for this follow-up. What should survive the preview?"
+    ],
+    "labs": [
+      "TF-012"
+    ]
+  },
+  {
+    "id": "INT052",
+    "objective": "4e",
+    "difficulty": "Intermediate",
+    "question": "A list edit shifts ten instance addresses. How do you prevent churn?",
+    "answer": "Use stable keys with for_each and migrate bindings.",
+    "technical": "Map prior numeric indices to durable business keys with moved blocks and review the resulting diff.",
+    "simple": "Keep each server attached to its own name.",
+    "example": "Removing a middle tenant should leave others untouched.",
+    "followUp": "How do you verify the index mapping?",
+    "misconception": "Convert directly and apply replacements.",
+    "concepts": [
+      "for expressions",
+      "for_each",
+      "dynamic blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use stable keys with for_each and migrate bindings.",
+      "Also explains the operational effect in this example. Removing a middle tenant should leave others untouched.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you verify the index mapping?"
+    ],
+    "labs": [
+      "TF-013"
+    ]
+  },
+  {
+    "id": "INT053",
+    "objective": "4d",
+    "difficulty": "Intermediate",
+    "question": "How would you model optional per-service tuning?",
+    "answer": "Use typed objects with optional fields and defaults.",
+    "technical": "Constrain the outer map and validate limits after Terraform supplies missing defaults.",
+    "simple": "Require essentials while giving safe defaults for tuning.",
+    "example": "Each service can override its timeout.",
+    "followUp": "How should explicit null behave?",
+    "misconception": "Accept any and trust callers.",
+    "concepts": [
+      "collections",
+      "object constraints",
+      "optional attributes"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use typed objects with optional fields and defaults.",
+      "Also explains the operational effect in this example. Each service can override its timeout.",
+      "Also gives a defensible answer and a verification step for this follow-up. How should explicit null behave?"
+    ],
+    "labs": [
+      "TF-017"
+    ]
+  },
+  {
+    "id": "INT054",
+    "objective": "4e",
+    "difficulty": "Intermediate",
+    "question": "How do you combine corporate and application tags?",
+    "answer": "Merge maps in documented precedence order.",
+    "technical": "Later entries win at duplicate keys. Put protected keys last and enforce mandatory tags separately.",
+    "simple": "Decide whose value wins before combining settings.",
+    "example": "Platform ownership must survive app overrides.",
+    "followUp": "What about nested objects?",
+    "misconception": "Merge recursively reconciles every level.",
+    "concepts": [
+      "for expressions",
+      "for_each",
+      "dynamic blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Merge maps in documented precedence order.",
+      "Also explains the operational effect in this example. Platform ownership must survive app overrides.",
+      "Also gives a defensible answer and a verification step for this follow-up. What about nested objects?"
+    ],
+    "labs": [
+      "TF-018"
+    ]
+  },
+  {
+    "id": "INT055",
+    "objective": "4f",
+    "difficulty": "Intermediate",
+    "question": "An autoscaler fights Terraform over capacity. How do you resolve it?",
+    "answer": "Assign ongoing capacity control to the scaler.",
+    "technical": "Ignore just the delegated capacity field for updates and maintain independent limits and monitoring.",
+    "simple": "Let one system adjust size after creation.",
+    "example": "A worker pool expands during daily traffic spikes.",
+    "followUp": "How do you catch unsafe bounds?",
+    "misconception": "Ignore every configuration change.",
+    "concepts": [
+      "depends_on",
+      "lifecycle",
+      "replacement order"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Assign ongoing capacity control to the scaler.",
+      "Also explains the operational effect in this example. A worker pool expands during daily traffic spikes.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you catch unsafe bounds?"
+    ],
+    "labs": [
+      "TF-008"
+    ]
+  },
+  {
+    "id": "INT056",
+    "objective": "4f",
+    "difficulty": "Intermediate",
+    "question": "An IAM attachment precedes a service but startup still fails. Why?",
+    "answer": "Ordering cannot guarantee service readiness.",
+    "technical": "AWS permissions may propagate after a successful API response. Use provider retries or bounded readiness checks.",
+    "simple": "Completion and visibility may happen at different times.",
+    "example": "A new task role briefly cannot read its configuration.",
+    "followUp": "What distinguishes propagation from missing permissions?",
+    "misconception": "A dependency guarantees immediate access.",
+    "concepts": [
+      "depends_on",
+      "lifecycle",
+      "replacement order"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Ordering cannot guarantee service readiness.",
+      "Also explains the operational effect in this example. A new task role briefly cannot read its configuration.",
+      "Also gives a defensible answer and a verification step for this follow-up. What distinguishes propagation from missing permissions?"
+    ],
+    "labs": [
+      "TF-016"
+    ]
+  },
+  {
+    "id": "INT057",
+    "objective": "4g",
+    "difficulty": "Intermediate",
+    "question": "When would you use a postcondition instead of input validation?",
+    "answer": "When the rule depends on a returned result.",
+    "technical": "A postcondition can inspect self after provider evaluation and block downstream consumers on failure.",
+    "simple": "Check what you received once it exists.",
+    "example": "A selected image must carry an approved owner ID.",
+    "followUp": "Can a failed check undo creation?",
+    "misconception": "Input validation can always read future results.",
+    "concepts": [
+      "input validation",
+      "preconditions",
+      "postconditions",
+      "checks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. When the rule depends on a returned result.",
+      "Also explains the operational effect in this example. A selected image must carry an approved owner ID.",
+      "Also gives a defensible answer and a verification step for this follow-up. Can a failed check undo creation?"
+    ],
+    "labs": [
+      "TF-025"
+    ]
+  },
+  {
+    "id": "INT058",
+    "objective": "4h",
+    "difficulty": "Intermediate",
+    "question": "How do you prevent shell tracing from leaking secrets in a deployment?",
+    "answer": "Disable command tracing around secret handling and use secure injection.",
+    "technical": "Keep values out of arguments and ordinary logs, then check artifact retention separately.",
+    "simple": "Avoid printing secrets when scripts run.",
+    "example": "A CI wrapper injects temporary provider credentials.",
+    "followUp": "What if tracing was already enabled?",
+    "misconception": "Mark the job name private.",
+    "concepts": [
+      "Vault",
+      "ephemeral values",
+      "write-only arguments",
+      "redaction"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Disable command tracing around secret handling and use secure injection.",
+      "Also explains the operational effect in this example. A CI wrapper injects temporary provider credentials.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if tracing was already enabled?"
+    ],
+    "labs": [
+      "TF-020"
+    ]
+  },
+  {
+    "id": "INT059",
+    "objective": "5a",
+    "difficulty": "Intermediate",
+    "question": "How do you consume a submodule from a Git monorepo reproducibly?",
+    "answer": "Use a subdirectory and a fixed commit ref.",
+    "technical": "Separate the package from its folder with // and place the ref query after the subdirectory.",
+    "simple": "Choose both the folder and an exact revision.",
+    "example": "Several services share one network repository.",
+    "followUp": "What changes with shallow clones?",
+    "misconception": "Use the registry version argument.",
+    "concepts": [
+      "module source",
+      "registry",
+      "Git revision"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use a subdirectory and a fixed commit ref.",
+      "Also explains the operational effect in this example. Several services share one network repository.",
+      "Also gives a defensible answer and a verification step for this follow-up. What changes with shallow clones?"
+    ],
+    "labs": [
+      "TF-015"
+    ]
+  },
+  {
+    "id": "INT060",
+    "objective": "5b",
+    "difficulty": "Intermediate",
+    "question": "A module needs a new required setting. How would you avoid breaking callers?",
+    "answer": "Stage the interface change or publish a major release.",
+    "technical": "Offer a safe default during transition where possible and test consumers before enforcing it.",
+    "simple": "Give clients time to supply the new value.",
+    "example": "A logging module introduces retention requirements.",
+    "followUp": "When is a default unsafe?",
+    "misconception": "Required inputs are backward compatible.",
+    "concepts": [
+      "module scope",
+      "input contract",
+      "output contract"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Stage the interface change or publish a major release.",
+      "Also explains the operational effect in this example. A logging module introduces retention requirements.",
+      "Also gives a defensible answer and a verification step for this follow-up. When is a default unsafe?"
+    ],
+    "labs": [
+      "TF-015"
+    ]
+  },
+  {
+    "id": "INT061",
+    "objective": "5c",
+    "difficulty": "Intermediate",
+    "question": "How do you avoid circular dependencies between app and network modules?",
+    "answer": "Extract the shared foundation or late binding.",
+    "technical": "Separate resource creation from association so initial outputs do not require the final attachment.",
+    "simple": "Create both ends before connecting them.",
+    "example": "Two security groups need reciprocal rules managed separately.",
+    "followUp": "How would you inspect the cycle?",
+    "misconception": "Add depends_on in both directions.",
+    "concepts": [
+      "module composition",
+      "instance addresses",
+      "dependency inversion"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Extract the shared foundation or late binding.",
+      "Also explains the operational effect in this example. Two security groups need reciprocal rules managed separately.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you inspect the cycle?"
+    ],
+    "labs": [
+      "TF-032"
+    ]
+  },
+  {
+    "id": "INT062",
+    "objective": "5d",
+    "difficulty": "Intermediate",
+    "question": "How would you evaluate a module major upgrade?",
+    "answer": "Read migration notes and test representative existing states.",
+    "technical": "Compare addresses, defaults, provider constraints and replacements in a controlled upgrade rehearsal.",
+    "simple": "Verify what changes for existing users.",
+    "example": "A VPC upgrade renames subnet resources.",
+    "followUp": "What evidence would stop promotion?",
+    "misconception": "A fresh example proves upgrades work.",
+    "concepts": [
+      "module constraints",
+      "semantic versions",
+      "Git pinning"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Read migration notes and test representative existing states.",
+      "Also explains the operational effect in this example. A VPC upgrade renames subnet resources.",
+      "Also gives a defensible answer and a verification step for this follow-up. What evidence would stop promotion?"
+    ],
+    "labs": [
+      "TF-015"
+    ]
+  },
+  {
+    "id": "INT063",
+    "objective": "6a",
+    "difficulty": "Intermediate",
+    "question": "A state file was accidentally committed. What do you do first?",
+    "answer": "Restrict access and start secret exposure response.",
+    "technical": "Identify exposed credentials, rotate affected values and coordinate history cleanup while preserving recovery evidence.",
+    "simple": "Assume anyone with repository access could have copied it.",
+    "example": "A developer pushed a backup to a shared branch.",
+    "followUp": "How do you prevent recurrence?",
+    "misconception": "Deleting the latest file resolves exposure.",
+    "concepts": [
+      "local backend",
+      "workspace directory",
+      "backups"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Restrict access and start secret exposure response.",
+      "Also explains the operational effect in this example. A developer pushed a backup to a shared branch.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you prevent recurrence?"
+    ],
+    "labs": [
+      "TF-026"
+    ]
+  },
+  {
+    "id": "INT064",
+    "objective": "6b",
+    "difficulty": "Intermediate",
+    "question": "How would you reduce lock failures without hiding abandoned jobs?",
+    "answer": "Serialize writers and bound lock waiting.",
+    "technical": "Use a concurrency group keyed by backend and workspace, then alert on long waits.",
+    "simple": "Queue competing updates and investigate stalls.",
+    "example": "Two repositories deploy the same legacy stack.",
+    "followUp": "What if their CI queues are separate?",
+    "misconception": "Set an unlimited retry loop.",
+    "concepts": [
+      "state locking",
+      "lock ownership",
+      "timeout"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Serialize writers and bound lock waiting.",
+      "Also explains the operational effect in this example. Two repositories deploy the same legacy stack.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if their CI queues are separate?"
+    ],
+    "labs": [
+      "TF-028"
+    ]
+  },
+  {
+    "id": "INT065",
+    "objective": "6c",
+    "difficulty": "Intermediate",
+    "question": "How do you separate backend permissions from deployment permissions?",
+    "answer": "Define distinct narrowly scoped identities or role paths.",
+    "technical": "Storage access covers state and lock operations while provider permissions govern infrastructure APIs.",
+    "simple": "Permission to store records differs from permission to change services.",
+    "example": "A central account stores state for several workload accounts.",
+    "followUp": "Which identity runs during init?",
+    "misconception": "Provider role settings automatically cover the backend.",
+    "concepts": [
+      "remote storage",
+      "backend configuration",
+      "state migration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Define distinct narrowly scoped identities or role paths.",
+      "Also explains the operational effect in this example. A central account stores state for several workload accounts.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which identity runs during init?"
+    ],
+    "labs": [
+      "TF-027"
+    ]
+  },
+  {
+    "id": "INT066",
+    "objective": "6d",
+    "difficulty": "Intermediate",
+    "question": "When would you deliberately use refresh-only?",
+    "answer": "To review and persist observations without changing services.",
+    "technical": "After a controlled external action inspect the refresh-only diff and separately reconcile intent.",
+    "simple": "Update the record before deciding future changes.",
+    "example": "An incident responder changed database capacity.",
+    "followUp": "What will the next normal plan show?",
+    "misconception": "Refresh-only rewrites variables.",
+    "concepts": [
+      "drift",
+      "refresh-only",
+      "moved blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. To review and persist observations without changing services.",
+      "Also explains the operational effect in this example. An incident responder changed database capacity.",
+      "Also gives a defensible answer and a verification step for this follow-up. What will the next normal plan show?"
+    ],
+    "labs": [
+      "TF-023"
+    ]
+  },
+  {
+    "id": "INT067",
+    "objective": "7a",
+    "difficulty": "Intermediate",
+    "question": "How do you adopt a fleet using keyed imports?",
+    "answer": "Prepare a known map of keys to provider IDs.",
+    "technical": "Use for_each in import blocks with matching target addresses and review the per-object differences.",
+    "simple": "Match each existing machine with one named declaration.",
+    "example": "Ten legacy queues move into a service catalog.",
+    "followUp": "Which values must be known at plan?",
+    "misconception": "Use an unverified list in account order.",
+    "concepts": [
+      "import block",
+      "remote ID",
+      "configuration generation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Prepare a known map of keys to provider IDs.",
+      "Also explains the operational effect in this example. Ten legacy queues move into a service catalog.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which values must be known at plan?"
+    ],
+    "labs": [
+      "TF-009"
+    ]
+  },
+  {
+    "id": "INT068",
+    "objective": "7b",
+    "difficulty": "Intermediate",
+    "question": "How do you inspect a state refactor before making changes?",
+    "answer": "Inventory current addresses and compare proposed mappings.",
+    "technical": "Use state list and selective state show to confirm IDs, then review a plan containing moves.",
+    "simple": "Make sure each old name has the right destination.",
+    "example": "A flat root becomes nested service modules.",
+    "followUp": "Which differences require escalation?",
+    "misconception": "Compare only resource counts.",
+    "concepts": [
+      "state list",
+      "state show",
+      "JSON inspection"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Inventory current addresses and compare proposed mappings.",
+      "Also explains the operational effect in this example. A flat root becomes nested service modules.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which differences require escalation?"
+    ],
+    "labs": [
+      "TF-034"
+    ]
+  },
+  {
+    "id": "INT069",
+    "objective": "7c",
+    "difficulty": "Intermediate",
+    "question": "How do you separate a plugin failure from a graph failure?",
+    "answer": "Correlate core diagnostics with provider startup and requests.",
+    "technical": "Capture subsystem-specific logs around the failing operation and identify whether the plugin ever received it.",
+    "simple": "Find where execution stopped.",
+    "example": "A provider fails to start on a new runner architecture.",
+    "followUp": "How would you protect traces?",
+    "misconception": "Always rerun apply with global TRACE.",
+    "concepts": [
+      "TF_LOG",
+      "TF_LOG_PATH",
+      "diagnostic redaction"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Correlate core diagnostics with provider startup and requests.",
+      "Also explains the operational effect in this example. A provider fails to start on a new runner architecture.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you protect traces?"
+    ],
+    "labs": [
+      "TF-010"
+    ]
+  },
+  {
+    "id": "INT070",
+    "objective": "8a",
+    "difficulty": "Intermediate",
+    "question": "Why does a local plan differ from the hosted run?",
+    "answer": "Compare execution contexts before changing code.",
+    "technical": "Check revision, working directory, Terraform version, inputs, identities and selected state.",
+    "simple": "Make both runs use the same ingredients.",
+    "example": "A hosted runner lacks a local tfvars file.",
+    "followUp": "How do you compare secrets safely?",
+    "misconception": "Cloud plans randomly reorder changes.",
+    "concepts": [
+      "speculative runs",
+      "remote execution",
+      "approval"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Compare execution contexts before changing code.",
+      "Also explains the operational effect in this example. A hosted runner lacks a local tfvars file.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you compare secrets safely?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT071",
+    "objective": "8b",
+    "difficulty": "Intermediate",
+    "question": "How would you roll out a new tagging policy?",
+    "answer": "Start with observable advisory results and stage enforcement.",
+    "technical": "Measure violations, fix shared modules and assign ownership for time-bound exceptions before blocking.",
+    "simple": "Give teams a path to compliance.",
+    "example": "A cost center becomes mandatory across product workspaces.",
+    "followUp": "What should fail closed immediately?",
+    "misconception": "Silently exempt all existing services.",
+    "concepts": [
+      "team permissions",
+      "policy enforcement",
+      "private registry",
+      "health assessments"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Start with observable advisory results and stage enforcement.",
+      "Also explains the operational effect in this example. A cost center becomes mandatory across product workspaces.",
+      "Also gives a defensible answer and a verification step for this follow-up. What should fail closed immediately?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT072",
+    "objective": "8c",
+    "difficulty": "Intermediate",
+    "question": "When are CLI workspaces insufficient for environment isolation?",
+    "answer": "When environments require distinct credentials or administrative controls.",
+    "technical": "Separate roots and backend access policies can restrict production independently while sharing modules.",
+    "simple": "Separate names alone cannot enforce permission boundaries.",
+    "example": "Contractors can deploy development only.",
+    "followUp": "How would you promote identical code?",
+    "misconception": "Workspace selection is authorization.",
+    "concepts": [
+      "projects",
+      "workspaces",
+      "variable sets"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. When environments require distinct credentials or administrative controls.",
+      "Also explains the operational effect in this example. Contractors can deploy development only.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you promote identical code?"
+    ],
+    "labs": [
+      "TF-019",
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT073",
+    "objective": "8d",
+    "difficulty": "Intermediate",
+    "question": "How should a CI runner authenticate to HCP without a browser?",
+    "answer": "Use an approved scoped service token injected securely.",
+    "technical": "Configure the CLI hostname token environment and limit exposure to protected jobs. Rotate credentials under policy.",
+    "simple": "Provide machine access without sharing personal logins.",
+    "example": "A deployment agent runs unattended at night.",
+    "followUp": "How is cloud provider authentication different?",
+    "misconception": "Commit a developer CLI credentials file.",
+    "concepts": [
+      "cloud integration",
+      "CLI authentication",
+      "migration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use an approved scoped service token injected securely.",
+      "Also explains the operational effect in this example. A deployment agent runs unattended at night.",
+      "Also gives a defensible answer and a verification step for this follow-up. How is cloud provider authentication different?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT074",
+    "objective": "3c",
+    "difficulty": "Intermediate",
+    "question": "How would you test a module without creating infrastructure?",
+    "answer": "Use plan-only runs with mocked providers and assertions.",
+    "technical": "A .tftest.hcl run can specify command = plan and mock_provider to supply deterministic computed attributes.",
+    "simple": "Simulate service results and test the module’s decisions. A reported test file alone cannot prove execution.",
+    "example": "A network test verifies subnet count offline.",
+    "followUp": "What behavior still needs real integration testing?",
+    "misconception": "Mocks prove IAM permissions.",
+    "concepts": [
+      "syntax checks",
+      "schemas",
+      "static validation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use plan-only runs with mocked providers and assertions.",
+      "Also explains the operational effect in this example. A network test verifies subnet count offline.",
+      "Also gives a defensible answer and a verification step for this follow-up. What behavior still needs real integration testing?"
+    ],
+    "labs": [
+      "TF-024"
+    ]
+  },
+  {
+    "id": "INT075",
+    "objective": "3c",
+    "difficulty": "Intermediate",
+    "question": "How do you test that invalid inputs are rejected for the right reason?",
+    "answer": "Use expect_failures against the intended checkable object.",
+    "technical": "Supply a failing input and identify its variable validation explicitly while allowing unrelated diagnostics to fail the test.",
+    "simple": "Test the exact rule that should reject the input.",
+    "example": "A negative port must fail var.port validation.",
+    "followUp": "How do you test the allowed boundary?",
+    "misconception": "Any failing command proves the rule.",
+    "concepts": [
+      "syntax checks",
+      "schemas",
+      "static validation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use expect_failures against the intended checkable object.",
+      "Also explains the operational effect in this example. A negative port must fail var.port validation.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you test the allowed boundary?"
+    ],
+    "labs": [
+      "TF-024"
+    ]
+  },
+  {
+    "id": "INT076",
+    "objective": "3a",
+    "difficulty": "Intermediate",
+    "question": "How do you pass a plan between CI stages safely?",
+    "answer": "Use a protected artifact tied to a reviewed revision.",
+    "technical": "Match runner platform, CLI and dependencies, constrain readers and verify integrity before execution.",
+    "simple": "Deploy exactly what reviewers saw.",
+    "example": "A finance pipeline promotes a short-lived plan after approval.",
+    "followUp": "What invalidates approval?",
+    "misconception": "Any artifact with the right filename works.",
+    "concepts": [
+      "write plan apply",
+      "change approval",
+      "release verification"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use a protected artifact tied to a reviewed revision.",
+      "Also explains the operational effect in this example. A finance pipeline promotes a short-lived plan after approval.",
+      "Also gives a defensible answer and a verification step for this follow-up. What invalidates approval?"
+    ],
+    "labs": [
+      "TF-029"
+    ]
+  },
+  {
+    "id": "INT077",
+    "objective": "3b",
+    "difficulty": "Intermediate",
+    "question": "Why did adding a module break provider installation?",
+    "answer": "Its constraints may conflict with the root.",
+    "technical": "Use terraform providers to trace requirements and select mutually compatible releases before updating the lock.",
+    "simple": "Find one plugin version all callers accept.",
+    "example": "A child still requires AWS 4.x during an upgrade.",
+    "followUp": "Can aliases solve incompatible constraints?",
+    "misconception": "Remove every version constraint.",
+    "concepts": [
+      "backend initialization",
+      "module installation",
+      "provider installation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Its constraints may conflict with the root.",
+      "Also explains the operational effect in this example. A child still requires AWS 4.x during an upgrade.",
+      "Also gives a defensible answer and a verification step for this follow-up. Can aliases solve incompatible constraints?"
+    ],
+    "labs": [
+      "TF-021"
+    ]
+  },
+  {
+    "id": "INT078",
+    "objective": "3d",
+    "difficulty": "Intermediate",
+    "question": "How should a pipeline interpret detailed plan exit codes?",
+    "answer": "Separate no changes, failure and pending changes.",
+    "technical": "Capture status before shell error handling exits. Route 0 to success, 1 to failure and 2 to review.",
+    "simple": "A proposed change is a normal result.",
+    "example": "Nightly drift detection alerts on code 2.",
+    "followUp": "What if output is piped through tee?",
+    "misconception": "Every nonzero code is drift.",
+    "concepts": [
+      "replacement",
+      "unknown values",
+      "saved plan"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Separate no changes, failure and pending changes.",
+      "Also explains the operational effect in this example. Nightly drift detection alerts on code 2.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if output is piped through tee?"
+    ],
+    "labs": [
+      "TF-011"
+    ]
+  },
+  {
+    "id": "INT079",
+    "objective": "3e",
+    "difficulty": "Intermediate",
+    "question": "An apply failed halfway. Would you rerun immediately?",
+    "answer": "Inspect state and live results before replanning.",
+    "technical": "Successful operations may already be recorded and timed-out requests may have succeeded remotely.",
+    "simple": "Find what finished before trying again.",
+    "example": "A service exists but its DNS update failed.",
+    "followUp": "How do you handle an unrecorded create?",
+    "misconception": "Apply failure rolls back all operations.",
+    "concepts": [
+      "approval",
+      "saved plan",
+      "partial failure"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Inspect state and live results before replanning.",
+      "Also explains the operational effect in this example. A service exists but its DNS update failed.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you handle an unrecorded create?"
+    ],
+    "labs": [
+      "TF-035"
+    ]
+  },
+  {
+    "id": "INT080",
+    "objective": "3f",
+    "difficulty": "Intermediate",
+    "question": "How do you avoid deleting shared resources with a temporary stack?",
+    "answer": "Give shared services independent ownership.",
+    "technical": "Pass shared identifiers or use lookups and review the teardown scope for indirect effects.",
+    "simple": "Remove only what the preview owns.",
+    "example": "A review app uses a persistent shared cluster.",
+    "followUp": "How do you handle namespace-owned workloads?",
+    "misconception": "Ignore changes protects shared infrastructure.",
+    "concepts": [
+      "destroy plan",
+      "retention",
+      "managed scope"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Give shared services independent ownership.",
+      "Also explains the operational effect in this example. A review app uses a persistent shared cluster.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you handle namespace-owned workloads?"
+    ],
+    "labs": [
+      "TF-012"
+    ]
+  },
+  {
+    "id": "INT081",
+    "objective": "3g",
+    "difficulty": "Intermediate",
+    "question": "Why might fmt pass locally but fail in CI?",
+    "answer": "Check the CLI version and selected paths.",
+    "technical": "Compare recursive coverage, working directory and formatter versions on the same revision.",
+    "simple": "Ensure both checks see the same files and rules.",
+    "example": "A monorepo job includes examples excluded locally.",
+    "followUp": "How do you reproduce without editing files?",
+    "misconception": "Upgrade the AWS provider.",
+    "concepts": [
+      "canonical formatting",
+      "recursive checks",
+      "CI"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Check the CLI version and selected paths.",
+      "Also explains the operational effect in this example. A monorepo job includes examples excluded locally.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you reproduce without editing files?"
+    ],
+    "labs": [
+      "TF-029"
+    ]
+  },
+  {
+    "id": "INT082",
+    "objective": "2a",
+    "difficulty": "Intermediate",
+    "question": "What causes checksum failures across developer platforms?",
+    "answer": "The lock may lack trusted hashes for the platform or the package differs.",
+    "technical": "Verify provenance and populate reviewed target platform hashes with providers lock before retrying.",
+    "simple": "Confirm the binary is the right build before trusting it.",
+    "example": "Mac developers use a Linux deployment runner.",
+    "followUp": "When should you investigate tampering?",
+    "misconception": "Delete the lock on every build.",
+    "concepts": [
+      "provider constraints",
+      "dependency lock",
+      "checksums"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. The lock may lack trusted hashes for the platform or the package differs.",
+      "Also explains the operational effect in this example. Mac developers use a Linux deployment runner.",
+      "Also gives a defensible answer and a verification step for this follow-up. When should you investigate tampering?"
+    ],
+    "labs": [
+      "TF-021"
+    ]
+  },
+  {
+    "id": "INT083",
+    "objective": "2b",
+    "difficulty": "Intermediate",
+    "question": "How would you confirm whether a provider supports a new field?",
+    "answer": "Inspect the installed schema and matching documentation.",
+    "technical": "After init use providers schema -json and locate the exact resource and nested argument path.",
+    "simple": "Check what the installed plugin understands.",
+    "example": "An older plugin lacks a new encryption setting.",
+    "followUp": "Where is the selected version recorded?",
+    "misconception": "Latest documentation matches every installation.",
+    "concepts": [
+      "plugin schema",
+      "API calls",
+      "provider configuration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Inspect the installed schema and matching documentation.",
+      "Also explains the operational effect in this example. An older plugin lacks a new encryption setting.",
+      "Also gives a defensible answer and a verification step for this follow-up. Where is the selected version recorded?"
+    ],
+    "labs": [
+      "TF-001"
+    ]
+  },
+  {
+    "id": "INT084",
+    "objective": "2c",
+    "difficulty": "Intermediate",
+    "question": "How do you pass a backup region provider to a child?",
+    "answer": "Map the parent alias to the child’s expected name.",
+    "technical": "Use providers on the module call and declare configuration_aliases if the child uses extra named configurations.",
+    "simple": "Wire the regional connection into the module.",
+    "example": "A disaster recovery module creates replica storage.",
+    "followUp": "Does that install another plugin version?",
+    "misconception": "Every alias automatically flows to children.",
+    "concepts": [
+      "provider alias",
+      "provider mapping",
+      "default configuration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Map the parent alias to the child’s expected name.",
+      "Also explains the operational effect in this example. A disaster recovery module creates replica storage.",
+      "Also gives a defensible answer and a verification step for this follow-up. Does that install another plugin version?"
+    ],
+    "labs": [
+      "TF-032"
+    ]
+  },
+  {
+    "id": "INT085",
+    "objective": "2d",
+    "difficulty": "Intermediate",
+    "question": "Why can deleting a state entry create future conflicts?",
+    "answer": "It removes ownership while the declaration can remain.",
+    "technical": "A normal plan can then request another object at the same address and collide with an existing unique name.",
+    "simple": "Forgetting a service leaves it running.",
+    "example": "A queue already exists after manual state cleanup.",
+    "followUp": "How would you restore the binding?",
+    "misconception": "State removal deletes the queue.",
+    "concepts": [
+      "bindings",
+      "refresh",
+      "resource identity"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. It removes ownership while the declaration can remain.",
+      "Also explains the operational effect in this example. A queue already exists after manual state cleanup.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you restore the binding?"
+    ],
+    "labs": [
+      "TF-004"
+    ]
+  },
+  {
+    "id": "INT086",
+    "objective": "4a",
+    "difficulty": "Intermediate",
+    "question": "How would you keep AMI lookup changes from rolling production unexpectedly?",
+    "answer": "Promote tested immutable image IDs.",
+    "technical": "Separate discovery from deployment and pass an approved regional image ID through reviewed inputs.",
+    "simple": "Control when a newly published image reaches production.",
+    "example": "A latest-image query refreshes a staging fleet first.",
+    "followUp": "How do you track image age?",
+    "misconception": "Pinning Terraform pins the AMI.",
+    "concepts": [
+      "managed resource",
+      "data source",
+      "lookup filters"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Promote tested immutable image IDs.",
+      "Also explains the operational effect in this example. A latest-image query refreshes a staging fleet first.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you track image age?"
+    ],
+    "labs": [
+      "TF-006"
+    ]
+  },
+  {
+    "id": "INT087",
+    "objective": "4b",
+    "difficulty": "Intermediate",
+    "question": "How do you refer to a keyed subnet from a keyed instance?",
+    "answer": "Use matching stable keys across both collections.",
+    "technical": "A reference like aws_subnet.zone[each.key].id gives the instance its subnet and dependency.",
+    "simple": "Use the same zone name on both sides.",
+    "example": "Each worker belongs to its own availability zone.",
+    "followUp": "What if the key sets differ?",
+    "misconception": "Use numeric indices on a map.",
+    "concepts": [
+      "attribute traversal",
+      "dependency graph",
+      "unknown values"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use matching stable keys across both collections.",
+      "Also explains the operational effect in this example. Each worker belongs to its own availability zone.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if the key sets differ?"
+    ],
+    "labs": [
+      "TF-005"
+    ]
+  },
+  {
+    "id": "INT088",
+    "objective": "4c",
+    "difficulty": "Intermediate",
+    "question": "A runtime input differs from terraform.tfvars. How do you trace it?",
+    "answer": "Audit the actual variable sources in precedence order.",
+    "technical": "Check explicit flags and automatic files before environment values and defaults. Include wrappers injecting arguments.",
+    "simple": "Look for a later setting overriding the file.",
+    "example": "CI supplies a production sizing file after the standard values.",
+    "followUp": "How would a hosted variable set change this investigation?",
+    "misconception": "The default always wins.",
+    "concepts": [
+      "inputs",
+      "locals",
+      "outputs"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Audit the actual variable sources in precedence order.",
+      "Also explains the operational effect in this example. CI supplies a production sizing file after the standard values.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would a hosted variable set change this investigation?"
+    ],
+    "labs": [
+      "TF-002"
+    ]
+  },
+  {
+    "id": "INT089",
+    "objective": "4d",
+    "difficulty": "Intermediate",
+    "question": "Why did an extra tag field disappear at a module boundary?",
+    "answer": "Object type conversion can discard undeclared attributes.",
+    "technical": "Compare the caller’s value with the receiving object schema and add an explicit typed field if supported.",
+    "simple": "Only fields in the agreed shape may survive.",
+    "example": "An app loses optional monitoring metadata.",
+    "followUp": "How would you test compatibility?",
+    "misconception": "Terraform preserves every extra attribute.",
+    "concepts": [
+      "collections",
+      "object constraints",
+      "optional attributes"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Object type conversion can discard undeclared attributes.",
+      "Also explains the operational effect in this example. An app loses optional monitoring metadata.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you test compatibility?"
+    ],
+    "labs": [
+      "TF-017"
+    ]
+  },
+  {
+    "id": "INT090",
+    "objective": "4e",
+    "difficulty": "Intermediate",
+    "question": "When would you avoid dynamic blocks?",
+    "answer": "When static nested blocks communicate the structure better.",
+    "technical": "Use iteration for genuine variability and avoid mirroring every provider field in a generic wrapper.",
+    "simple": "Keep fixed settings easy to read.",
+    "example": "A static health probe has only two required fields.",
+    "followUp": "What makes a dynamic iterator useful?",
+    "misconception": "More dynamic blocks always improve reuse.",
+    "concepts": [
+      "for expressions",
+      "for_each",
+      "dynamic blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. When static nested blocks communicate the structure better.",
+      "Also explains the operational effect in this example. A static health probe has only two required fields.",
+      "Also gives a defensible answer and a verification step for this follow-up. What makes a dynamic iterator useful?"
+    ],
+    "labs": [
+      "TF-018"
+    ]
+  },
+  {
+    "id": "INT091",
+    "objective": "4e",
+    "difficulty": "Intermediate",
+    "question": "How do you normalize inconsistent decoded YAML safely?",
+    "answer": "Normalize at a single boundary with typed defaults.",
+    "technical": "Use try for expected missing attributes and explicit conversions, then validate required business rules.",
+    "simple": "Clean up the input once before using it.",
+    "example": "Some service manifests omit optional labels.",
+    "followUp": "Which errors cannot try hide?",
+    "misconception": "Wrap every expression in try and return null.",
+    "concepts": [
+      "for expressions",
+      "for_each",
+      "dynamic blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Normalize at a single boundary with typed defaults.",
+      "Also explains the operational effect in this example. Some service manifests omit optional labels.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which errors cannot try hide?"
+    ],
+    "labs": [
+      "TF-018"
+    ]
+  },
+  {
+    "id": "INT092",
+    "objective": "4f",
+    "difficulty": "Intermediate",
+    "question": "How would you trigger replacement on an application revision?",
+    "answer": "Track the revision with terraform_data and use replace_triggered_by.",
+    "technical": "A lifecycle trigger evaluates managed resource actions. A wrapper gives a plain input a tracked change.",
+    "simple": "Give the version a change Terraform can observe.",
+    "example": "An immutable test appliance must rebuild when its recipe changes.",
+    "followUp": "When is an ordinary update preferable?",
+    "misconception": "Use a variable directly as a replacement trigger.",
+    "concepts": [
+      "depends_on",
+      "lifecycle",
+      "replacement order"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Track the revision with terraform_data and use replace_triggered_by.",
+      "Also explains the operational effect in this example. An immutable test appliance must rebuild when its recipe changes.",
+      "Also gives a defensible answer and a verification step for this follow-up. When is an ordinary update preferable?"
+    ],
+    "labs": [
+      "TF-008"
+    ]
+  },
+  {
+    "id": "INT093",
+    "objective": "4g",
+    "difficulty": "Intermediate",
+    "question": "How do check blocks differ from a deployment gate?",
+    "answer": "Failed assertions normally warn during routine operations.",
+    "technical": "Checks provide ongoing validation while blocking requirements belong in conditions or enforced pipeline policy.",
+    "simple": "Some checks report trouble without stopping the rollout.",
+    "example": "An HTTP probe warns after a service starts.",
+    "followUp": "What happens during terraform test?",
+    "misconception": "A check failure always aborts apply.",
+    "concepts": [
+      "input validation",
+      "preconditions",
+      "postconditions",
+      "checks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Failed assertions normally warn during routine operations.",
+      "Also explains the operational effect in this example. An HTTP probe warns after a service starts.",
+      "Also gives a defensible answer and a verification step for this follow-up. What happens during terraform test?"
+    ],
+    "labs": [
+      "TF-025"
+    ]
+  },
+  {
+    "id": "INT094",
+    "objective": "4h",
+    "difficulty": "Intermediate",
+    "question": "How do you use a temporary secret without persisting the argument?",
+    "answer": "Use an ephemeral source and a supported write-only destination.",
+    "technical": "Write-only resource arguments require Terraform 1.11 or later and an eligible provider field. Check provider support and the rotation mechanism.",
+    "simple": "Keep the secret usable only during the operation.",
+    "example": "A database receives a password through a write-only field.",
+    "followUp": "How do you signal the next rotation?",
+    "misconception": "All sensitive fields are write-only.",
+    "concepts": [
+      "Vault",
+      "ephemeral values",
+      "write-only arguments",
+      "redaction"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use an ephemeral source and a supported write-only destination.",
+      "Also explains the operational effect in this example. A database receives a password through a write-only field.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you signal the next rotation?"
+    ],
+    "labs": [
+      "TF-020"
+    ]
+  },
+  {
+    "id": "INT095",
+    "objective": "5a",
+    "difficulty": "Intermediate",
+    "question": "Why is editing downloaded module code a bad hotfix?",
+    "answer": "Reinitialization can discard it.",
+    "technical": "Patch the source in a reviewed release or temporary pinned fork and update the caller explicitly.",
+    "simple": "Fix the copy everyone will actually install.",
+    "example": "A CI cache refresh undoes an emergency local edit.",
+    "followUp": "How will you return to upstream?",
+    "misconception": "Commit the hidden cache directory.",
+    "concepts": [
+      "module source",
+      "registry",
+      "Git revision"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Reinitialization can discard it.",
+      "Also explains the operational effect in this example. A CI cache refresh undoes an emergency local edit.",
+      "Also gives a defensible answer and a verification step for this follow-up. How will you return to upstream?"
+    ],
+    "labs": [
+      "TF-007"
+    ]
+  },
+  {
+    "id": "INT096",
+    "objective": "5c",
+    "difficulty": "Intermediate",
+    "question": "How do you expose a module result without coupling consumers to implementation?",
+    "answer": "Publish a narrow stable output.",
+    "technical": "Return the specific ID or typed structure consumers need and maintain compatibility during refactors.",
+    "simple": "Share a small contract instead of every internal detail.",
+    "example": "Applications receive private subnet IDs only.",
+    "followUp": "How would you deprecate an output?",
+    "misconception": "Export the entire state.",
+    "concepts": [
+      "module composition",
+      "instance addresses",
+      "dependency inversion"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Publish a narrow stable output.",
+      "Also explains the operational effect in this example. Applications receive private subnet IDs only.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you deprecate an output?"
+    ],
+    "labs": [
+      "TF-015"
+    ]
+  },
+  {
+    "id": "INT097",
+    "objective": "5d",
+    "difficulty": "Intermediate",
+    "question": "How do you review init -upgrade in a shared root?",
+    "answer": "Review provider and module changes separately.",
+    "technical": "The command can select newer compatible dependencies. Inspect the lock diff and resolved module releases before planning.",
+    "simple": "Identify every component that moved.",
+    "example": "A requested network patch also upgrades a plugin.",
+    "followUp": "How do you limit unrelated changes?",
+    "misconception": "Only the named module changes.",
+    "concepts": [
+      "module constraints",
+      "semantic versions",
+      "Git pinning"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Review provider and module changes separately.",
+      "Also explains the operational effect in this example. A requested network patch also upgrades a plugin.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you limit unrelated changes?"
+    ],
+    "labs": [
+      "TF-021"
+    ]
+  },
+  {
+    "id": "INT098",
+    "objective": "6b",
+    "difficulty": "Intermediate",
+    "question": "Why can two successful locks still allow a conflict?",
+    "answer": "The writers may use distinct states for the same object.",
+    "technical": "A backend coordinates writes per state identity and cannot enforce global ownership across roots.",
+    "simple": "Two separate records can point to one resource.",
+    "example": "Two teams both manage the same DNS entry.",
+    "followUp": "How do you transfer ownership safely?",
+    "misconception": "Every backend locks the service API.",
+    "concepts": [
+      "state locking",
+      "lock ownership",
+      "timeout"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. The writers may use distinct states for the same object.",
+      "Also explains the operational effect in this example. Two teams both manage the same DNS entry.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you transfer ownership safely?"
+    ],
+    "labs": [
+      "TF-028"
+    ]
+  },
+  {
+    "id": "INT099",
+    "objective": "6c",
+    "difficulty": "Intermediate",
+    "question": "How do you avoid giving an app team full network state access?",
+    "answer": "Publish only approved outputs through a restricted channel.",
+    "technical": "Remote state readers can often access the underlying snapshot. Prefer scoped output services or parameter publication.",
+    "simple": "Give teams the connection details they need.",
+    "example": "An app reads a VPC ID from an internal catalog.",
+    "followUp": "Who controls updates to that contract?",
+    "misconception": "Remote state access reveals only requested fields.",
+    "concepts": [
+      "remote storage",
+      "backend configuration",
+      "state migration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Publish only approved outputs through a restricted channel.",
+      "Also explains the operational effect in this example. An app reads a VPC ID from an internal catalog.",
+      "Also gives a defensible answer and a verification step for this follow-up. Who controls updates to that contract?"
+    ],
+    "labs": [
+      "TF-027"
+    ]
+  },
+  {
+    "id": "INT100",
+    "objective": "6d",
+    "difficulty": "Intermediate",
+    "question": "How would you investigate repeated drift from a Kubernetes controller?",
+    "answer": "Identify which fields the controller reconciles.",
+    "technical": "Compare API defaults and managed fields with provider behavior. Assign one owner and narrowly delegate updates.",
+    "simple": "Find which system keeps changing the setting.",
+    "example": "An autoscaler rewrites deployment replicas.",
+    "followUp": "How do you preserve visibility of unexpected edits?",
+    "misconception": "Run apply every minute.",
+    "concepts": [
+      "drift",
+      "refresh-only",
+      "moved blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Identify which fields the controller reconciles.",
+      "Also explains the operational effect in this example. An autoscaler rewrites deployment replicas.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you preserve visibility of unexpected edits?"
+    ],
+    "labs": [
+      "TF-035"
+    ]
+  },
+  {
+    "id": "INT101",
+    "objective": "7a",
+    "difficulty": "Intermediate",
+    "question": "Why might an imported instance immediately show replacement?",
+    "answer": "The declaration conflicts with a replacement-sensitive attribute.",
+    "technical": "Compare the imported values with the provider diff and align configuration before accepting changes.",
+    "simple": "A successful match by ID does not mean every setting agrees.",
+    "example": "A legacy server uses a different image than the module default.",
+    "followUp": "Which differences should remain deliberate?",
+    "misconception": "All imports require recreation.",
+    "concepts": [
+      "import block",
+      "remote ID",
+      "configuration generation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. The declaration conflicts with a replacement-sensitive attribute.",
+      "Also explains the operational effect in this example. A legacy server uses a different image than the module default.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which differences should remain deliberate?"
+    ],
+    "labs": [
+      "TF-009"
+    ]
+  },
+  {
+    "id": "INT102",
+    "objective": "7b",
+    "difficulty": "Intermediate",
+    "question": "What would you use to automate plan inspection?",
+    "answer": "Render a saved plan with show -json.",
+    "technical": "Check format compatibility and inspect resource_changes actions and unknown values in a restricted process.",
+    "simple": "Read structured fields instead of matching colored text.",
+    "example": "A pipeline flags replacements for review.",
+    "followUp": "How do you protect embedded secrets?",
+    "misconception": "Grep the summary for a minus sign.",
+    "concepts": [
+      "state list",
+      "state show",
+      "JSON inspection"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Render a saved plan with show -json.",
+      "Also explains the operational effect in this example. A pipeline flags replacements for review.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you protect embedded secrets?"
+    ],
+    "labs": [
+      "TF-004"
+    ]
+  },
+  {
+    "id": "INT103",
+    "objective": "7c",
+    "difficulty": "Intermediate",
+    "question": "A pipeline log contains multiple unrelated runs. How do you improve diagnostic isolation?",
+    "answer": "Allocate a protected log path per run.",
+    "technical": "TF_LOG_PATH appends, so include the job identifier and enforce short retention and scoped access.",
+    "simple": "Keep each investigation in its own private file.",
+    "example": "Concurrent jobs debug plugin timeouts.",
+    "followUp": "Which setting activates logging?",
+    "misconception": "A shared file resets each run.",
+    "concepts": [
+      "TF_LOG",
+      "TF_LOG_PATH",
+      "diagnostic redaction"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Allocate a protected log path per run.",
+      "Also explains the operational effect in this example. Concurrent jobs debug plugin timeouts.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which setting activates logging?"
+    ],
+    "labs": [
+      "TF-035"
+    ]
+  },
+  {
+    "id": "INT104",
+    "objective": "8a",
+    "difficulty": "Intermediate",
+    "question": "How would you debug a VCS commit that never triggered planning?",
+    "answer": "Check the workspace’s VCS connection and filters.",
+    "technical": "Verify branch, repository permissions, webhook delivery and working directory trigger paths before inspecting Terraform.",
+    "simple": "Confirm the service saw an eligible change.",
+    "example": "A shared module sits outside the configured project path.",
+    "followUp": "What paths should trigger dependent roots?",
+    "misconception": "Reinstall local providers.",
+    "concepts": [
+      "speculative runs",
+      "remote execution",
+      "approval"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Check the workspace’s VCS connection and filters.",
+      "Also explains the operational effect in this example. A shared module sits outside the configured project path.",
+      "Also gives a defensible answer and a verification step for this follow-up. What paths should trigger dependent roots?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT105",
+    "objective": "8b",
+    "difficulty": "Intermediate",
+    "question": "What controls would you give a read-only auditor?",
+    "answer": "Grant scoped inspection rights and restrict raw state access.",
+    "technical": "Distinguish run metadata, logs, outputs and state downloads when selecting permissions and handling sensitive evidence.",
+    "simple": "Access to reviews need not include deployment rights.",
+    "example": "Compliance verifies quarterly production approvals.",
+    "followUp": "How would you validate effective permissions?",
+    "misconception": "Make auditors organization owners.",
+    "concepts": [
+      "team permissions",
+      "policy enforcement",
+      "private registry",
+      "health assessments"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Grant scoped inspection rights and restrict raw state access.",
+      "Also explains the operational effect in this example. Compliance verifies quarterly production approvals.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you validate effective permissions?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT106",
+    "objective": "8c",
+    "difficulty": "Intermediate",
+    "question": "How would you link downstream HCP runs to network changes?",
+    "answer": "Use a run trigger and an explicit data interface.",
+    "technical": "Successful upstream applies can queue downstream runs while output access and confirmation remain separate decisions.",
+    "simple": "Start the next job and tell it where to get inputs.",
+    "example": "A subnet change requests a service plan.",
+    "followUp": "How do you avoid trigger loops?",
+    "misconception": "A trigger copies state automatically.",
+    "concepts": [
+      "projects",
+      "workspaces",
+      "variable sets"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use a run trigger and an explicit data interface.",
+      "Also explains the operational effect in this example. A subnet change requests a service plan.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you avoid trigger loops?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT107",
+    "objective": "8d",
+    "difficulty": "Intermediate",
+    "question": "How would you verify an HCP migration without changing infrastructure?",
+    "answer": "Confirm the destination and compare state inventory and a fresh plan.",
+    "technical": "Migrate into a workspace that has never run. Check IDs and expected outputs with restricted access before enabling normal writers.",
+    "simple": "Make sure the new workspace knows the same objects.",
+    "example": "A local billing deployment moves to managed operations.",
+    "followUp": "Why could the first plan differ?",
+    "misconception": "Successful login proves migration.",
+    "concepts": [
+      "cloud integration",
+      "CLI authentication",
+      "migration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Confirm the destination and compare state inventory and a fresh plan.",
+      "Also explains the operational effect in this example. A local billing deployment moves to managed operations.",
+      "Also gives a defensible answer and a verification step for this follow-up. Why could the first plan differ?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT108",
+    "objective": "3c",
+    "difficulty": "Intermediate",
+    "question": "How should an integration test clean up real resources?",
+    "answer": "Use isolated targets and verify teardown after the test.",
+    "technical": "Apply-based runs can leave resources after failures. Track names and inspect cleanup diagnostics independently.",
+    "simple": "Check that temporary infrastructure is actually gone.",
+    "example": "A test database survives an interrupted runner.",
+    "followUp": "How would you cap financial exposure?",
+    "misconception": "Terraform test can never leave resources.",
+    "concepts": [
+      "syntax checks",
+      "schemas",
+      "static validation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use isolated targets and verify teardown after the test.",
+      "Also explains the operational effect in this example. A test database survives an interrupted runner.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you cap financial exposure?"
+    ],
+    "labs": [
+      "TF-024"
+    ]
+  },
+  {
+    "id": "INT109",
+    "objective": "3e",
+    "difficulty": "Intermediate",
+    "question": "Why avoid routine remote-exec provisioners?",
+    "answer": "They introduce opaque side effects and connectivity dependencies.",
+    "technical": "Provider resources, image builds or cloud-init generally model provisioning more reliably than imperative commands tied to creation.",
+    "simple": "Make machine setup repeatable outside a fragile shell session.",
+    "example": "A VM boots from a tested application image.",
+    "followUp": "What happens after a failed creation provisioner by default?",
+    "misconception": "Provisioners continuously reconcile software.",
+    "concepts": [
+      "approval",
+      "saved plan",
+      "partial failure"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. They introduce opaque side effects and connectivity dependencies.",
+      "Also explains the operational effect in this example. A VM boots from a tested application image.",
+      "Also gives a defensible answer and a verification step for this follow-up. What happens after a failed creation provisioner by default?"
+    ],
+    "labs": [
+      "TF-030"
+    ]
+  },
+  {
+    "id": "INT110",
+    "objective": "3d",
+    "difficulty": "Intermediate",
+    "question": "How do you use the console when debugging an expression?",
+    "answer": "Evaluate the smallest failing expression with representative inputs.",
+    "technical": "Inspect type, keys and conversions in an initialized context and avoid exposing sensitive values.",
+    "simple": "Check intermediate results before changing resources.",
+    "example": "A list comprehension drops disabled services unexpectedly.",
+    "followUp": "How would you turn that into a regression test?",
+    "misconception": "Console edits the deployed resource.",
+    "concepts": [
+      "replacement",
+      "unknown values",
+      "saved plan"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Evaluate the smallest failing expression with representative inputs.",
+      "Also explains the operational effect in this example. A list comprehension drops disabled services unexpectedly.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you turn that into a regression test?"
+    ],
+    "labs": [
+      "TF-011"
+    ]
+  },
+  {
+    "id": "INT111",
+    "objective": "1c",
+    "difficulty": "Advanced",
+    "question": "How would you design a hybrid delivery workflow when the data center loses connectivity periodically?",
+    "answer": "Separate failure domains and exchange versioned outputs.",
+    "technical": "Use independent roots and runners with reachable endpoints, bounded retries and durable contracts. Require explicit recovery before dependent releases.",
+    "simple": "A private outage should pause only changes that rely on it.",
+    "example": "A private DNS change waits while unrelated cloud queues deploy.",
+    "followUp": "How would you detect stale endpoint data?",
+    "misconception": "Put everything in one apply and retry indefinitely.",
+    "concepts": [
+      "multi-cloud",
+      "hybrid networks",
+      "provider schemas"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Separate failure domains and exchange versioned outputs.",
+      "Also explains the operational effect in this example. A private DNS change waits while unrelated cloud queues deploy.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you detect stale endpoint data?"
+    ],
+    "labs": [
+      "TF-032"
+    ]
+  },
+  {
+    "id": "INT112",
+    "objective": "2c",
+    "difficulty": "Advanced",
+    "question": "How do you prevent an AWS organization rollout from touching the wrong account?",
+    "answer": "Verify target identities and enforce role boundaries.",
+    "technical": "Use scoped assume-role configurations, provider account allowlists where supported and separate backend permissions. Fail before writes on identity mismatch.",
+    "simple": "Check both who is deploying and where.",
+    "example": "A production role must never be usable from feature branches.",
+    "followUp": "How do you bound a compromised runner?",
+    "misconception": "Trust the workspace name alone.",
+    "concepts": [
+      "provider alias",
+      "provider mapping",
+      "default configuration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Verify target identities and enforce role boundaries.",
+      "Also explains the operational effect in this example. A production role must never be usable from feature branches.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you bound a compromised runner?"
+    ],
+    "labs": [
+      "TF-032"
+    ]
+  },
+  {
+    "id": "INT113",
+    "objective": "2a",
+    "difficulty": "Advanced",
+    "question": "How would you design a provider supply process for disconnected runners?",
+    "answer": "Curate a verified mirror with reviewed platform locks.",
+    "technical": "Verify releases in a connected stage, mirror approved packages and configure explicit installation sources. Test clean initialization without direct fallback.",
+    "simple": "Only approved binaries enter the isolated network.",
+    "example": "A regulated platform serves Linux builds internally.",
+    "followUp": "What is the response to a revoked release?",
+    "misconception": "Copy an arbitrary laptop cache into production.",
+    "concepts": [
+      "provider constraints",
+      "dependency lock",
+      "checksums"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Curate a verified mirror with reviewed platform locks.",
+      "Also explains the operational effect in this example. A regulated platform serves Linux builds internally.",
+      "Also gives a defensible answer and a verification step for this follow-up. What is the response to a revoked release?"
+    ],
+    "labs": [
+      "TF-021"
+    ]
+  },
+  {
+    "id": "INT114",
+    "objective": "2d",
+    "difficulty": "Advanced",
+    "question": "A backend outage interrupted a successful API write. How do you recover?",
+    "answer": "Freeze writers and reconcile authoritative evidence.",
+    "technical": "Protect any emergency state artifact, compare lineage, serial and remote IDs and choose a reviewed recovery or import path before normal planning.",
+    "simple": "Determine which changes reached the service and which reached storage.",
+    "example": "A database exists after a failed state upload.",
+    "followUp": "What would make a state push unsafe?",
+    "misconception": "Force-push the oldest backup immediately.",
+    "concepts": [
+      "bindings",
+      "refresh",
+      "resource identity"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Freeze writers and reconcile authoritative evidence.",
+      "Also explains the operational effect in this example. A database exists after a failed state upload.",
+      "Also gives a defensible answer and a verification step for this follow-up. What would make a state push unsafe?"
+    ],
+    "labs": [
+      "TF-035"
+    ]
+  },
+  {
+    "id": "INT115",
+    "objective": "3a",
+    "difficulty": "Advanced",
+    "question": "How do you design a trusted plan workflow for untrusted pull requests?",
+    "answer": "Separate contributor checks from credentialed execution.",
+    "technical": "Sandbox untrusted code without production secrets and review dependency and workflow changes before trusted planning. Bind approval to an immutable revision.",
+    "simple": "Treat proposed automation as executable code.",
+    "example": "A fork changes an external data source program.",
+    "followUp": "How do you prevent stale approval after a new commit?",
+    "misconception": "Planning can safely access all production secrets.",
+    "concepts": [
+      "write plan apply",
+      "change approval",
+      "release verification"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Separate contributor checks from credentialed execution.",
+      "Also explains the operational effect in this example. A fork changes an external data source program.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you prevent stale approval after a new commit?"
+    ],
+    "labs": [
+      "TF-029"
+    ]
+  },
+  {
+    "id": "INT116",
+    "objective": "3d",
+    "difficulty": "Advanced",
+    "question": "How would you gate an expensive replacement with unknown future capacity?",
+    "answer": "Escalate uncertain cost and availability impact before approval.",
+    "technical": "Inspect replacement order and estimate overlap, quota and usage ranges. Require explicit bounds or staged evidence where attributes remain unknown.",
+    "simple": "Budget for both old and new capacity during the transition.",
+    "example": "A regional cluster doubles temporarily during upgrade.",
+    "followUp": "How do you handle an unavailable cost estimate?",
+    "misconception": "Use only the final steady-state count.",
+    "concepts": [
+      "replacement",
+      "unknown values",
+      "saved plan"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Escalate uncertain cost and availability impact before approval.",
+      "Also explains the operational effect in this example. A regional cluster doubles temporarily during upgrade.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you handle an unavailable cost estimate?"
+    ],
+    "labs": [
+      "TF-011"
+    ]
+  },
+  {
+    "id": "INT117",
+    "objective": "3e",
+    "difficulty": "Advanced",
+    "question": "An approved apply loses its client connection during execution. What is your incident protocol?",
+    "answer": "Determine whether execution continues before retrying.",
+    "technical": "Correlate job, remote run and backend lock status. Stop competing writes and reconcile live results against the latest snapshot before a fresh review.",
+    "simple": "A lost browser session can leave work running.",
+    "example": "A hosted database rollout continues after CI times out.",
+    "followUp": "When is force-unlock appropriate?",
+    "misconception": "Launch a second apply immediately.",
+    "concepts": [
+      "approval",
+      "saved plan",
+      "partial failure"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Determine whether execution continues before retrying.",
+      "Also explains the operational effect in this example. A hosted database rollout continues after CI times out.",
+      "Also gives a defensible answer and a verification step for this follow-up. When is force-unlock appropriate?"
+    ],
+    "labs": [
+      "TF-035"
+    ]
+  },
+  {
+    "id": "INT118",
+    "objective": "3f",
+    "difficulty": "Advanced",
+    "question": "How would you safely decommission a stack that holds regulated data?",
+    "answer": "Stage retention, dependency removal and approved destruction.",
+    "technical": "Inventory managed and external consumers, validate restoration and legal retention requirements, detach shared dependencies and review the final destroy scope.",
+    "simple": "Prove the data and dependent services are safe first.",
+    "example": "A retired billing database requires a retained snapshot.",
+    "followUp": "Who validates restoration before approval?",
+    "misconception": "Destroying Terraform state satisfies retention.",
+    "concepts": [
+      "destroy plan",
+      "retention",
+      "managed scope"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Stage retention, dependency removal and approved destruction.",
+      "Also explains the operational effect in this example. A retired billing database requires a retained snapshot.",
+      "Also gives a defensible answer and a verification step for this follow-up. Who validates restoration before approval?"
+    ],
+    "labs": [
+      "TF-012"
+    ]
+  },
+  {
+    "id": "INT119",
+    "objective": "4a",
+    "difficulty": "Advanced",
+    "question": "How do you handle a changing catalog lookup shared across many deployments?",
+    "answer": "Promote a versioned selection outside the deployment loop.",
+    "technical": "Resolve candidates centrally, validate ownership and publish approved regional mappings. Roll consumers forward deliberately with a rollback selection.",
+    "simple": "Choose a tested catalog entry once per release.",
+    "example": "A new base image rolls through development before critical workloads.",
+    "followUp": "What if an approved image is revoked?",
+    "misconception": "Every workspace should always choose the newest match.",
+    "concepts": [
+      "managed resource",
+      "data source",
+      "lookup filters"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Promote a versioned selection outside the deployment loop.",
+      "Also explains the operational effect in this example. A new base image rolls through development before critical workloads.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if an approved image is revoked?"
+    ],
+    "labs": [
+      "TF-006"
+    ]
+  },
+  {
+    "id": "INT120",
+    "objective": "4b",
+    "difficulty": "Advanced",
+    "question": "A cluster must exist before its provider can plan custom resources. How would you structure delivery?",
+    "answer": "Split cluster creation, API extension installation and workload planning.",
+    "technical": "Make endpoints, authentication and required API schemas available before the dependent planning stage. Validate readiness between stages.",
+    "simple": "The planner needs a reachable cluster that understands the objects.",
+    "example": "A platform installs CRDs before deploying custom policies.",
+    "followUp": "What is the safe teardown order?",
+    "misconception": "Use file ordering to delay provider initialization.",
+    "concepts": [
+      "attribute traversal",
+      "dependency graph",
+      "unknown values"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Split cluster creation, API extension installation and workload planning.",
+      "Also explains the operational effect in this example. A platform installs CRDs before deploying custom policies.",
+      "Also gives a defensible answer and a verification step for this follow-up. What is the safe teardown order?"
+    ],
+    "labs": [
+      "TF-005"
+    ]
+  },
+  {
+    "id": "INT121",
+    "objective": "4c",
+    "difficulty": "Advanced",
+    "question": "How would you evolve outputs consumed by many pipelines?",
+    "answer": "Version the contract and overlap old and new fields.",
+    "technical": "Inventory consumers, introduce a compatible output and add contract tests. Retire the old field only after usage evidence supports removal.",
+    "simple": "Let clients migrate before taking their old result away.",
+    "example": "A single endpoint becomes a regional map.",
+    "followUp": "How do you handle a new sensitive field?",
+    "misconception": "Rename the output and fix clients after failure.",
+    "concepts": [
+      "inputs",
+      "locals",
+      "outputs"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Version the contract and overlap old and new fields.",
+      "Also explains the operational effect in this example. A single endpoint becomes a regional map.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you handle a new sensitive field?"
+    ],
+    "labs": [
+      "TF-003"
+    ]
+  },
+  {
+    "id": "INT122",
+    "objective": "4d",
+    "difficulty": "Advanced",
+    "question": "How do you prevent silent data loss in a loosely typed module interface?",
+    "answer": "Define explicit boundaries and test conversions.",
+    "technical": "Normalize incoming structures before narrowing object types and check unexpected keys before conversion discards them. Test omission and null separately.",
+    "simple": "Check incoming fields before dropping unfamiliar ones.",
+    "example": "A team mistypes a service encryption option.",
+    "followUp": "How do you maintain forward compatibility?",
+    "misconception": "A narrow object automatically rejects every extra key.",
+    "concepts": [
+      "collections",
+      "object constraints",
+      "optional attributes"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Define explicit boundaries and test conversions.",
+      "Also explains the operational effect in this example. A team mistypes a service encryption option.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you maintain forward compatibility?"
+    ],
+    "labs": [
+      "TF-017"
+    ]
+  },
+  {
+    "id": "INT123",
+    "objective": "4e",
+    "difficulty": "Advanced",
+    "question": "How would you migrate from count to for_each with zero planned replacements?",
+    "answer": "Build an audited index-to-key mapping.",
+    "technical": "Compare recorded IDs with durable business identities, declare one move per old instance and check each environment for ordering differences.",
+    "simple": "Preserve the actual object behind each new name.",
+    "example": "Tenant ordering differs between staging and production.",
+    "followUp": "What if one common mapping cannot fit both states?",
+    "misconception": "Sort today’s names and assume old order.",
+    "concepts": [
+      "for expressions",
+      "for_each",
+      "dynamic blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Build an audited index-to-key mapping.",
+      "Also explains the operational effect in this example. Tenant ordering differs between staging and production.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if one common mapping cannot fit both states?"
+    ],
+    "labs": [
+      "TF-013"
+    ]
+  },
+  {
+    "id": "INT124",
+    "objective": "4f",
+    "difficulty": "Advanced",
+    "question": "How would you replace a globally named service with minimal downtime?",
+    "answer": "Use parallel distinct identities and a controlled cutover.",
+    "technical": "Check quota and provider constraints, create a uniquely named replacement and validate traffic before draining the old service. Retain a rollback window.",
+    "simple": "Run both versions until the new one proves healthy.",
+    "example": "A load balancer rotates behind stable DNS.",
+    "followUp": "How do you account for client DNS caching?",
+    "misconception": "create_before_destroy guarantees uninterrupted traffic.",
+    "concepts": [
+      "depends_on",
+      "lifecycle",
+      "replacement order"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use parallel distinct identities and a controlled cutover.",
+      "Also explains the operational effect in this example. A load balancer rotates behind stable DNS.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you account for client DNS caching?"
+    ],
+    "labs": [
+      "TF-008"
+    ]
+  },
+  {
+    "id": "INT125",
+    "objective": "4g",
+    "difficulty": "Advanced",
+    "question": "How do you divide enforcement across modules, policies and runtime monitoring?",
+    "answer": "Place each control where its evidence is available.",
+    "technical": "Validate caller assumptions locally, use plan policy for cross-resource constraints and monitor live conditions independently. Define behavior for unknown values.",
+    "simple": "Check early when possible and keep observing after release.",
+    "example": "A private endpoint needs valid inputs, approved routing and live reachability.",
+    "followUp": "Which check must block deployment?",
+    "misconception": "A single validation rule covers runtime outages.",
+    "concepts": [
+      "input validation",
+      "preconditions",
+      "postconditions",
+      "checks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Place each control where its evidence is available.",
+      "Also explains the operational effect in this example. A private endpoint needs valid inputs, approved routing and live reachability.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which check must block deployment?"
+    ],
+    "labs": [
+      "TF-025"
+    ]
+  },
+  {
+    "id": "INT126",
+    "objective": "4h",
+    "difficulty": "Advanced",
+    "question": "How would you design secret rotation for a provider with write-only password support?",
+    "answer": "Use temporary secret delivery and a tracked rotation signal.",
+    "technical": "With Terraform 1.11 or later, combine an ephemeral input with the supported write-only field and its provider-specific version marker. Coordinate client reload and recovery before revoking the old credential.",
+    "simple": "Track when the password changed without storing the password itself.",
+    "example": "A database rotates during a maintenance window.",
+    "followUp": "How would you verify old snapshots no longer expose prior values?",
+    "misconception": "Sensitive marking removes existing secret history.",
+    "concepts": [
+      "Vault",
+      "ephemeral values",
+      "write-only arguments",
+      "redaction"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use temporary secret delivery and a tracked rotation signal.",
+      "Also explains the operational effect in this example. A database rotates during a maintenance window.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you verify old snapshots no longer expose prior values?"
+    ],
+    "labs": [
+      "TF-020"
+    ]
+  },
+  {
+    "id": "INT127",
+    "objective": "4h",
+    "difficulty": "Advanced",
+    "question": "A Vault lease expires midway through a multi-stage deployment. What changes would you make?",
+    "answer": "Separate credential lifetimes by stage and bound operations.",
+    "technical": "Use renewable or freshly issued identities with sufficient lifetime and scoped policies. Reconcile partial changes before retrying with new credentials.",
+    "simple": "Give each job access for only as long as it needs.",
+    "example": "A long approval wait consumes the original token lifetime.",
+    "followUp": "What ephemeral inputs must be supplied again at apply?",
+    "misconception": "Store a permanent root token in the plan.",
+    "concepts": [
+      "Vault",
+      "ephemeral values",
+      "write-only arguments",
+      "redaction"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Separate credential lifetimes by stage and bound operations.",
+      "Also explains the operational effect in this example. A long approval wait consumes the original token lifetime.",
+      "Also gives a defensible answer and a verification step for this follow-up. What ephemeral inputs must be supplied again at apply?"
+    ],
+    "labs": [
+      "TF-020"
+    ]
+  },
+  {
+    "id": "INT128",
+    "objective": "5a",
+    "difficulty": "Advanced",
+    "question": "How would you audit module provenance across hundreds of roots?",
+    "answer": "Inventory resolved sources and enforce approved immutable references.",
+    "technical": "Trace transitive dependencies and record selected revisions at build time. Restrict registries and review upstream release controls separately from provider locks.",
+    "simple": "Know exactly which shared code each deployment used.",
+    "example": "A compromised module release must be traced to consumers.",
+    "followUp": "How do you handle mutable Git tags?",
+    "misconception": "The provider lock covers the entire module graph.",
+    "concepts": [
+      "module source",
+      "registry",
+      "Git revision"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Inventory resolved sources and enforce approved immutable references.",
+      "Also explains the operational effect in this example. A compromised module release must be traced to consumers.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you handle mutable Git tags?"
+    ],
+    "labs": [
+      "TF-007"
+    ]
+  },
+  {
+    "id": "INT129",
+    "objective": "5b",
+    "difficulty": "Advanced",
+    "question": "How would you prevent a reusable child from choosing its own production account?",
+    "answer": "Keep identity selection under root and platform control.",
+    "technical": "Pass reviewed provider mappings, restrict execution roles and validate expected account identity. Review child source because module boundaries provide no security sandbox.",
+    "simple": "The deployment platform controls who the code can act as.",
+    "example": "A shared storage module runs across isolated client accounts.",
+    "followUp": "What protects against a malicious module?",
+    "misconception": "Variable scope isolates credentials.",
+    "concepts": [
+      "module scope",
+      "input contract",
+      "output contract"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Keep identity selection under root and platform control.",
+      "Also explains the operational effect in this example. A shared storage module runs across isolated client accounts.",
+      "Also gives a defensible answer and a verification step for this follow-up. What protects against a malicious module?"
+    ],
+    "labs": [
+      "TF-015"
+    ]
+  },
+  {
+    "id": "INT130",
+    "objective": "5c",
+    "difficulty": "Advanced",
+    "question": "How do you split a large state into independently released components?",
+    "answer": "Transfer ownership in controlled stages.",
+    "technical": "Freeze writers, secure backups, define interfaces and coordinate removal without destruction with import into the target. Confirm a single binding and review both plans before resuming.",
+    "simple": "Move management responsibility without recreating services.",
+    "example": "A networking team takes ownership of shared subnets.",
+    "followUp": "How do you handle objects without import support?",
+    "misconception": "Moved blocks automatically span unrelated backends.",
+    "concepts": [
+      "module composition",
+      "instance addresses",
+      "dependency inversion"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Transfer ownership in controlled stages.",
+      "Also explains the operational effect in this example. A networking team takes ownership of shared subnets.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you handle objects without import support?"
+    ],
+    "labs": [
+      "TF-034"
+    ]
+  },
+  {
+    "id": "INT131",
+    "objective": "5d",
+    "difficulty": "Advanced",
+    "question": "A module consumer skips three releases containing several renames. How do you preserve upgrade paths?",
+    "answer": "Retain compatible chains of moved blocks and document migration boundaries.",
+    "technical": "Test upgrades from supported historical addresses and compare resulting IDs. Removing migration declarations can strand older consumers even when the latest upgrade passes.",
+    "simple": "Keep directions from every supported old name.",
+    "example": "A legacy queue moved first into a module and then to a keyed instance.",
+    "followUp": "When can an old move safely be retired?",
+    "misconception": "Only the latest rename matters.",
+    "concepts": [
+      "module constraints",
+      "semantic versions",
+      "Git pinning"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Retain compatible chains of moved blocks and document migration boundaries.",
+      "Also explains the operational effect in this example. A legacy queue moved first into a module and then to a keyed instance.",
+      "Also gives a defensible answer and a verification step for this follow-up. When can an old move safely be retired?"
+    ],
+    "labs": [
+      "TF-015"
+    ]
+  },
+  {
+    "id": "INT132",
+    "objective": "6a",
+    "difficulty": "Advanced",
+    "question": "How do you migrate a laptop-owned deployment without losing authority over existing state?",
+    "answer": "Establish one trusted source and freeze local writes.",
+    "technical": "Compare local copies, back up the authoritative snapshot securely, migrate to controlled storage and quarantine stale automation after verifying destination IDs.",
+    "simple": "Choose the right record before moving it to shared storage.",
+    "example": "Two engineers have different local network snapshots.",
+    "followUp": "How do you reconcile conflicting serial histories?",
+    "misconception": "The newest filesystem timestamp proves correctness.",
+    "concepts": [
+      "local backend",
+      "workspace directory",
+      "backups"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Establish one trusted source and freeze local writes.",
+      "Also explains the operational effect in this example. Two engineers have different local network snapshots.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you reconcile conflicting serial histories?"
+    ],
+    "labs": [
+      "TF-026"
+    ]
+  },
+  {
+    "id": "INT133",
+    "objective": "6b",
+    "difficulty": "Advanced",
+    "question": "How would you design a recovery policy for abandoned remote locks?",
+    "answer": "Require positive ownership checks and auditable release.",
+    "technical": "Verify runner termination and backend identity, fence concurrent jobs and use the confirmed lock ID only for an abandoned operation under authorized ownership. Replan afterward.",
+    "simple": "Make sure nobody is still writing before removing protection.",
+    "example": "A terminated agent leaves the release queue blocked.",
+    "followUp": "How would you respond to a recurring stale lock?",
+    "misconception": "Clear any lock older than ten minutes.",
+    "concepts": [
+      "state locking",
+      "lock ownership",
+      "timeout"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Require positive ownership checks and auditable release.",
+      "Also explains the operational effect in this example. A terminated agent leaves the release queue blocked.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you respond to a recurring stale lock?"
+    ],
+    "labs": [
+      "TF-028"
+    ]
+  },
+  {
+    "id": "INT134",
+    "objective": "6c",
+    "difficulty": "Advanced",
+    "question": "How would you design an S3 backend for a multi-account platform?",
+    "answer": "Isolate state access by workload and enable recoverability.",
+    "technical": "Use scoped role trust, restricted prefixes or buckets, encryption controls, versioning and native locking on Terraform 1.10 or newer. Test key access and recovery separately from workload permissions.",
+    "simple": "Each team can change only its records and recover prior versions.",
+    "example": "A central platform hosts production and sandbox snapshots.",
+    "followUp": "How do you contain loss of a workload role?",
+    "misconception": "One shared administrator role simplifies isolation.",
+    "concepts": [
+      "remote storage",
+      "backend configuration",
+      "state migration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Isolate state access by workload and enable recoverability.",
+      "Also explains the operational effect in this example. A central platform hosts production and sandbox snapshots.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you contain loss of a workload role?"
+    ],
+    "labs": [
+      "TF-027"
+    ]
+  },
+  {
+    "id": "INT135",
+    "objective": "6d",
+    "difficulty": "Advanced",
+    "question": "A drift bot repeatedly proposes undoing emergency changes. What operating policy would you introduce?",
+    "answer": "Classify drift before remediation and record emergency intent.",
+    "technical": "Route meaningful differences to accountable owners, suspend conflicting automation during incidents and require a follow-up configuration or explicit revert with an expiry.",
+    "simple": "Let responders stabilize service and then reconcile the code.",
+    "example": "An incident temporarily increases queue throughput.",
+    "followUp": "What can safely be auto-remediated?",
+    "misconception": "Automatically apply every nightly diff.",
+    "concepts": [
+      "drift",
+      "refresh-only",
+      "moved blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Classify drift before remediation and record emergency intent.",
+      "Also explains the operational effect in this example. An incident temporarily increases queue throughput.",
+      "Also gives a defensible answer and a verification step for this follow-up. What can safely be auto-remediated?"
+    ],
+    "labs": [
+      "TF-035"
+    ]
+  },
+  {
+    "id": "INT136",
+    "objective": "7a",
+    "difficulty": "Advanced",
+    "question": "How would you manage a large brownfield adoption without outages?",
+    "answer": "Stage discovery, binding and remediation separately.",
+    "technical": "Deduplicate scoped IDs, generate or author reviewed declarations and reject unrelated updates during adoption. Start with a small representative set and verify convergence.",
+    "simple": "Take ownership first and improve settings later.",
+    "example": "A company adopts several hundred legacy storage buckets.",
+    "followUp": "How do you handle generated conflicting arguments?",
+    "misconception": "Approve every generated change with the import.",
+    "concepts": [
+      "import block",
+      "remote ID",
+      "configuration generation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Stage discovery, binding and remediation separately.",
+      "Also explains the operational effect in this example. A company adopts several hundred legacy storage buckets.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you handle generated conflicting arguments?"
+    ],
+    "labs": [
+      "TF-009"
+    ]
+  },
+  {
+    "id": "INT137",
+    "objective": "7b",
+    "difficulty": "Advanced",
+    "question": "How would you detect accidental replacement in a large refactor programmatically?",
+    "answer": "Inspect structured planned actions and prior addresses.",
+    "technical": "Render a protected plan and detect both create/delete orders. Reconcile previous_address entries against the approved move inventory and fail unexpected changes.",
+    "simple": "Check that objects keep their identity when names change.",
+    "example": "A refactor moves service stacks to keyed modules.",
+    "followUp": "What does a missing previous address imply?",
+    "misconception": "Equal add and destroy counts prove a safe move.",
+    "concepts": [
+      "state list",
+      "state show",
+      "JSON inspection"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Inspect structured planned actions and prior addresses.",
+      "Also explains the operational effect in this example. A refactor moves service stacks to keyed modules.",
+      "Also gives a defensible answer and a verification step for this follow-up. What does a missing previous address imply?"
+    ],
+    "labs": [
+      "TF-034"
+    ]
+  },
+  {
+    "id": "INT138",
+    "objective": "7c",
+    "difficulty": "Advanced",
+    "question": "How do you build a reproducible provider incident report without leaking customer data?",
+    "answer": "Collect minimal sanitized evidence and a reduced case.",
+    "technical": "Record CLI and plugin versions, timestamps, action and request correlation. Capture focused logs with restricted access and reproduce with synthetic inputs where feasible.",
+    "simple": "Share enough to explain the failure while protecting customer information.",
+    "example": "A provider intermittently fails during network updates.",
+    "followUp": "Which details would you avoid redacting for diagnosis?",
+    "misconception": "Publish the entire state and trace.",
+    "concepts": [
+      "TF_LOG",
+      "TF_LOG_PATH",
+      "diagnostic redaction"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Collect minimal sanitized evidence and a reduced case.",
+      "Also explains the operational effect in this example. A provider intermittently fails during network updates.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which details would you avoid redacting for diagnosis?"
+    ],
+    "labs": [
+      "TF-035"
+    ]
+  },
+  {
+    "id": "INT139",
+    "objective": "8a",
+    "difficulty": "Advanced",
+    "question": "How do you design HCP agent execution for isolated production networks?",
+    "answer": "Use dedicated agent pools with scoped network and identity access.",
+    "technical": "Limit eligible workspaces, control egress to required services, isolate job credentials and monitor capacity. Separate trust zones to reduce unintended access.",
+    "simple": "Only approved jobs reach private production systems.",
+    "example": "A private Kubernetes endpoint is accessible from production agents only.",
+    "followUp": "How do you handle a pool outage?",
+    "misconception": "A shared unrestricted runner is equivalent.",
+    "concepts": [
+      "speculative runs",
+      "remote execution",
+      "approval"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Use dedicated agent pools with scoped network and identity access.",
+      "Also explains the operational effect in this example. A private Kubernetes endpoint is accessible from production agents only.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you handle a pool outage?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT140",
+    "objective": "8b",
+    "difficulty": "Advanced",
+    "question": "How should policy exceptions work in an enterprise delivery system?",
+    "answer": "Make exceptions explicit, narrow and temporary.",
+    "technical": "Require an independent approver, record rule and resource scope, log the reason and re-evaluate at expiry. Reserve nonoverridable controls for mandatory boundaries.",
+    "simple": "Allow a documented exception without disabling the rule for everyone.",
+    "example": "A legacy workload receives a short remediation window.",
+    "followUp": "Who can change the policy itself?",
+    "misconception": "Disable the policy organization-wide during releases.",
+    "concepts": [
+      "team permissions",
+      "policy enforcement",
+      "private registry",
+      "health assessments"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Make exceptions explicit, narrow and temporary.",
+      "Also explains the operational effect in this example. A legacy workload receives a short remediation window.",
+      "Also gives a defensible answer and a verification step for this follow-up. Who can change the policy itself?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT141",
+    "objective": "8c",
+    "difficulty": "Advanced",
+    "question": "How do you prevent cascading run storms across workspace dependencies?",
+    "answer": "Keep triggers acyclic and limit unnecessary fan-out.",
+    "technical": "Model producers and consumers, distinguish actual output changes from completed runs and gate costly downstream work with orchestration where needed.",
+    "simple": "Avoid rebuilding unrelated services after every network update.",
+    "example": "One shared network supports dozens of applications.",
+    "followUp": "How would you identify stale downstream plans?",
+    "misconception": "Connect every workspace in both directions.",
+    "concepts": [
+      "projects",
+      "workspaces",
+      "variable sets"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Keep triggers acyclic and limit unnecessary fan-out.",
+      "Also explains the operational effect in this example. One shared network supports dozens of applications.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you identify stale downstream plans?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT142",
+    "objective": "8d",
+    "difficulty": "Advanced",
+    "question": "How would you cut over a fleet from CLI-driven local operations to managed execution?",
+    "answer": "Migrate in waves with one writer per state.",
+    "technical": "Inventory credentials, paths, dependencies and integrations, rehearse state transfer and compare plans before retiring local execution. Define a rollback that preserves the latest state.",
+    "simple": "Move a few services at a time and verify ownership after each move.",
+    "example": "A platform moves noncritical roots before customer databases.",
+    "followUp": "What if the first managed run uses different defaults?",
+    "misconception": "Copy the original state back after any failure.",
+    "concepts": [
+      "cloud integration",
+      "CLI authentication",
+      "migration"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Migrate in waves with one writer per state.",
+      "Also explains the operational effect in this example. A platform moves noncritical roots before customer databases.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if the first managed run uses different defaults?"
+    ],
+    "labs": [
+      "TF-031"
+    ]
+  },
+  {
+    "id": "INT143",
+    "objective": "3c",
+    "difficulty": "Advanced",
+    "question": "How would you evaluate whether a module test suite actually detects regressions?",
+    "answer": "Test the tests against controlled faults and trusted execution.",
+    "technical": "Run clean fixtures and intentional breaking changes in isolated infrastructure. Collect results directly from the runner and distinguish mock coverage from integration evidence.",
+    "simple": "See whether a known mistake really makes the test fail.",
+    "example": "A broken subnet assertion must fail the pipeline.",
+    "followUp": "How do you prevent fabricated test reports?",
+    "misconception": "A submitted JSON file proves tests ran.",
+    "concepts": [
+      "syntax checks",
+      "schemas",
+      "static validation"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Test the tests against controlled faults and trusted execution.",
+      "Also explains the operational effect in this example. A broken subnet assertion must fail the pipeline.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you prevent fabricated test reports?"
+    ],
+    "labs": [
+      "TF-024"
+    ]
+  },
+  {
+    "id": "INT144",
+    "objective": "3a",
+    "difficulty": "Advanced",
+    "question": "How do you prevent concurrent pull requests from invalidating reviewed plans?",
+    "answer": "Serialize production execution and refresh approvals after material changes.",
+    "technical": "Queue work by target state, generate a deployable plan from merged code and invalidate stale artifacts after intervening writes. Recheck policy on the replacement plan.",
+    "simple": "Review the version that will actually deploy.",
+    "example": "Two branches modify the same transit gateway.",
+    "followUp": "What if a manual console edit occurs during approval?",
+    "misconception": "A pull request plan reserves state until merge.",
+    "concepts": [
+      "write plan apply",
+      "change approval",
+      "release verification"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Serialize production execution and refresh approvals after material changes.",
+      "Also explains the operational effect in this example. Two branches modify the same transit gateway.",
+      "Also gives a defensible answer and a verification step for this follow-up. What if a manual console edit occurs during approval?"
+    ],
+    "labs": [
+      "TF-029"
+    ]
+  },
+  {
+    "id": "INT145",
+    "objective": "3d",
+    "difficulty": "Advanced",
+    "question": "A cost policy ignores usage-priced resources. How would you close the blind spot?",
+    "answer": "Combine planned inventory with usage scenarios and budget monitoring.",
+    "technical": "Estimate baseline and peak traffic, highlight uncertain assumptions and compare observed spend after rollout. Route large unknowns for owner approval.",
+    "simple": "A cheap-looking resource can become expensive under load.",
+    "example": "Cross-zone traffic grows after a topology change.",
+    "followUp": "How do you validate estimated savings?",
+    "misconception": "Count resources to determine the bill.",
+    "concepts": [
+      "replacement",
+      "unknown values",
+      "saved plan"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Combine planned inventory with usage scenarios and budget monitoring.",
+      "Also explains the operational effect in this example. Cross-zone traffic grows after a topology change.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you validate estimated savings?"
+    ],
+    "labs": [
+      "TF-011"
+    ]
+  },
+  {
+    "id": "INT146",
+    "objective": "3e",
+    "difficulty": "Advanced",
+    "question": "How would you replace a fragile chain of creation provisioners?",
+    "answer": "Move bootstrap into immutable artifacts and managed deployment steps.",
+    "technical": "Build tested images, inject minimal runtime settings and verify service health separately. Migrate incrementally because a failed creation hook can leave a tainted instance.",
+    "simple": "Build predictable machines before starting them.",
+    "example": "An on-call team replaces remote package installation with an image pipeline.",
+    "followUp": "How would you handle one-time database migrations?",
+    "misconception": "Use more remote commands with unlimited retries.",
+    "concepts": [
+      "approval",
+      "saved plan",
+      "partial failure"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Move bootstrap into immutable artifacts and managed deployment steps.",
+      "Also explains the operational effect in this example. An on-call team replaces remote package installation with an image pipeline.",
+      "Also gives a defensible answer and a verification step for this follow-up. How would you handle one-time database migrations?"
+    ],
+    "labs": [
+      "TF-030"
+    ]
+  },
+  {
+    "id": "INT147",
+    "objective": "4f",
+    "difficulty": "Advanced",
+    "question": "A broad depends_on causes replacements through deferred data reads. How would you prove and fix it?",
+    "answer": "Trace unknown values back to the broad dependency.",
+    "technical": "Compare structured plans before and after replacing module-wide barriers with precise data references. Preserve genuine hidden prerequisites and confirm readiness separately.",
+    "simple": "Wait for the specific thing needed instead of stopping every lookup.",
+    "example": "A logging change unnecessarily replaces application nodes.",
+    "followUp": "Which evidence would show a real dependency remains?",
+    "misconception": "Delete all dependency declarations.",
+    "concepts": [
+      "depends_on",
+      "lifecycle",
+      "replacement order"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Trace unknown values back to the broad dependency.",
+      "Also explains the operational effect in this example. A logging change unnecessarily replaces application nodes.",
+      "Also gives a defensible answer and a verification step for this follow-up. Which evidence would show a real dependency remains?"
+    ],
+    "labs": [
+      "TF-016"
+    ]
+  },
+  {
+    "id": "INT148",
+    "objective": "6d",
+    "difficulty": "Advanced",
+    "question": "How do you distinguish provider normalization from real unauthorized drift?",
+    "answer": "Compare API observations, prior state and version-specific provider behavior.",
+    "technical": "Review service audit history and schema changes. Reproduce the diff in isolation before narrowing ignored fields or changing plugin versions.",
+    "simple": "Check whether the object changed or just its recorded representation.",
+    "example": "A plugin upgrade reorders firewall rules every plan.",
+    "followUp": "When would you escalate to security?",
+    "misconception": "Ignore every recurring difference.",
+    "concepts": [
+      "drift",
+      "refresh-only",
+      "moved blocks"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Compare API observations, prior state and version-specific provider behavior.",
+      "Also explains the operational effect in this example. A plugin upgrade reorders firewall rules every plan.",
+      "Also gives a defensible answer and a verification step for this follow-up. When would you escalate to security?"
+    ],
+    "labs": [
+      "TF-023"
+    ]
+  },
+  {
+    "id": "INT149",
+    "objective": "1b",
+    "difficulty": "Advanced",
+    "question": "How do you measure the value of moving manual infrastructure into Terraform?",
+    "answer": "Track delivery, safety and recovery outcomes together.",
+    "technical": "Compare lead time, failed changes, drift age and rebuild exercises against a baseline. Include maintenance cost and avoid equating adoption volume with reliability.",
+    "simple": "Measure whether teams deliver and recover more reliably.",
+    "example": "A platform pilots managed provisioning with two product groups.",
+    "followUp": "How do you control for workload complexity?",
+    "misconception": "More lines of HCL prove success.",
+    "concepts": [
+      "repeatability",
+      "version control",
+      "peer review"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Track delivery, safety and recovery outcomes together.",
+      "Also explains the operational effect in this example. A platform pilots managed provisioning with two product groups.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you control for workload complexity?"
+    ],
+    "labs": [
+      "TF-019"
+    ]
+  },
+  {
+    "id": "INT150",
+    "objective": "2d",
+    "difficulty": "Advanced",
+    "question": "What evidence would convince you a Terraform disaster recovery rehearsal succeeded?",
+    "answer": "Demonstrate restored ownership and service recovery independently.",
+    "technical": "Restore protected state in an isolated exercise, verify lineage and IDs against expected inventory and validate application data recovery against defined objectives. Prevent writes to live targets.",
+    "simple": "Recover both the deployment record and the service people use.",
+    "example": "A regional recovery drill restores records and validates database contents.",
+    "followUp": "How do you prove the exercise could not affect production?",
+    "misconception": "A readable state backup means the service is restored.",
+    "concepts": [
+      "bindings",
+      "refresh",
+      "resource identity"
+    ],
+    "rubric": [
+      "No relevant answer or an unsafe action",
+      "Names the topic but repeats the misconception",
+      "Describes part of the mechanism but misses the key action.",
+      "Explains the mechanism and reaches this conclusion. Demonstrate restored ownership and service recovery independently.",
+      "Also explains the operational effect in this example. A regional recovery drill restores records and validates database contents.",
+      "Also gives a defensible answer and a verification step for this follow-up. How do you prove the exercise could not affect production?"
+    ],
+    "labs": [
+      "TF-035"
+    ]
+  }
+]

@@ -1,0 +1,1997 @@
+[
+  {
+    "id": "U1a",
+    "objective": "1a",
+    "title": "Explain what IaC is",
+    "explanation": "Infrastructure as code (IaC) gives a tool a readable description of what should exist. Terraform compares that goal with objects it tracks and proposes operations.\n\nRead a block as a request for an object with certain properties. The type tells Terraform what kind of object to manage. The second label gives it a name inside the code. A normal plan compares those settings with the provider’s observations. Running the same plan command again after a successful change should usually show no more work.",
+    "concepts": [
+      "desired state",
+      "resource address",
+      "convergence"
+    ],
+    "production": "A reviewed definition lets another engineer rebuild a service after a failure.",
+    "example": "A platform team describes a queue in Git so a second region can use the same design.",
+    "configuration": "resource \"aws_sqs_queue\" \"jobs\" { name = \"jobs\" }",
+    "command": "terraform plan",
+    "mistake": "Treating a diagram as executable input",
+    "troubleshooting": "If a queue already exists, check ownership and import before creating it.",
+    "interview": "Explain the difference between intent and recorded identity.",
+    "minutes": 15,
+    "labs": [
+      "TF-001"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/intro",
+      "https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code"
+    ],
+    "checks": [
+      {
+        "id": "K1a-1",
+        "question": "Who states the goal?",
+        "answer": "The configuration author"
+      },
+      {
+        "id": "K1a-2",
+        "question": "Who computes operations?",
+        "answer": "Terraform Core with providers"
+      },
+      {
+        "id": "K1a-3",
+        "question": "Where are object bindings kept?",
+        "answer": "State"
+      },
+      {
+        "id": "K1a-4",
+        "question": "What displays the proposed difference?",
+        "answer": "A plan"
+      },
+      {
+        "id": "K1a-5",
+        "question": "Does file order control creation?",
+        "answer": "No, dependencies do"
+      }
+    ]
+  },
+  {
+    "id": "U1b",
+    "objective": "1b",
+    "title": "Describe the advantages of IaC patterns",
+    "explanation": "A versioned definition makes changes easy to compare. Reusing it with different inputs reduces variation across environments.\n\nCode review answers what changed in the definition. A plan answers what Terraform expects to change in the selected environment. Keep both with the release record. A Git revert is another proposal and needs its own review because data, service defaults and live capacity may have changed.",
+    "concepts": [
+      "repeatability",
+      "version control",
+      "peer review"
+    ],
+    "production": "Reviewers can catch accidental deletions before a release.",
+    "example": "A bank uses the same service module with smaller staging capacity.",
+    "configuration": "variable \"replicas\" { default = 2 }",
+    "command": "terraform plan -var=replicas=3",
+    "mistake": "Assuming a Git revert recovers deleted data",
+    "troubleshooting": "Compare the last approved commit and current plan, then check backups separately.",
+    "interview": "Describe how review reduces operational risk.",
+    "minutes": 15,
+    "labs": [
+      "TF-019",
+      "TF-029"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/intro#why-terraform",
+      "https://developer.hashicorp.com/terraform/tutorials/aws-get-started/infrastructure-as-code"
+    ],
+    "checks": [
+      {
+        "id": "K1b-1",
+        "question": "What records authorship?",
+        "answer": "Git history"
+      },
+      {
+        "id": "K1b-2",
+        "question": "What reduces copied settings?",
+        "answer": "Reusable modules"
+      },
+      {
+        "id": "K1b-3",
+        "question": "How can capacity vary?",
+        "answer": "Pass different inputs"
+      },
+      {
+        "id": "K1b-4",
+        "question": "Does reuse prevent manual edits?",
+        "answer": "No, restrict access too"
+      },
+      {
+        "id": "K1b-5",
+        "question": "What restores lost rows?",
+        "answer": "A tested data backup"
+      }
+    ]
+  },
+  {
+    "id": "U1c",
+    "objective": "1c",
+    "title": "Explain how Terraform manages multi-cloud, hybrid cloud, and service-agnostic workflows",
+    "explanation": "Providers translate a common workflow into service-specific API calls. Hybrid designs connect private systems to cloud services. Multi-cloud designs use more than one cloud.\n\nDraw a line from the machine running Terraform to each API. For every line, check DNS, routing, authentication and permissions. A shared workflow is useful even when teams need separate roots to handle different maintenance windows. Pass only approved identifiers between those roots.",
+    "concepts": [
+      "multi-cloud",
+      "hybrid networks",
+      "provider schemas"
+    ],
+    "production": "Each endpoint needs its own trust and network path.",
+    "example": "An enterprise runs agents inside its network to reach VMware and AWS while managing DNS through a SaaS API.",
+    "configuration": "provider \"aws\" { region = \"us-east-1\" }\nprovider \"kubernetes\" {}",
+    "command": "terraform providers",
+    "mistake": "Assuming an AWS block works unchanged in Azure",
+    "troubleshooting": "Check endpoint reachability and each provider’s identity from the runner.",
+    "interview": "Explain where portability ends.",
+    "minutes": 15,
+    "labs": [
+      "TF-032"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/intro/use-cases",
+      "https://developer.hashicorp.com/terraform/plugin/how-terraform-works"
+    ],
+    "checks": [
+      {
+        "id": "K1c-1",
+        "question": "What stays consistent?",
+        "answer": "The write, plan and apply process"
+      },
+      {
+        "id": "K1c-2",
+        "question": "What defines available fields?",
+        "answer": "Each provider schema"
+      },
+      {
+        "id": "K1c-3",
+        "question": "What makes a deployment hybrid?",
+        "answer": "Combining private and public infrastructure"
+      },
+      {
+        "id": "K1c-4",
+        "question": "Can DNS use another plugin?",
+        "answer": "Yes, with its own requirements"
+      },
+      {
+        "id": "K1c-5",
+        "question": "Does an alias translate clouds?",
+        "answer": "No, it selects another configuration"
+      }
+    ]
+  },
+  {
+    "id": "U2a",
+    "objective": "2a",
+    "title": "Install and version Terraform providers",
+    "explanation": "A provider requirement names a package and allowed versions. Initialization chooses a compatible build and records the selection and hashes.\n\nRead hashicorp/random as a publisher and package name in the default registry. In the example, ~> 3.0 admits releases from 3.0 up to 4.0, excluding 4.0. Terraform must find one version of each provider source satisfying every module. Use ordinary init for routine installation and reserve upgrades for reviewed dependency changes.",
+    "concepts": [
+      "provider constraints",
+      "dependency lock",
+      "checksums"
+    ],
+    "production": "Reviewed lock files keep CI and laptops consistent.",
+    "example": "A team permits Random 3.x while reviewing upgrades through pull requests.",
+    "configuration": "terraform {\n  required_providers {\n    random = { source = \"hashicorp/random\", version = \"~> 3.0\" }\n  }\n}",
+    "command": "terraform init -upgrade",
+    "mistake": "Ignoring lock file changes",
+    "troubleshooting": "Compare constraints across modules with terraform providers before upgrading.",
+    "interview": "Distinguish allowed versions from installed versions.",
+    "minutes": 25,
+    "labs": [
+      "TF-021",
+      "TF-001"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/providers/requirements",
+      "https://developer.hashicorp.com/terraform/language/files/dependency-lock",
+      "https://developer.hashicorp.com/terraform/tutorials/configuration-language/provider-versioning"
+    ],
+    "checks": [
+      {
+        "id": "K2a-1",
+        "question": "Which block names packages?",
+        "answer": "required_providers"
+      },
+      {
+        "id": "K2a-2",
+        "question": "What selects builds?",
+        "answer": "init"
+      },
+      {
+        "id": "K2a-3",
+        "question": "Where are hashes stored?",
+        "answer": ".terraform.lock.hcl"
+      },
+      {
+        "id": "K2a-4",
+        "question": "Does ~> 3.0 allow 4?",
+        "answer": "No"
+      },
+      {
+        "id": "K2a-5",
+        "question": "What reconsiders selections?",
+        "answer": "init -upgrade"
+      }
+    ]
+  },
+  {
+    "id": "U2b",
+    "objective": "2b",
+    "title": "Describe how Terraform uses providers",
+    "explanation": "Core builds a dependency graph. A provider supplies schemas and implements operations against a service or local system.\n\nA requirement identifies the plugin. A provider block supplies runtime settings such as region. Some plugins work with an empty default configuration. Separate installation errors from service failures by asking whether the plugin started and whether it received an API response.",
+    "concepts": [
+      "plugin schema",
+      "API calls",
+      "provider configuration"
+    ],
+    "production": "A plugin failure can stop planning before any resource changes.",
+    "example": "The local provider writes a build manifest on the runner.",
+    "configuration": "resource \"local_file\" \"manifest\" {\n  filename = \"manifest.txt\"\n  content = \"ready\"\n}",
+    "command": "terraform providers schema -json",
+    "mistake": "Confusing CLI installation with provider installation",
+    "troubleshooting": "Initialize and inspect the installed schema for unsupported arguments.",
+    "interview": "Trace one operation from Core to an API.",
+    "minutes": 25,
+    "labs": [
+      "TF-001"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/providers",
+      "https://developer.hashicorp.com/terraform/plugin/how-terraform-works"
+    ],
+    "checks": [
+      {
+        "id": "K2b-1",
+        "question": "Who schedules operations?",
+        "answer": "Core"
+      },
+      {
+        "id": "K2b-2",
+        "question": "Who implements reads?",
+        "answer": "The provider"
+      },
+      {
+        "id": "K2b-3",
+        "question": "Can a plugin manage files?",
+        "answer": "Yes"
+      },
+      {
+        "id": "K2b-4",
+        "question": "Where does a local file appear?",
+        "answer": "On the executing host"
+      },
+      {
+        "id": "K2b-5",
+        "question": "Who defines argument types?",
+        "answer": "The provider schema"
+      }
+    ]
+  },
+  {
+    "id": "U2c",
+    "objective": "2c",
+    "title": "Write Terraform configuration using multiple providers",
+    "explanation": "A root can configure several plugins and multiple instances of one plugin. An alias names a nondefault configuration.\n\nThe label audit has no built-in geographic meaning. The provider block supplies the actual region and identity. When all configurations use aliases, an unqualified resource gets an implied empty default. A child using additional provider names should declare them through configuration_aliases.",
+    "concepts": [
+      "provider alias",
+      "provider mapping",
+      "default configuration"
+    ],
+    "production": "Explicit selection helps avoid writes to the wrong region.",
+    "example": "An audit bucket uses a secondary AWS region.",
+    "configuration": "provider \"aws\" {\n  alias = \"audit\"\n  region = \"us-west-2\"\n}\nresource \"aws_s3_bucket\" \"logs\" { provider = aws.audit }",
+    "command": "terraform providers",
+    "mistake": "Defining only aliases and relying on an implicit default",
+    "troubleshooting": "Inspect each resource’s provider selection and child provider maps.",
+    "interview": "Explain how to route calls across accounts.",
+    "minutes": 25,
+    "labs": [
+      "TF-032"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/providers/configuration",
+      "https://developer.hashicorp.com/terraform/language/providers/requirements"
+    ],
+    "checks": [
+      {
+        "id": "K2c-1",
+        "question": "What names a second configuration?",
+        "answer": "alias"
+      },
+      {
+        "id": "K2c-2",
+        "question": "How is it selected?",
+        "answer": "provider = aws.audit"
+      },
+      {
+        "id": "K2c-3",
+        "question": "Is that a string?",
+        "answer": "No, it is a reference"
+      },
+      {
+        "id": "K2c-4",
+        "question": "Where should shared configurations live?",
+        "answer": "In the root"
+      },
+      {
+        "id": "K2c-5",
+        "question": "Do aliases select plugin versions?",
+        "answer": "No"
+      }
+    ]
+  },
+  {
+    "id": "U2d",
+    "objective": "2d",
+    "title": "Explain how Terraform uses and manages state",
+    "explanation": "State connects a configuration address to a real identifier. Refresh reads known objects so planning can compare observed settings with intent.\n\nFor example, aws_sqs_queue.jobs is an address in code. The provider records a service identifier for that address. Removing the block while retaining the binding can lead to deletion. Losing the binding while retaining the block can lead to a create. Check both sides before fixing a mismatch.",
+    "concepts": [
+      "bindings",
+      "refresh",
+      "resource identity"
+    ],
+    "production": "Losing bindings can lead to duplicate creates or naming conflicts.",
+    "example": "A renamed queue must keep its existing URL and messages.",
+    "configuration": "moved {\n  from = aws_sqs_queue.old\n  to = aws_sqs_queue.jobs\n}",
+    "command": "terraform state list",
+    "mistake": "Deleting state to fix a rename",
+    "troubleshooting": "Check workspace and previous addresses before planning a move.",
+    "interview": "Explain why discovery alone cannot establish ownership.",
+    "minutes": 25,
+    "labs": [
+      "TF-004"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/state/purpose",
+      "https://developer.hashicorp.com/terraform/tutorials/state/state-cli"
+    ],
+    "checks": [
+      {
+        "id": "K2d-1",
+        "question": "What identifies a block instance?",
+        "answer": "Its address"
+      },
+      {
+        "id": "K2d-2",
+        "question": "What identifies the real queue?",
+        "answer": "Its remote ID"
+      },
+      {
+        "id": "K2d-3",
+        "question": "Does state replace HCL?",
+        "answer": "No"
+      },
+      {
+        "id": "K2d-4",
+        "question": "What updates observations?",
+        "answer": "Refresh"
+      },
+      {
+        "id": "K2d-5",
+        "question": "What preserves a rename?",
+        "answer": "A moved block"
+      }
+    ]
+  },
+  {
+    "id": "U3a",
+    "objective": "3a",
+    "title": "Describe the Terraform workflow",
+    "explanation": "Write the desired change, plan its effects and apply the reviewed operations. Initialize a fresh checkout first.\n\nRecord the revision, input files and workspace alongside the plan. After review, apply the approved artifact or review the final execution plan again if inputs changed. Finish by checking service behavior. A clean infrastructure plan alone cannot confirm that customers can use the application.",
+    "concepts": [
+      "write plan apply",
+      "change approval",
+      "release verification"
+    ],
+    "production": "Separating review from execution gives teams a chance to reject unsafe changes.",
+    "example": "A pull request previews a subnet addition before a gated deployment.",
+    "configuration": "variable \"subnet_count\" { default = 3 }",
+    "command": "terraform plan",
+    "mistake": "Treating an old preview as current approval",
+    "troubleshooting": "Regenerate the plan against the merged revision and confirm the target.",
+    "interview": "Describe a release from commit to verification.",
+    "minutes": 25,
+    "labs": [
+      "TF-001",
+      "TF-029"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/intro/core-workflow"
+    ],
+    "checks": [
+      {
+        "id": "K3a-1",
+        "question": "What follows writing?",
+        "answer": "Planning"
+      },
+      {
+        "id": "K3a-2",
+        "question": "What changes real objects?",
+        "answer": "Apply"
+      },
+      {
+        "id": "K3a-3",
+        "question": "What prepares a checkout?",
+        "answer": "init"
+      },
+      {
+        "id": "K3a-4",
+        "question": "Who should review deletes?",
+        "answer": "The service owner"
+      },
+      {
+        "id": "K3a-5",
+        "question": "When should a preview be renewed?",
+        "answer": "After inputs or code change"
+      }
+    ]
+  },
+  {
+    "id": "U3b",
+    "objective": "3b",
+    "title": "Initialize a Terraform working directory",
+    "explanation": "Initialization prepares a backend, downloads modules and installs required providers in a working directory.\n\nKeep the source and provider lock file under version control. Treat .terraform as local working data because it can contain cached dependencies and backend settings. Skipping backend setup is useful for validation. A later plan against shared state still needs normal initialization.",
+    "concepts": [
+      "backend initialization",
+      "module installation",
+      "provider installation"
+    ],
+    "production": "A fresh CI runner needs dependencies before it can evaluate a configuration.",
+    "example": "A new network module is checked out alongside the root.",
+    "configuration": "module \"network\" { source = \"./network\" }",
+    "command": "terraform init -backend=false",
+    "mistake": "Skipping initialization after changing sources",
+    "troubleshooting": "Read the failing stage and check module paths or provider access before retrying.",
+    "interview": "Separate backend connectivity from dependency failures.",
+    "minutes": 25,
+    "labs": [
+      "TF-001",
+      "TF-021"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cli/commands/init",
+      "https://developer.hashicorp.com/terraform/language/files/dependency-lock"
+    ],
+    "checks": [
+      {
+        "id": "K3b-1",
+        "question": "What prepares modules?",
+        "answer": "init"
+      },
+      {
+        "id": "K3b-2",
+        "question": "What skips backend setup?",
+        "answer": "-backend=false"
+      },
+      {
+        "id": "K3b-3",
+        "question": "Where is local metadata usually stored?",
+        "answer": ".terraform"
+      },
+      {
+        "id": "K3b-4",
+        "question": "Should that directory enter Git?",
+        "answer": "No"
+      },
+      {
+        "id": "K3b-5",
+        "question": "Is init safe to repeat?",
+        "answer": "Generally yes, review migration prompts"
+      }
+    ]
+  },
+  {
+    "id": "U3c",
+    "objective": "3c",
+    "title": "Validate a Terraform configuration",
+    "explanation": "Validation checks syntax and internal consistency against installed schemas. Planning evaluates a particular set of inputs and remote reads.\n\nRead the diagnostic’s filename, line and highlighted expression before editing. Fix the first missing declaration or bracket first because a single parse error may cause several follow-on messages. Test behavior separately using a plan or controlled test runs.",
+    "concepts": [
+      "syntax checks",
+      "schemas",
+      "static validation"
+    ],
+    "production": "Fast feedback keeps broken references out of deployment jobs.",
+    "example": "A contributor misspells a declared variable in an output.",
+    "configuration": "variable \"zone\" { type = string }\noutput \"target\" { value = var.zone }",
+    "command": "terraform validate -json",
+    "mistake": "Treating validation as an IAM test",
+    "troubleshooting": "Check diagnostic file ranges and fix undeclared symbols before planning.",
+    "interview": "Explain the limits of static checks.",
+    "minutes": 25,
+    "labs": [
+      "TF-010",
+      "TF-029",
+      "TF-033"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cli/commands/validate",
+      "https://developer.hashicorp.com/terraform/tutorials/configuration-language/troubleshooting-workflow"
+    ],
+    "checks": [
+      {
+        "id": "K3c-1",
+        "question": "What catches an undeclared name?",
+        "answer": "validate"
+      },
+      {
+        "id": "K3c-2",
+        "question": "What prepares schemas?",
+        "answer": "init"
+      },
+      {
+        "id": "K3c-3",
+        "question": "Does validation prove access?",
+        "answer": "No"
+      },
+      {
+        "id": "K3c-4",
+        "question": "Which flag helps parsers?",
+        "answer": "-json"
+      },
+      {
+        "id": "K3c-5",
+        "question": "What tests actual input combinations?",
+        "answer": "A plan"
+      }
+    ]
+  },
+  {
+    "id": "U3d",
+    "objective": "3d",
+    "title": "Generate and review an execution plan for Terraform",
+    "explanation": "A plan describes proposed actions. Read the resource address, changed fields and replacement reasons before totals.\n\nA minus and plus on the same address indicate replacement. Their order matters when availability depends on keeping the old object alive. Check why the field requires replacement, whether both objects can coexist and which other values will become unknown. Summary counts alone cannot distinguish replacement from two unrelated operations.",
+    "concepts": [
+      "replacement",
+      "unknown values",
+      "saved plan"
+    ],
+    "production": "One replacement can interrupt a critical database even when totals look small.",
+    "example": "An immutable name change replaces a queue during a release.",
+    "configuration": "resource \"aws_sqs_queue\" \"jobs\" { name = \"jobs-v2\" }",
+    "command": "terraform plan -out=release.plan",
+    "mistake": "Reviewing only the number of additions",
+    "troubleshooting": "Inspect terraform show release.plan for replacement paths and downstream references.",
+    "interview": "Walk through a destructive diff.",
+    "minutes": 25,
+    "labs": [
+      "TF-011"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cli/commands/plan",
+      "https://developer.hashicorp.com/terraform/internals/graph"
+    ],
+    "checks": [
+      {
+        "id": "K3d-1",
+        "question": "What means in-place update?",
+        "answer": "~"
+      },
+      {
+        "id": "K3d-2",
+        "question": "What means creation?",
+        "answer": "+"
+      },
+      {
+        "id": "K3d-3",
+        "question": "What saves a plan?",
+        "answer": "-out"
+      },
+      {
+        "id": "K3d-4",
+        "question": "Can plans contain secrets?",
+        "answer": "Yes"
+      },
+      {
+        "id": "K3d-5",
+        "question": "Does known after apply mean failure?",
+        "answer": "No, the value is pending"
+      }
+    ]
+  },
+  {
+    "id": "U3e",
+    "objective": "3e",
+    "title": "Apply changes to infrastructure with Terraform",
+    "explanation": "Apply executes a new or saved plan and updates state as results arrive. A saved plan is treated as approval.\n\nWith no artifact, a normal interactive apply proposes a plan and asks for confirmation when changes exist. With an artifact, the prompt is skipped. A saved plan can become stale when state changes. Never try to restore old state simply to make the old file usable.",
+    "concepts": [
+      "approval",
+      "saved plan",
+      "partial failure"
+    ],
+    "production": "Partial failures can leave live changes behind.",
+    "example": "CI applies the exact artifact approved for a replica increase.",
+    "configuration": "variable \"capacity\" { default = 4 }",
+    "command": "terraform apply release.plan",
+    "mistake": "Blindly retrying after a partial failure",
+    "troubleshooting": "Inspect state and live results, fix the cause and review a fresh plan.",
+    "interview": "Discuss safe retry boundaries.",
+    "minutes": 25,
+    "labs": [
+      "TF-001",
+      "TF-029"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cli/commands/apply"
+    ],
+    "checks": [
+      {
+        "id": "K3e-1",
+        "question": "What executes a plan?",
+        "answer": "apply"
+      },
+      {
+        "id": "K3e-2",
+        "question": "Does a saved plan prompt again?",
+        "answer": "No"
+      },
+      {
+        "id": "K3e-3",
+        "question": "Can some creates succeed first?",
+        "answer": "Yes"
+      },
+      {
+        "id": "K3e-4",
+        "question": "What records successful writes?",
+        "answer": "State"
+      },
+      {
+        "id": "K3e-5",
+        "question": "Where should approval happen for saved plans?",
+        "answer": "Before invocation"
+      }
+    ]
+  },
+  {
+    "id": "U3f",
+    "objective": "3f",
+    "title": "Destroy Terraform-managed infrastructure",
+    "explanation": "Destroy plans removal of managed instances in the active state. Review a destroy plan before approving teardown.\n\nCheck what uses the resources, including consumers outside this root. Service-side cascading deletes may affect data that Terraform does not track separately. Verify backups and retention policy first. If the same declarations remain after teardown, a future normal plan may propose rebuilding them.",
+    "concepts": [
+      "destroy plan",
+      "retention",
+      "managed scope"
+    ],
+    "production": "Choosing the wrong workspace can erase shared services.",
+    "example": "A preview stack expires after a branch closes.",
+    "configuration": "resource \"terraform_data\" \"preview\" { input = \"temporary\" }",
+    "command": "terraform plan -destroy",
+    "mistake": "Assuming everything in an account is tracked",
+    "troubleshooting": "Check workspace, state list, deletion safeguards and backups before proceeding.",
+    "interview": "Describe a teardown checklist.",
+    "minutes": 25,
+    "labs": [
+      "TF-012"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cli/commands/destroy"
+    ],
+    "checks": [
+      {
+        "id": "K3f-1",
+        "question": "What previews deletion?",
+        "answer": "plan -destroy"
+      },
+      {
+        "id": "K3f-2",
+        "question": "Are unrelated unmanaged objects targeted directly?",
+        "answer": "No"
+      },
+      {
+        "id": "K3f-3",
+        "question": "What can block a planned delete?",
+        "answer": "prevent_destroy"
+      },
+      {
+        "id": "K3f-4",
+        "question": "Does a preview delete objects?",
+        "answer": "No"
+      },
+      {
+        "id": "K3f-5",
+        "question": "What identifies the selected CLI workspace?",
+        "answer": "workspace show"
+      }
+    ]
+  },
+  {
+    "id": "U3g",
+    "objective": "3g",
+    "title": "Apply formatting and style adjustments to a configuration",
+    "explanation": "Formatting gives HCL consistent spacing and indentation. Check mode reports changes without rewriting files.\n\nRun terraform fmt -recursive in your working copy to rewrite files, then inspect the Git diff. Run the check command below on CI. A nonzero result needs investigation because it can indicate style differences or a parsing problem. Formatters cannot evaluate whether a security rule is safe.",
+    "concepts": [
+      "canonical formatting",
+      "recursive checks",
+      "CI"
+    ],
+    "production": "Small predictable diffs help reviewers see semantic changes.",
+    "example": "A pipeline flags a poorly indented module in a subdirectory.",
+    "configuration": "locals { owner = \"platform\" }",
+    "command": "terraform fmt -recursive -check -diff",
+    "mistake": "Running a mutating formatter in a read-only job",
+    "troubleshooting": "Run fmt -recursive locally with the CI Terraform version and inspect the diff.",
+    "interview": "Explain why teams pin formatter versions.",
+    "minutes": 25,
+    "labs": [
+      "TF-029"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cli/commands/fmt",
+      "https://developer.hashicorp.com/terraform/language/style"
+    ],
+    "checks": [
+      {
+        "id": "K3g-1",
+        "question": "What checks style?",
+        "answer": "fmt -check"
+      },
+      {
+        "id": "K3g-2",
+        "question": "What shows differences?",
+        "answer": "-diff"
+      },
+      {
+        "id": "K3g-3",
+        "question": "What visits children?",
+        "answer": "-recursive"
+      },
+      {
+        "id": "K3g-4",
+        "question": "Does fmt test permissions?",
+        "answer": "No"
+      },
+      {
+        "id": "K3g-5",
+        "question": "Can style vary across versions?",
+        "answer": "Yes"
+      }
+    ]
+  },
+  {
+    "id": "U4a",
+    "objective": "4a",
+    "title": "Use and differentiate resource and data blocks",
+    "explanation": "Resources manage objects through their lifecycle. Data sources look up information for use elsewhere.\n\nThe data prefix indicates a read. A provider may perform that read during planning if its inputs are known. When an argument depends on a pending create, the read can wait until apply. The result may still trigger changes to other managed objects that consume it.",
+    "concepts": [
+      "managed resource",
+      "data source",
+      "lookup filters"
+    ],
+    "production": "A lookup can consume a shared network without taking ownership.",
+    "example": "A service team finds its platform VPC by ID.",
+    "configuration": "data \"aws_vpc\" \"shared\" { id = var.vpc_id }",
+    "command": "terraform plan",
+    "mistake": "Using a resource declaration to look up existing infrastructure",
+    "troubleshooting": "Check filters, region and identity when a lookup finds no match.",
+    "interview": "Explain the ownership boundary between platform and app teams.",
+    "minutes": 25,
+    "labs": [
+      "TF-006",
+      "TF-001"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/resources",
+      "https://developer.hashicorp.com/terraform/language/data-sources"
+    ],
+    "checks": [
+      {
+        "id": "K4a-1",
+        "question": "What declares ownership?",
+        "answer": "resource"
+      },
+      {
+        "id": "K4a-2",
+        "question": "What reads metadata?",
+        "answer": "data"
+      },
+      {
+        "id": "K4a-3",
+        "question": "Can a read wait until apply?",
+        "answer": "Yes, when inputs are unknown"
+      },
+      {
+        "id": "K4a-4",
+        "question": "Does removing a lookup delete the VPC?",
+        "answer": "No"
+      },
+      {
+        "id": "K4a-5",
+        "question": "How is its ID referenced?",
+        "answer": "data.aws_vpc.shared.id"
+      }
+    ]
+  },
+  {
+    "id": "U4b",
+    "objective": "4b",
+    "title": "Refer to resource attributes and create cross-resource references",
+    "explanation": "An expression can use another object’s attribute. Terraform tracks the reference and orders dependent operations.\n\nRead aws_vpc.main.id from left to right as type, local label and attribute. With count, select a numeric index after the label. With for_each, use a quoted key inside brackets. A value can be unknown at plan time while the reference and its dependency are already clear.",
+    "concepts": [
+      "attribute traversal",
+      "dependency graph",
+      "unknown values"
+    ],
+    "production": "A generated ID can flow through the graph without manual copying.",
+    "example": "A subnet takes its VPC ID directly from a managed network.",
+    "configuration": "resource \"aws_subnet\" \"app\" {\n  vpc_id = aws_vpc.main.id\n  cidr_block = \"10.0.1.0/24\"\n}",
+    "command": "terraform graph",
+    "mistake": "Copying an ID into a string literal",
+    "troubleshooting": "Check the type, local name and exported attribute when a reference fails.",
+    "interview": "Describe how a dependency is inferred.",
+    "minutes": 25,
+    "labs": [
+      "TF-005"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/expressions/references",
+      "https://developer.hashicorp.com/terraform/cli/state/resource-addressing"
+    ],
+    "checks": [
+      {
+        "id": "K4b-1",
+        "question": "Which attribute links this subnet?",
+        "answer": "id"
+      },
+      {
+        "id": "K4b-2",
+        "question": "What connects the two blocks?",
+        "answer": "An expression reference"
+      },
+      {
+        "id": "K4b-3",
+        "question": "Can the ID be initially unknown?",
+        "answer": "Yes"
+      },
+      {
+        "id": "K4b-4",
+        "question": "Does a copied literal imply ordering?",
+        "answer": "No"
+      },
+      {
+        "id": "K4b-5",
+        "question": "What displays graph edges?",
+        "answer": "terraform graph"
+      }
+    ]
+  },
+  {
+    "id": "U4c",
+    "objective": "4c",
+    "title": "Use variables and outputs",
+    "explanation": "Input variables accept values from callers. Outputs publish selected results. Locals give internal expressions names.\n\nIn a local CLI run, defaults give way to environment inputs, then variable files and finally explicit -var or -var-file arguments in supplied order. Within a module, local.name reads a calculated value. After apply, terraform output reads the stored root results.",
+    "concepts": [
+      "inputs",
+      "locals",
+      "outputs"
+    ],
+    "production": "A small interface limits the number of settings clients depend on.",
+    "example": "An app exposes a normalized deployment name to CI.",
+    "configuration": "variable \"app\" { type = string }\nlocals { name = lower(var.app) }\noutput \"deployment\" { value = local.name }",
+    "command": "terraform output deployment",
+    "mistake": "Expecting a local to be set with -var",
+    "troubleshooting": "Check the root input source and whether the root exposes the result.",
+    "interview": "Describe how a pipeline consumes a module result.",
+    "minutes": 25,
+    "labs": [
+      "TF-002",
+      "TF-003"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/values/variables",
+      "https://developer.hashicorp.com/terraform/language/values/outputs"
+    ],
+    "checks": [
+      {
+        "id": "K4c-1",
+        "question": "What accepts a caller value?",
+        "answer": "variable"
+      },
+      {
+        "id": "K4c-2",
+        "question": "What names a calculation?",
+        "answer": "locals"
+      },
+      {
+        "id": "K4c-3",
+        "question": "How do you read it?",
+        "answer": "local.name"
+      },
+      {
+        "id": "K4c-4",
+        "question": "What publishes a result?",
+        "answer": "output"
+      },
+      {
+        "id": "K4c-5",
+        "question": "What makes an input optional?",
+        "answer": "A default"
+      }
+    ]
+  },
+  {
+    "id": "U4d",
+    "objective": "4d",
+    "title": "Understand and use complex types",
+    "explanation": "A list preserves position, a set removes duplicates and a map associates values with string keys. Objects define named fields with individual types.\n\nFor a service named api, var.services[\"api\"].port reads its numeric port. A missing required port is an error. The optional public flag gets its default when omitted. Watch for extra fields being discarded when Terraform converts a larger object into a narrower declared type.",
+    "concepts": [
+      "collections",
+      "object constraints",
+      "optional attributes"
+    ],
+    "production": "Precise types reject malformed service catalogs early.",
+    "example": "Each service has a numeric port and an optional visibility flag.",
+    "configuration": "variable \"services\" { type = map(object({ port = number, public = optional(bool, false) })) }",
+    "command": "terraform console",
+    "mistake": "Indexing an unordered set",
+    "troubleshooting": "Inspect type(var.services) in console and check each required attribute.",
+    "interview": "Choose a collection that preserves identity.",
+    "minutes": 25,
+    "labs": [
+      "TF-017"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/expressions/types",
+      "https://developer.hashicorp.com/terraform/language/expressions/type-constraints"
+    ],
+    "checks": [
+      {
+        "id": "K4d-1",
+        "question": "Which collection keeps duplicates?",
+        "answer": "list"
+      },
+      {
+        "id": "K4d-2",
+        "question": "Which removes duplicates?",
+        "answer": "set"
+      },
+      {
+        "id": "K4d-3",
+        "question": "What indexes a map?",
+        "answer": "String keys"
+      },
+      {
+        "id": "K4d-4",
+        "question": "What describes fields?",
+        "answer": "object"
+      },
+      {
+        "id": "K4d-5",
+        "question": "What is the omitted visibility here?",
+        "answer": "false"
+      }
+    ]
+  },
+  {
+    "id": "U4e",
+    "objective": "4e",
+    "title": "Write dynamic configuration using expressions and functions",
+    "explanation": "Expressions transform inputs. A for expression creates a value, for_each creates instances and dynamic emits nested blocks supported by a schema.\n\nRead the example as a loop over names and settings. The result keeps the original key and value only for enabled entries. Use the resulting map with for_each when the keys are known during planning. Use a dynamic block only when the provider expects repeated nested blocks inside one object.",
+    "concepts": [
+      "for expressions",
+      "for_each",
+      "dynamic blocks"
+    ],
+    "production": "Stable keys keep unrelated services from moving when one disappears.",
+    "example": "A cluster team selects enabled namespaces from a map.",
+    "configuration": "locals { active = { for k, v in var.apps : k => v if v.enabled } }",
+    "command": "terraform console",
+    "mistake": "Using generated IDs as unknown instance keys",
+    "troubleshooting": "Evaluate the key set before planning and prefer caller-provided names.",
+    "interview": "Compare generating blocks with generating resources.",
+    "minutes": 25,
+    "labs": [
+      "TF-013",
+      "TF-018"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/expressions",
+      "https://developer.hashicorp.com/terraform/language/functions",
+      "https://developer.hashicorp.com/terraform/language/expressions/dynamic-blocks",
+      "https://developer.hashicorp.com/terraform/language/meta-arguments/for_each"
+    ],
+    "checks": [
+      {
+        "id": "K4e-1",
+        "question": "What filters a for expression?",
+        "answer": "if"
+      },
+      {
+        "id": "K4e-2",
+        "question": "What identifies map instances?",
+        "answer": "each.key"
+      },
+      {
+        "id": "K4e-3",
+        "question": "What accesses their values?",
+        "answer": "each.value"
+      },
+      {
+        "id": "K4e-4",
+        "question": "What gives numeric positions?",
+        "answer": "count.index"
+      },
+      {
+        "id": "K4e-5",
+        "question": "What emits repeated nested blocks?",
+        "answer": "dynamic"
+      }
+    ]
+  },
+  {
+    "id": "U4f",
+    "objective": "4f",
+    "title": "Define resource dependencies in configuration",
+    "explanation": "A reference usually conveys order. Use depends_on for an invisible prerequisite. Lifecycle rules can change replacement order.\n\nAn explicit dependency controls operation order. It cannot guarantee that a distributed service has finished propagating a new permission. Use provider-supported retries and observable readiness signals. For replacements, create_before_destroy needs enough capacity and distinct service identifiers.",
+    "concepts": [
+      "depends_on",
+      "lifecycle",
+      "replacement order"
+    ],
+    "production": "Creating a replacement first can reduce downtime when both objects can coexist.",
+    "example": "An app needs a role policy attachment before bootstrap.",
+    "configuration": "resource \"terraform_data\" \"ready\" { depends_on = [aws_iam_role_policy_attachment.app] }",
+    "command": "terraform graph",
+    "mistake": "Adding dependencies between entire modules unnecessarily",
+    "troubleshooting": "Trace cycles and remove redundant edges. Check quotas before overlapping replacements.",
+    "interview": "Explain a hidden dependency and its cost.",
+    "minutes": 25,
+    "labs": [
+      "TF-008",
+      "TF-016"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/meta-arguments/depends_on",
+      "https://developer.hashicorp.com/terraform/language/meta-arguments/lifecycle",
+      "https://developer.hashicorp.com/terraform/internals/graph"
+    ],
+    "checks": [
+      {
+        "id": "K4f-1",
+        "question": "What handles implicit order?",
+        "answer": "References"
+      },
+      {
+        "id": "K4f-2",
+        "question": "What handles invisible order?",
+        "answer": "depends_on"
+      },
+      {
+        "id": "K4f-3",
+        "question": "Which rule reverses replacement?",
+        "answer": "create_before_destroy"
+      },
+      {
+        "id": "K4f-4",
+        "question": "What may block overlap?",
+        "answer": "A unique name"
+      },
+      {
+        "id": "K4f-5",
+        "question": "Can mutual dependencies run?",
+        "answer": "No, they form a cycle"
+      }
+    ]
+  },
+  {
+    "id": "U4g",
+    "objective": "4g",
+    "title": "Validate configuration using custom conditions",
+    "explanation": "Validation checks input rules. Preconditions guard operations and postconditions check results. A failing check assertion normally reports a warning during a regular run.\n\nA failed precondition blocks the affected action. A failed postcondition can block downstream work after a resource already exists. In a test run, a failed check assertion can fail the test. Use a normal blocking rule when the deployment itself must stop.",
+    "concepts": [
+      "input validation",
+      "preconditions",
+      "postconditions",
+      "checks"
+    ],
+    "production": "A clear constraint can prevent deploying an unsupported size.",
+    "example": "A worker pool requires at least two replicas.",
+    "configuration": "variable \"size\" {\n  type = number\n  validation {\n    condition = var.size >= 2\n    error_message = \"Use at least two workers.\"\n  }\n}",
+    "command": "terraform test",
+    "mistake": "Expecting a check warning to block deployment",
+    "troubleshooting": "Find the earliest point where the condition is known and choose a blocking rule if required.",
+    "interview": "Discuss where to enforce business constraints.",
+    "minutes": 25,
+    "labs": [
+      "TF-025"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/expressions/custom-conditions",
+      "https://developer.hashicorp.com/terraform/language/checks",
+      "https://developer.hashicorp.com/terraform/language/tests",
+      "https://developer.hashicorp.com/terraform/language/tests/mocking"
+    ],
+    "checks": [
+      {
+        "id": "K4g-1",
+        "question": "What rejects invalid input?",
+        "answer": "validation"
+      },
+      {
+        "id": "K4g-2",
+        "question": "What guards a resource action?",
+        "answer": "precondition"
+      },
+      {
+        "id": "K4g-3",
+        "question": "What checks returned attributes?",
+        "answer": "postcondition"
+      },
+      {
+        "id": "K4g-4",
+        "question": "What describes a failure?",
+        "answer": "error_message"
+      },
+      {
+        "id": "K4g-5",
+        "question": "When can an unknown condition resolve?",
+        "answer": "During apply"
+      }
+    ]
+  },
+  {
+    "id": "U4h",
+    "objective": "4h",
+    "title": "Understand best practices for managing sensitive data, including secrets management with Vault",
+    "explanation": "The 1.9.8 lab covers redaction only. The ephemeral example requires 1.10 or newer. Sensitive marking hides normal display. Ephemeral values avoid persistence in state and plans when used in allowed contexts. Write-only arguments accept a secret without retaining that argument.\n\nTerraform 1.10 introduced ephemeral variables and 1.11 added write-only arguments. In 1.12 a provider must support the chosen write-only field. Ordinary resource arguments cannot consume an ephemeral input directly. Verify rotation behavior because a provider may need a separate version argument to signal another write.",
+    "concepts": [
+      "Vault",
+      "ephemeral values",
+      "write-only arguments",
+      "redaction"
+    ],
+    "production": "Vault can issue short-lived credentials, but a normal secret data source can still persist its result.",
+    "example": "A runner passes a temporary token to provider configuration.",
+    "configuration": "variable \"token\" {\n  type = string\n  sensitive = true\n  ephemeral = true\n}",
+    "command": "terraform providers schema -json",
+    "mistake": "Uploading a raw plan to a public ticket",
+    "troubleshooting": "Restrict artifacts, revoke exposed credentials and confirm write-only support in the provider schema.",
+    "interview": "Trace a secret from Vault through CI and state.",
+    "minutes": 25,
+    "labs": [
+      "TF-020"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/state/sensitive-data",
+      "https://developer.hashicorp.com/terraform/tutorials/configuration-language/sensitive-variables",
+      "https://developer.hashicorp.com/terraform/tutorials/secrets/secrets-vault",
+      "https://developer.hashicorp.com/terraform/language/manage-sensitive-data"
+    ],
+    "checks": [
+      {
+        "id": "K4h-1",
+        "question": "What masks normal output?",
+        "answer": "sensitive"
+      },
+      {
+        "id": "K4h-2",
+        "question": "What omits a temporary input?",
+        "answer": "ephemeral"
+      },
+      {
+        "id": "K4h-3",
+        "question": "Can ordinary outputs take ephemeral values?",
+        "answer": "No"
+      },
+      {
+        "id": "K4h-4",
+        "question": "Who implements write-only fields?",
+        "answer": "The provider"
+      },
+      {
+        "id": "K4h-5",
+        "question": "What limits exposure time?",
+        "answer": "Short leases"
+      }
+    ]
+  },
+  {
+    "id": "U5a",
+    "objective": "5a",
+    "title": "Explain how Terraform sources modules",
+    "explanation": "A module source tells init where to find a directory of Terraform files. Local paths, registry addresses and Git URLs have different selection rules.\n\nA public registry address has namespace, name and target segments. A private address also names the host. A Git source can specify a subdirectory using // and a revision with ?ref=. An absolute local path may work on one laptop and fail on a clean runner.",
+    "concepts": [
+      "module source",
+      "registry",
+      "Git revision"
+    ],
+    "production": "Private sources require access from every runner.",
+    "example": "An app reuses a network directory from its repository.",
+    "configuration": "module \"net\" { source = \"./modules/network\" }",
+    "command": "terraform init",
+    "mistake": "Omitting ./ on a relative path",
+    "troubleshooting": "Resolve the path from the calling module and verify the checkout contains it.",
+    "interview": "Compare local development with registry distribution.",
+    "minutes": 25,
+    "labs": [
+      "TF-007",
+      "TF-015"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/modules/sources",
+      "https://developer.hashicorp.com/terraform/tutorials/modules/module-use"
+    ],
+    "checks": [
+      {
+        "id": "K5a-1",
+        "question": "What locates code?",
+        "answer": "source"
+      },
+      {
+        "id": "K5a-2",
+        "question": "What fetches remote code?",
+        "answer": "init"
+      },
+      {
+        "id": "K5a-3",
+        "question": "What indicates a relative child?",
+        "answer": "./"
+      },
+      {
+        "id": "K5a-4",
+        "question": "Can 1.12 use var.path as source?",
+        "answer": "No"
+      },
+      {
+        "id": "K5a-5",
+        "question": "What selects a Git revision?",
+        "answer": "ref"
+      }
+    ]
+  },
+  {
+    "id": "U5b",
+    "objective": "5b",
+    "title": "Describe variable scope within modules",
+    "explanation": "Each module has its own names. A caller passes arguments to declared inputs and receives exported outputs.\n\nA root tfvars file supplies only the root inputs. For the example to work, the root declares environment and the child declares env. If the child exposes a result named labels, the caller reads module.tags.labels. Other child locals stay private.",
+    "concepts": [
+      "module scope",
+      "input contract",
+      "output contract"
+    ],
+    "production": "A child can be reused without depending on the parent’s private locals.",
+    "example": "The root supplies an environment to a tagging module.",
+    "configuration": "module \"tags\" {\n  source = \"./tags\"\n  env = var.environment\n}",
+    "command": "terraform validate",
+    "mistake": "Expecting same-named root variables to appear in children",
+    "troubleshooting": "Compare call arguments with the child variable declarations.",
+    "interview": "Explain how to avoid hidden coupling.",
+    "minutes": 25,
+    "labs": [
+      "TF-007"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/modules/syntax",
+      "https://developer.hashicorp.com/terraform/language/values"
+    ],
+    "checks": [
+      {
+        "id": "K5b-1",
+        "question": "Where is var.environment evaluated here?",
+        "answer": "In the caller"
+      },
+      {
+        "id": "K5b-2",
+        "question": "What name does the child read?",
+        "answer": "var.env"
+      },
+      {
+        "id": "K5b-3",
+        "question": "Can a sibling see child locals?",
+        "answer": "No"
+      },
+      {
+        "id": "K5b-4",
+        "question": "What exposes a result?",
+        "answer": "A child output"
+      },
+      {
+        "id": "K5b-5",
+        "question": "Where do root tfvars apply?",
+        "answer": "At the root"
+      }
+    ]
+  },
+  {
+    "id": "U5c",
+    "objective": "5c",
+    "title": "Use modules in configuration",
+    "explanation": "Each module call creates a separately addressed group of resources. Compose calls by connecting outputs to inputs.\n\nPass dependencies into modules to avoid forcing every caller to create its own network. When a call uses for_each, reference a particular result as module.db[\"prod\"].endpoint. Check that consumers expect the same data shape the producer returns.",
+    "concepts": [
+      "module composition",
+      "instance addresses",
+      "dependency inversion"
+    ],
+    "production": "Small modules allow teams to change networking separately from service code.",
+    "example": "A database consumes private subnet IDs from a network module.",
+    "configuration": "module \"db\" {\n  source = \"./db\"\n  subnets = module.net.private_ids\n}",
+    "command": "terraform plan",
+    "mistake": "Reading child resource internals directly",
+    "troubleshooting": "Check the output shape and whether a repeated call requires a key.",
+    "interview": "Explain dependency inversion with a supplied network ID.",
+    "minutes": 25,
+    "labs": [
+      "TF-015",
+      "TF-032"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/modules/develop/composition",
+      "https://developer.hashicorp.com/terraform/tutorials/modules/module-create"
+    ],
+    "checks": [
+      {
+        "id": "K5c-1",
+        "question": "What names this call?",
+        "answer": "db"
+      },
+      {
+        "id": "K5c-2",
+        "question": "Where do IDs originate?",
+        "answer": "module.net"
+      },
+      {
+        "id": "K5c-3",
+        "question": "What links calls?",
+        "answer": "An output reference"
+      },
+      {
+        "id": "K5c-4",
+        "question": "Can one source be called twice?",
+        "answer": "Yes, with distinct labels"
+      },
+      {
+        "id": "K5c-5",
+        "question": "What repeats calls by key?",
+        "answer": "for_each"
+      }
+    ]
+  },
+  {
+    "id": "U5d",
+    "objective": "5d",
+    "title": "Manage module versions",
+    "explanation": "Registry modules support exact versions and ranges. A three-part pessimistic constraint allows patch upgrades within a minor release. Git sources use ref instead.\n\nRead ~> 5.1.0 as at least 5.1.0 and below 5.2.0. By contrast, ~> 5.1 allows releases below 6.0.0 starting at 5.1. An exact registry version controls one module release. Inspect nested module dependencies separately, and test against existing deployments before upgrading.",
+    "concepts": [
+      "module constraints",
+      "semantic versions",
+      "Git pinning"
+    ],
+    "production": "A fresh runner can resolve newer allowed module code because the provider lock file excludes module selections.",
+    "example": "A platform team tests VPC module patches in staging before pinning a release.",
+    "configuration": "module \"net\" {\n  source = \"terraform-aws-modules/vpc/aws\"\n  version = \"~> 5.1.0\"\n}",
+    "command": "terraform init -upgrade",
+    "mistake": "Assuming a range guarantees identical module code on fresh runners",
+    "troubleshooting": "Check available releases, inspect the downloaded version and compare the new plan before promotion.",
+    "interview": "Explain a predictable upgrade and rollback process.",
+    "minutes": 25,
+    "labs": [
+      "TF-007",
+      "TF-021"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/modules/syntax#version",
+      "https://developer.hashicorp.com/terraform/language/expressions/version-constraints"
+    ],
+    "checks": [
+      {
+        "id": "K5d-1",
+        "question": "Is 5.1.4 allowed here?",
+        "answer": "Yes"
+      },
+      {
+        "id": "K5d-2",
+        "question": "Is 5.2.0 allowed?",
+        "answer": "No"
+      },
+      {
+        "id": "K5d-3",
+        "question": "What fixes one registry release?",
+        "answer": "An exact version"
+      },
+      {
+        "id": "K5d-4",
+        "question": "What pins Git content?",
+        "answer": "A full commit ID in ref"
+      },
+      {
+        "id": "K5d-5",
+        "question": "What else may upgrade during init -upgrade?",
+        "answer": "Providers"
+      }
+    ]
+  },
+  {
+    "id": "U6a",
+    "objective": "6a",
+    "title": "Describe the local backend",
+    "explanation": "The default local backend writes state to disk and uses operating system locking. A path can redirect the default workspace file.\n\nFor the default workspace the path argument selects the main file. Other local workspaces use separate directories under the workspace directory. A nearby backup may contain earlier secrets. Protect it like the active file and keep it outside version control.",
+    "concepts": [
+      "local backend",
+      "workspace directory",
+      "backups"
+    ],
+    "production": "Short-lived runners can lose the only record of a deployment.",
+    "example": "A local exercise stores its state under a dedicated directory.",
+    "configuration": "terraform {\n  backend \"local\" { path = \"state/demo.tfstate\" }\n}",
+    "command": "terraform workspace show",
+    "mistake": "Committing a state file for team sharing",
+    "troubleshooting": "Check the working directory, workspace and file permissions when a plan unexpectedly proposes all creates.",
+    "interview": "Explain when local storage is acceptable.",
+    "minutes": 25,
+    "labs": [
+      "TF-026"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/backend",
+      "https://developer.hashicorp.com/terraform/language/backend/local"
+    ],
+    "checks": [
+      {
+        "id": "K6a-1",
+        "question": "What backend is implicit?",
+        "answer": "local"
+      },
+      {
+        "id": "K6a-2",
+        "question": "What is the default file?",
+        "answer": "terraform.tfstate"
+      },
+      {
+        "id": "K6a-3",
+        "question": "What redirects it?",
+        "answer": "path"
+      },
+      {
+        "id": "K6a-4",
+        "question": "What protects local writes?",
+        "answer": "OS locking"
+      },
+      {
+        "id": "K6a-5",
+        "question": "Is a disposable filesystem durable?",
+        "answer": "No"
+      }
+    ]
+  },
+  {
+    "id": "U6b",
+    "objective": "6b",
+    "title": "Describe state locking",
+    "explanation": "The S3 example requires Terraform 1.10 or newer. The 1.9.8 lab demonstrates locking locally. A locking backend reserves state during operations that need exclusive access. Other writers must wait or fail.\n\nWith Terraform 1.10 or later, the S3 example enables a separate lock object. Its access policy must permit authorized writers to create, inspect and delete that lock. A lock timeout bounds waiting for access. It does not terminate an existing writer. Queue deployments by the same state identity to reduce routine contention.",
+    "concepts": [
+      "state locking",
+      "lock ownership",
+      "timeout"
+    ],
+    "production": "Concurrent writes can lose one deployment’s recorded changes.",
+    "example": "Two pipelines compete for the same network state.",
+    "configuration": "terraform {\n  backend \"s3\" {\n    bucket = \"example-training-state\"\n    key = \"network.tfstate\"\n    region = \"us-east-1\"\n    use_lockfile = true\n  }\n}",
+    "command": "terraform plan -lock-timeout=2m",
+    "mistake": "Bypassing a lock while another job is active",
+    "troubleshooting": "Find the owner and job status. Only release your own confirmed abandoned lock with the matching ID on a supported backend.",
+    "interview": "Talk through a stalled deployment safely.",
+    "minutes": 25,
+    "labs": [
+      "TF-028"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/state/locking",
+      "https://developer.hashicorp.com/terraform/cli/commands/force-unlock",
+      "https://developer.hashicorp.com/terraform/language/backend/s3"
+    ],
+    "checks": [
+      {
+        "id": "K6b-1",
+        "question": "What does locking protect?",
+        "answer": "State writes"
+      },
+      {
+        "id": "K6b-2",
+        "question": "Does every backend support it?",
+        "answer": "No"
+      },
+      {
+        "id": "K6b-3",
+        "question": "What controls waiting?",
+        "answer": "-lock-timeout"
+      },
+      {
+        "id": "K6b-4",
+        "question": "Does locking prevent console changes?",
+        "answer": "No"
+      },
+      {
+        "id": "K6b-5",
+        "question": "What identifies a specific lock?",
+        "answer": "Lock ID"
+      }
+    ]
+  },
+  {
+    "id": "U6c",
+    "objective": "6c",
+    "title": "Configure remote state using the backend block",
+    "explanation": "A backend controls state storage. Configure remote storage with static settings and provide credentials through the runner’s identity.\n\nThe example is partial. Supply the existing bucket and region as top-level settings in storage.hcl. Keep credentials separate. For a real migration, stop writes and create a protected backup before using init -migrate-state. Verify destination IDs before enabling jobs again.",
+    "concepts": [
+      "remote storage",
+      "backend configuration",
+      "state migration"
+    ],
+    "production": "Shared durable storage gives approved jobs a common record and enables recovery controls.",
+    "example": "Separate teams use distinct keys in a versioned S3 bucket.",
+    "configuration": "terraform {\n  backend \"s3\" {\n    key = \"payments/prod.tfstate\"\n  }\n}",
+    "command": "terraform init -backend-config=storage.hcl",
+    "mistake": "Putting long-lived secrets into backend arguments",
+    "troubleshooting": "Check bucket, region, key and access. Back up state and review migration before switching stores.",
+    "interview": "Compare reconfiguration and migration.",
+    "minutes": 25,
+    "labs": [
+      "TF-027"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/language/state/backends",
+      "https://developer.hashicorp.com/terraform/language/backend"
+    ],
+    "checks": [
+      {
+        "id": "K6c-1",
+        "question": "What provides omitted settings?",
+        "answer": "-backend-config"
+      },
+      {
+        "id": "K6c-2",
+        "question": "Can a backend read locals?",
+        "answer": "No"
+      },
+      {
+        "id": "K6c-3",
+        "question": "What moves existing state?",
+        "answer": "init -migrate-state"
+      },
+      {
+        "id": "K6c-4",
+        "question": "What skips copying old state?",
+        "answer": "init -reconfigure"
+      },
+      {
+        "id": "K6c-5",
+        "question": "What helps recover overwrites?",
+        "answer": "Object versioning"
+      }
+    ]
+  },
+  {
+    "id": "U6d",
+    "objective": "6d",
+    "title": "Manage resource drift and Terraform state",
+    "explanation": "Drift occurs when live settings differ from declared intent. Refresh-only updates observations on approval. Normal planning proposes convergence.\n\nIf the emergency change should stay, edit the desired setting and review a normal plan. If the change is unwanted, review a normal corrective apply. For a handoff, a removed block must explicitly set destroy = false in lifecycle to release management without destroying the object.",
+    "concepts": [
+      "drift",
+      "refresh-only",
+      "moved blocks"
+    ],
+    "production": "Reverting an emergency capacity increase during peak traffic can cause an outage.",
+    "example": "On-call staff doubled worker capacity outside Terraform.",
+    "configuration": "resource \"terraform_data\" \"capacity\" { input = var.capacity }",
+    "command": "terraform plan -refresh-only",
+    "mistake": "Assuming refresh rewrites the configuration",
+    "troubleshooting": "Confirm the emergency change with its owner and update desired capacity if it should persist.",
+    "interview": "Distinguish accepting observations from changing intent.",
+    "minutes": 25,
+    "labs": [
+      "TF-023",
+      "TF-022",
+      "TF-035"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/tutorials/state/resource-drift",
+      "https://developer.hashicorp.com/terraform/language/modules/develop/refactoring",
+      "https://developer.hashicorp.com/terraform/language/moved",
+      "https://developer.hashicorp.com/terraform/language/block/removed"
+    ],
+    "checks": [
+      {
+        "id": "K6d-1",
+        "question": "What detects external changes?",
+        "answer": "A refreshed plan"
+      },
+      {
+        "id": "K6d-2",
+        "question": "What records observations only?",
+        "answer": "apply -refresh-only"
+      },
+      {
+        "id": "K6d-3",
+        "question": "What retains a wanted change?",
+        "answer": "Update configuration"
+      },
+      {
+        "id": "K6d-4",
+        "question": "What proposes restoration?",
+        "answer": "A normal plan"
+      },
+      {
+        "id": "K6d-5",
+        "question": "What documents an address change?",
+        "answer": "moved"
+      }
+    ]
+  },
+  {
+    "id": "U7a",
+    "objective": "7a",
+    "title": "Import existing infrastructure into your Terraform workspace",
+    "explanation": "Import binds an existing object to a managed address. The configuration should describe the intended settings before routine changes resume.\n\nFor the shown import-only example, the generation command expects a new destination file. Review generated settings and ensure the target address is unique. For traditional CLI import, write the resource block first. Both methods require an identifier the provider understands.",
+    "concepts": [
+      "import block",
+      "remote ID",
+      "configuration generation"
+    ],
+    "production": "Adoption can cause unwanted replacement if immutable fields differ.",
+    "example": "A storage team adopts an existing logs bucket.",
+    "configuration": "import {\n  to = aws_s3_bucket.logs\n  id = \"example-training-logs\"\n}",
+    "command": "terraform plan -generate-config-out=generated.tf",
+    "mistake": "Binding the same object to multiple addresses",
+    "troubleshooting": "Confirm the provider’s import ID format, account and region. Review generated arguments before apply.",
+    "interview": "Describe a low-risk adoption workflow.",
+    "minutes": 25,
+    "labs": [
+      "TF-009"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cli/commands/import",
+      "https://developer.hashicorp.com/terraform/language/import"
+    ],
+    "checks": [
+      {
+        "id": "K7a-1",
+        "question": "What selects the target?",
+        "answer": "to"
+      },
+      {
+        "id": "K7a-2",
+        "question": "What identifies the object?",
+        "answer": "id"
+      },
+      {
+        "id": "K7a-3",
+        "question": "What performs planned import?",
+        "answer": "apply"
+      },
+      {
+        "id": "K7a-4",
+        "question": "Does CLI import write HCL?",
+        "answer": "No"
+      },
+      {
+        "id": "K7a-5",
+        "question": "What verifies alignment?",
+        "answer": "A follow-up plan"
+      }
+    ]
+  },
+  {
+    "id": "U7b",
+    "objective": "7b",
+    "title": "Use the CLI to inspect state",
+    "explanation": "List addresses to locate an instance, then show its recorded attributes. Root outputs expose selected results for consumers.\n\nStart with terraform state list and copy the exact address. A POSIX shell may interpret brackets and quotes, so single-quote the whole address. Inspect one object before considering a broader export. For automated analysis, process terraform show -json in a trusted environment.",
+    "concepts": [
+      "state list",
+      "state show",
+      "JSON inspection"
+    ],
+    "production": "Reading the correct snapshot prevents troubleshooting the wrong deployment.",
+    "example": "An SRE checks which keyed worker a pipeline manages.",
+    "configuration": "resource \"terraform_data\" \"worker\" { for_each = toset([\"api\"]) }",
+    "command": "terraform state show 'terraform_data.worker[\"api\"]'",
+    "mistake": "Pasting unredacted JSON in chat",
+    "troubleshooting": "Confirm workspace and shell quoting when the address fails to resolve.",
+    "interview": "Explain the difference between a snapshot and a live read.",
+    "minutes": 25,
+    "labs": [
+      "TF-004",
+      "TF-034"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cli/commands/state",
+      "https://developer.hashicorp.com/terraform/cli/state/inspect"
+    ],
+    "checks": [
+      {
+        "id": "K7b-1",
+        "question": "What lists bindings?",
+        "answer": "state list"
+      },
+      {
+        "id": "K7b-2",
+        "question": "What inspects one?",
+        "answer": "state show"
+      },
+      {
+        "id": "K7b-3",
+        "question": "What renders a plan?",
+        "answer": "show"
+      },
+      {
+        "id": "K7b-4",
+        "question": "What gives structured output?",
+        "answer": "show -json"
+      },
+      {
+        "id": "K7b-5",
+        "question": "Does state show refresh the API?",
+        "answer": "No"
+      }
+    ]
+  },
+  {
+    "id": "U7c",
+    "objective": "7c",
+    "title": "Describe when and how to use verbose logging",
+    "explanation": "TF_LOG enables internal diagnostics on standard error. TF_LOG_PATH appends logs to a file when logging is enabled. TRACE gives the most detail.\n\nFrom least to most detail, use ERROR, WARN, INFO, DEBUG and TRACE. Start with the lowest useful level. With global logging unset, TF_LOG_CORE or TF_LOG_PROVIDER can isolate one subsystem. Reuse of a path appends entries, so choose a private file for each job and set a deletion deadline.",
+    "concepts": [
+      "TF_LOG",
+      "TF_LOG_PATH",
+      "diagnostic redaction"
+    ],
+    "production": "A short diagnostic capture helps distinguish Core errors from provider retries without retaining unnecessary secrets.",
+    "example": "An engineer isolates a plugin startup failure on a restricted runner.",
+    "configuration": null,
+    "command": "TF_LOG=DEBUG TF_LOG_PATH=./private/debug.log terraform validate",
+    "mistake": "Leaving TRACE enabled in shared CI",
+    "troubleshooting": "Create a protected directory first, check write access and log level, sanitize the excerpt and unset logging after capture.",
+    "interview": "Describe the evidence you would share safely.",
+    "minutes": 25,
+    "labs": [
+      "TF-010",
+      "TF-035"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/internals/debugging",
+      "https://developer.hashicorp.com/terraform/tutorials/configuration-language/troubleshooting-workflow",
+      "https://developer.hashicorp.com/terraform/cli/config/environment-variables"
+    ],
+    "checks": [
+      {
+        "id": "K7c-1",
+        "question": "Which stream carries diagnostics?",
+        "answer": "stderr"
+      },
+      {
+        "id": "K7c-2",
+        "question": "What enables detailed logging?",
+        "answer": "TF_LOG"
+      },
+      {
+        "id": "K7c-3",
+        "question": "What appends to a file?",
+        "answer": "TF_LOG_PATH"
+      },
+      {
+        "id": "K7c-4",
+        "question": "What narrows focus to plugins?",
+        "answer": "TF_LOG_PROVIDER"
+      },
+      {
+        "id": "K7c-5",
+        "question": "What ends exported logging?",
+        "answer": "unset TF_LOG TF_LOG_PATH TF_LOG_PROVIDER TF_LOG_CORE"
+      }
+    ]
+  },
+  {
+    "id": "U8a",
+    "objective": "8a",
+    "title": "Use HCP Terraform to create infrastructure",
+    "explanation": "HCP Terraform can run plans and applies in a managed environment. A linked repository can trigger previews and runs on changes.\n\nIn a VCS workflow, connect the repository and select the working directory. Configure runtime inputs and identity in the execution environment. A pull request can produce a preview, while a tracked branch update can queue a deployable run subject to policy and approval. CLI and API workflows can also submit work.",
+    "concepts": [
+      "speculative runs",
+      "remote execution",
+      "approval"
+    ],
+    "production": "Central run history connects approvals to deployed revisions.",
+    "example": "A network team reviews a pull request preview before merging to the tracked branch.",
+    "configuration": null,
+    "command": "terraform plan",
+    "mistake": "Assuming a speculative preview deploys changes",
+    "troubleshooting": "Check run type, branch, working directory and runner credentials.",
+    "interview": "Describe the path from a pull request to a confirmed apply.",
+    "minutes": 15,
+    "labs": [
+      "TF-031"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cloud-docs",
+      "https://developer.hashicorp.com/terraform/cloud-docs/run/remote-operations"
+    ],
+    "checks": [
+      {
+        "id": "K8a-1",
+        "question": "What previews a pull request?",
+        "answer": "A speculative plan"
+      },
+      {
+        "id": "K8a-2",
+        "question": "Can it apply?",
+        "answer": "No"
+      },
+      {
+        "id": "K8a-3",
+        "question": "Where do remote operations execute?",
+        "answer": "On managed workers or agents"
+      },
+      {
+        "id": "K8a-4",
+        "question": "What records progress?",
+        "answer": "Run history"
+      },
+      {
+        "id": "K8a-5",
+        "question": "What can gate apply?",
+        "answer": "Manual confirmation"
+      }
+    ]
+  },
+  {
+    "id": "U8b",
+    "objective": "8b",
+    "title": "Describe HCP Terraform collaboration and governance features",
+    "explanation": "Teams receive permissions, policy checks evaluate proposed changes and a private registry distributes reusable code.\n\nTreat who can confirm a run and what the plan may change as separate questions. An advisory rule can warn while a mandatory rule may prevent deployment. Inspect effective team permissions, policy scope and exception history. Use a registry to distribute approved implementations.",
+    "concepts": [
+      "team permissions",
+      "policy enforcement",
+      "private registry",
+      "health assessments"
+    ],
+    "production": "Separate plan and apply access helps enforce change control.",
+    "example": "A policy blocks unapproved public storage even for a user with apply permission.",
+    "configuration": null,
+    "command": "terraform plan",
+    "mistake": "Assuming registry publication forces adoption",
+    "troubleshooting": "Inspect the policy result, enforcement mode and team permissions before retrying.",
+    "interview": "Separate authorization from policy evaluation.",
+    "minutes": 15,
+    "labs": [
+      "TF-031"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cloud-docs/users-teams-organizations/teams",
+      "https://developer.hashicorp.com/terraform/cloud-docs/policy-enforcement",
+      "https://developer.hashicorp.com/terraform/cloud-docs/registry"
+    ],
+    "checks": [
+      {
+        "id": "K8b-1",
+        "question": "What groups users?",
+        "answer": "Teams"
+      },
+      {
+        "id": "K8b-2",
+        "question": "What publishes internal modules?",
+        "answer": "Private registry"
+      },
+      {
+        "id": "K8b-3",
+        "question": "What evaluates plan rules?",
+        "answer": "Policy checks"
+      },
+      {
+        "id": "K8b-4",
+        "question": "What can enforce rules as code?",
+        "answer": "Sentinel or OPA"
+      },
+      {
+        "id": "K8b-5",
+        "question": "Does read access imply apply?",
+        "answer": "No"
+      }
+    ]
+  },
+  {
+    "id": "U8c",
+    "objective": "8c",
+    "title": "Describe how to organize and use HCP Terraform workspaces and projects",
+    "explanation": "HCP workspaces hold state, settings and run history. Projects group workspaces for administration. CLI workspaces mainly select separate state within a backend.\n\nDesign workspaces around resources that should change together. Group them into projects for ownership and shared settings. Check inherited access and variable sets before adding a preview workspace to a production project. Run triggers request downstream work while explicit output contracts carry data.",
+    "concepts": [
+      "projects",
+      "workspaces",
+      "variable sets"
+    ],
+    "production": "Separating production access reduces the impact of a development mistake.",
+    "example": "A payments project contains distinct API development and production workspaces.",
+    "configuration": null,
+    "command": "terraform workspace show",
+    "mistake": "Sharing production variables with all workspaces",
+    "troubleshooting": "Check project membership, variable set scope and effective access.",
+    "interview": "Design boundaries by ownership and release cadence.",
+    "minutes": 15,
+    "labs": [
+      "TF-031",
+      "TF-019"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cloud-docs/workspaces",
+      "https://developer.hashicorp.com/terraform/cloud-docs/projects",
+      "https://developer.hashicorp.com/terraform/cloud-docs/workspaces/variables/managing-variables"
+    ],
+    "checks": [
+      {
+        "id": "K8c-1",
+        "question": "What groups workspaces?",
+        "answer": "Projects"
+      },
+      {
+        "id": "K8c-2",
+        "question": "What holds run history?",
+        "answer": "An HCP workspace"
+      },
+      {
+        "id": "K8c-3",
+        "question": "What shares settings?",
+        "answer": "Variable sets"
+      },
+      {
+        "id": "K8c-4",
+        "question": "Does a project merge state?",
+        "answer": "No"
+      },
+      {
+        "id": "K8c-5",
+        "question": "Do CLI workspaces guarantee access isolation?",
+        "answer": "No"
+      }
+    ]
+  },
+  {
+    "id": "U8d",
+    "objective": "8d",
+    "title": "Configure and use HCP Terraform integration",
+    "explanation": "The cloud block connects a root to HCP Terraform. Authenticate the CLI, initialize the integration and verify the target workspace.\n\nA CLI token authenticates the user to HCP Terraform. Provider access to AWS is a separate requirement. With an existing initialized backend, pause writers and back up state before changing the configuration. Read the init migration prompts closely and use a destination workspace that has never performed a run.",
+    "concepts": [
+      "cloud integration",
+      "CLI authentication",
+      "migration"
+    ],
+    "production": "A mistaken mapping may point a release at an empty or unrelated state.",
+    "example": "A team connects its billing root to an existing development workspace.",
+    "configuration": "terraform {\n  cloud {\n    organization = \"example-training\"\n    workspaces { name = \"billing-dev\" }\n  }\n}",
+    "command": "terraform login",
+    "mistake": "Declaring cloud and backend together",
+    "troubleshooting": "Check hostname, organization, token access and migration prompts. Verify bindings before any apply.",
+    "interview": "Explain a controlled migration to HCP Terraform.",
+    "minutes": 15,
+    "labs": [
+      "TF-031"
+    ],
+    "references": [
+      "https://developer.hashicorp.com/terraform/cli/cloud/settings",
+      "https://developer.hashicorp.com/terraform/cli/commands/login",
+      "https://developer.hashicorp.com/terraform/cloud-docs/migrate"
+    ],
+    "checks": [
+      {
+        "id": "K8d-1",
+        "question": "What authenticates an interactive user?",
+        "answer": "terraform login"
+      },
+      {
+        "id": "K8d-2",
+        "question": "What activates cloud settings?",
+        "answer": "terraform init"
+      },
+      {
+        "id": "K8d-3",
+        "question": "What selects a fixed workspace?",
+        "answer": "workspaces.name"
+      },
+      {
+        "id": "K8d-4",
+        "question": "Can backend coexist with cloud?",
+        "answer": "No"
+      },
+      {
+        "id": "K8d-5",
+        "question": "What confirms expected addresses?",
+        "answer": "terraform state list"
+      }
+    ]
+  }
+]

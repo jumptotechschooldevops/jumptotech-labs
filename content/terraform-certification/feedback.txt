@@ -1,0 +1,91 @@
+101 Documentation records decisions without applying them|Click capture records actions without declaring a target|Monitoring detects symptoms without defining infrastructure
+102 Ordered instructions describe an imperative process|Approval normally covers a plan together|Dependencies determine order
+104 Outages remain possible|Cost depends on chosen capacity|API authorization remains necessary
+105 Speed alone cannot prevent variance|Reporting measures spend|Monitoring observes existing differences
+106 Immediate execution skips prior review|Provider semantics still determine behavior|Version control permits parallel work
+107 Plugins have distinct schemas|One root may use several plugins|Private services can also expose APIs
+201 Provider configuration supplies runtime settings|The lock records selections after resolution|Variable files supply inputs
+202 Existing selections persist when compatible|Hashes verify packages without authenticating users|Constraints still define acceptable versions
+203 Plain init respects compatible locks|Refresh updates observations|providers lock has no -reset flag and is intended for checksum management
+204 Accounts are API targets|Modules package configuration|Backends persist state
+205 The CLI binary is installed separately|State contains bindings|Module sources and plugins have separate installation paths
+207 Changing a region variable between applies cannot manage both configurations concurrently|Requirements identify packages|Aliases work inside a single root
+208 In provider position local identifies the plugin|The suffix selects an alias|Module calls use module syntax
+209 A root shares one working directory|Different resources may select different plugins|Local provider names distinguish configurations
+210 Plugin binaries live on disk|Source configuration stays in the repository|Credential caching is outside the purpose of state
+211 The orphaned binding still participates in planning|Forgetting requires explicit action|A missing declaration commonly signals removal
+301 Destroy is optional|Import is for adoption|Formatting alone supplies no intent
+302 Apply supports automatic planning|Interactive defaults show a preview|Confirmation continues in the same command
+303 Creation belongs to apply|Live comparison belongs to planning|Removal needs a destructive action
+304 Validation expects installed dependencies|Removing caches alone installs nothing|Apply expects initialized modules
+306 Existence needs remote reads|Style belongs to fmt|Drift detection needs refresh
+307 A missing plugin can prevent checking valid syntax|Validation works without state|Validation uses schemas without requiring service login
+308 One address can represent both steps|Both operations refer to one logical address, with deletion scheduled first|Replacement is a valid operation
+309 A plan previews operations|Ordinary planning keeps refreshed information in memory|Targeting is optional and exceptional
+310 Replacement shows both delete and create|A deferred read has its own read action|The tilde identifies a planned update
+311 Automatic approval alone generates a new plan|Planning cannot execute the artifact|The file is a positional argument
+313 Account inventory exceeds managed scope|There is no destroy-all flag|Forgetting leaves remote objects running
+314 The guard rejects planned deletion|Confirmation cannot override a lifecycle rule|The guard blocks planning instead of silently skipping a resource
+315 Formatting addresses layout|Dependencies control ordering|Formatting can run before initialization
+316 Without check mode files can change|Validation checks correctness|Detailed exit codes describe plan results
+401 Reads can occur during planning|Either block can live in a child|Both have HCL syntax
+402 A known file path can be reread|Data sources cannot restore content|Consumers may observe changed content
+403 Data addresses select lookups|The block label must precede the attribute name|Variable references name inputs
+405 A required value has no implicit empty default|Terraform cannot infer a missing required argument|Previous state does not supply required inputs
+406 The file loses to the CLI|The default loses to explicit input|Multiple input sources have precedence
+407 Use the underlying expression in the declaring module|Outputs can depend on completed resources|Redaction still allows persistence
+408 A list uses numeric positions|One object describes a single service|A set lacks service keys
+409 Lists preserve positions and allow duplicates|Tuple positions can differ in type|Sets have no numeric positions
+410 Primitive conversion is available|Conversion keeps all elements|The declared constraint determines the result
+411 Square brackets produce a tuple|No join function is present|A trailing if is supported
+412 Terraform uses a question mark and colon|Coalesce chooses a non-null value|Lookup expects a map
+413 HCL has no function declaration block|Built-ins cannot launch arbitrary commands|Known arguments often evaluate during planning
+414 Source position supplies no graph edge|Replacement sequencing cannot express the prerequisite|File boundaries do not order operations
+415 Blocking deletion prevents replacement|Ignoring differences can suppress needed changes|Triggering replacement does not reverse order
+416 References create implicit edges|Explicit dependencies need static references|Block order does not define dependencies
+417 Input validation can reject the value at its boundary|Check failures normally warn|Choosing another value hides bad input
+418 Terraform settings control tooling|Checks contain assertions|Variables contain validation blocks
+419 A check assertion normally warns|Only the postcondition blocks dependents here|A failed postcondition prevents dependent work
+420 Redaction provides no encryption|Ordinary sensitive values can persist|Protected expressions can still consume the value
+421 Sensitive controls presentation|A local name gives no persistence guarantee|Input transport alone cannot control state storage
+422 Git history retains secrets|Masking outputs leaves state exposed|Provider authentication cannot protect every stored artifact
+501 A module reference does not locate code|That dotted expression lacks a source path|An absolute path ties consumers to a filesystem layout
+502 Planning expects installed modules|Applying requires initialized sources|Validation consumes installed modules
+504 Module namespaces are separate|Root values require explicit forwarding|Name reuse across modules is legal
+505 Internal resources are private|A direct output avoids unnecessary filesystem coupling|A root declaration cannot expose a private child value
+506 Distinct labels produce different addresses|Reuse is allowed|Shared source does not merge instances
+507 Resource lifecycle rules do not repeat modules|Connection settings support provisioners|Aliases distinguish provider configurations
+508 Variable assignments configure a root|State is runtime data|These filenames obscure the conventional interface
+509 Later patches satisfy this range|The minor release is bounded|The next minor release is excluded
+510 A directory follows its checkout|Registry modules support version constraints|required_version constrains the Terraform executable
+511 Fresh directories still need installation|All provider constraints still apply|Module instances remain tracked
+601 Local storage is automatic|Cloud integration requires setup|The hidden directory normally holds backend metadata
+602 Local snapshots record dependencies|There is no ten-resource ceiling|State list supports local storage
+603 The path designates the primary file|The entire snapshot uses the path|The local backend supports this setting
+604 Access control governs readers|Locking places no size limit|Console edits bypass Terraform locks
+605 Static validation does not need to write state|Operations normally release locks|Locks coordinate writes to one state
+606 Removing bindings risks orphaning resources|Deleting state loses ownership records|Bypassing locking leaves the original lock unresolved
+607 Sensitive data can still persist|Dependency analysis still uses the graph|A backend stores state independently of source control
+608 Backend changes require initialization|Manual copying risks mismatched state|Existing bindings can migrate together
+610 A normal apply can modify infrastructure|Forgetting removes bindings|Unlocking changes coordination
+611 A CLI move lacks a committed migration rule|Ignoring fields cannot change an address|Renaming alone can trigger replacement
+612 Forgetting leaves the object live|Managed resource bindings can also be removed|Explicit destroy = false preserves the object here
+701 CLI import requires an existing declaration|Import binds the existing ID|CLI import writes a binding rather than configuration
+702 Import populates state|Adoption does not require recreation|Import targets managed resources
+703 A planned difference can follow successful binding|Replacement depends on field semantics|Inspect the difference before blaming plugin support
+704 JSON dumps more than an address list|Providers lists dependencies|Outputs return published values
+705 Listing supplies addresses only|Targeted planning evaluates changes|Refresh can write state
+706 Listing reads the stored addresses|State show reads the selected snapshot directly|Initialized directories support inspection
+707 TF_DEBUG is not the Terraform log switch|TERRAFORM_VERBOSE is unrecognized|TF_LOG_LEVEL is not the documented setting
+708 TF_LOG_FILE is unrecognized|Output selection does not configure diagnostics|TF_CLI_LOG does not select a file
+801 Remote state alone allows local execution|Remote execution supports apply too|Providers also run in local workflows
+802 Scheduling alone is not a primary workflow|Plugins implement resource operations|A snapshot alone does not start a deployment
+804 Triggers connect runs|Variable sets distribute settings|Registries distribute packages
+805 Aliases select configurations|Lock files verify providers|Local files cannot centralize access
+806 Duration metrics measure performance|Code scanning examines source|Assessments focus on infrastructure health rather than available plugin updates
+807 The workspace includes service-side settings|Projects contain workspaces|State is one part of the workspace
+808 Variable sets distribute inputs|Triggers connect workflows|Policy sets group rules
+809 Workspace inputs can be scoped independently|Sensitive values have restricted display|Terraform inputs still require declarations
+810 An HCP provider manages service objects|The older remote backend is not the only integration|Workspace selection belongs inside cloud
+811 Workspace commands require prior access|Copying service data cannot authenticate the CLI|The proposed environment variable is unsupported
+812 Recreating risks downtime|Existing bindings can migrate|Manual uploads bypass the supported initialization flow

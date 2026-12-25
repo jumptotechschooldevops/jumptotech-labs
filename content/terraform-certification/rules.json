@@ -1,0 +1,41 @@
+{
+  "beginner": [
+    "1a",
+    "1b",
+    "3a",
+    "3b",
+    "2d",
+    "3d"
+  ],
+  "weaknessThreshold": 80,
+  "weak": [
+    "study",
+    "practice",
+    "labs"
+  ],
+  "labNotes": {
+    "TF-018": "Expressions practice only. Dynamic block lab TF-014 is unavailable.",
+    "TF-020": "Redaction only. The sandbox lacks ephemeral inputs and write-only arguments.",
+    "TF-024": "Structural grading. A submitted test report cannot prove trusted execution.",
+    "TF-028": "Local lock exercise. Native S3 lock files require Terraform 1.10 or newer."
+  },
+  "certification": [
+    "study",
+    "practice",
+    "exam",
+    "review"
+  ],
+  "interview": [
+    "study",
+    "interviews",
+    "labs"
+  ],
+  "practical": [
+    "labs",
+    "troubleshooting",
+    "checks"
+  ],
+  "unavailableLabs": [
+    "TF-014"
+  ]
+}
