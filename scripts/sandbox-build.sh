@@ -23,13 +23,8 @@ CICD_IMAGE="${CICD_SANDBOX_IMAGE:-jumptotech/lab-cicd:latest}"
 
 # Every tag, or none of them.
 #
-# This script builds all three images, and the Terraform one is built FROM the
-# Linux one. Setting only `LINUX_SANDBOX_IMAGE` — the natural thing to do when
-# testing a Linux change — therefore built a private Linux tag and then quietly
-# overwrote the shared `jumptotech/lab-terraform:latest` that every other
-# worktree runs from. Refusing the half-configured case is the whole point:
-# a shared tag must never be rewritten by accident.
-#
+# All four tags must be private together. A partial override would replace
+# the other tracks' shared latest tags, including the Terraform sandbox.
 # Counted rather than compared pairwise so that adding a fourth image cannot
 # reintroduce the gap by being left out of the condition.
 __set_count=0
@@ -76,7 +71,6 @@ docker build \
 echo "==> Building ${TERRAFORM_IMAGE}"
 docker build \
   --file "${REPO_ROOT}/infrastructure/docker/sandbox-terraform.Dockerfile" \
-  --build-arg "SANDBOX_LINUX_IMAGE=${LINUX_IMAGE}" \
   --tag "${TERRAFORM_IMAGE}" \
   "${REPO_ROOT}"
 

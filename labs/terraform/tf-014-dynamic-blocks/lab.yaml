@@ -21,18 +21,11 @@
 #
 # ## Plan-only, by design — never applied, and the sandbox stays offline
 #
-# This lab's `kubernetes_pod` resource is never meant to exist anywhere —
+# This lab's `kubernetes_pod_v1` resource is never meant to exist anywhere —
 # there is no cluster for it to exist in, and giving a student sandbox
 # network reach to a live Kubernetes API would be a real isolation change,
-# which was explicitly not made. Confirmed directly, before this lab
-# shipped: `terraform plan -out=plan.tfplan` against this exact
-# configuration, with `--network none` and a provider `config_path`
-# pointing at a file that does not exist, **still succeeds with exit 0**
-# and saves a complete plan — Terraform only needs to reach the API when
-# it actually applies, never to compute a plan for a resource with no
-# prior state. The provider does print a warning about the unreachable
-# kubeconfig; that is expected, not a failure, and the lab's own
-# instructions say so.
+# which was explicitly not made. The provider validates config_path at
+# plan time. Use a loopback URL instead and keep the sandbox offline.
 #
 # Grading reads the saved plan's exported JSON — the exact pattern TF-004,
 # TF-011, and TF-022 already use for the same reason: a plan, not only a
@@ -88,17 +81,16 @@ task:
     check reads a saved plan, never applied state.
 
     Declare a `kubernetes` provider block with
-    `config_path = "nonexistent-kubeconfig"` — there is deliberately
-    nothing at that path. Running `terraform plan` will print a warning
-    about it; that is expected, and does not stop the plan from being
-    computed and saved.
+    `host = "https://127.0.0.1:1"`. This points only to the sandbox
+    itself. No cluster or kubeconfig is needed. Save the plan without
+    running `terraform apply`.
 
     Declare two input variables: `service_env`, a map of strings
     defaulting to exactly `{ SERVICE_NAME = "ledger-api", LOG_LEVEL = "info", REGION = "local" }`, and `config_volumes`, a list of objects each
     with `name` and `mount_path`, defaulting to exactly
     `[{ name = "app-config", mount_path = "/etc/app/config" }, { name = "tls-certs", mount_path = "/etc/app/tls" }]`.
 
-    Declare a `kubernetes_pod` resource named `app`, with metadata name
+    Declare a `kubernetes_pod_v1` resource named `app`, with metadata name
     `app-pod`, one container named `app` using image `nginx`. Inside that
     container block:
 
@@ -142,7 +134,7 @@ requirements:
     label: The export contains the resource_changes field
   - type: file_content
     path: terraform/plan.json
-    contains: '"address":"kubernetes_pod.app"'
+    contains: '"address":"kubernetes_pod_v1.app"'
     label: The export includes the requested pod address
 
   - type: file_content
@@ -191,20 +183,18 @@ hints:
   - level: 3
     text: >
       The `content` block inside `dynamic "env"` needs exactly `name` and
-      `value` arguments, matching what `kubernetes_pod`'s real `env` block
+      `value` arguments, matching what `kubernetes_pod_v1`'s real `env` block
       schema expects — read the provider's own documentation for
-      `kubernetes_pod`, not a generic example, since the argument names
-      have to match that specific nested block. If `terraform plan` warns
-      about the kubeconfig but still saves a plan, that is correct — the
-      warning is expected and the lab does not ask you to resolve it.
+      `kubernetes_pod_v1`, not a generic example, since the argument names
+      have to match that specific nested block.
 
 references:
   - title: Terraform language — dynamic blocks
     url: https://developer.hashicorp.com/terraform/language/expressions/dynamic-blocks
   - title: Terraform language — for_each
     url: https://developer.hashicorp.com/terraform/language/meta-arguments/for_each
-  - title: kubernetes_pod resource — container.env, container.volume_mount
-    url: https://registry.terraform.io/providers/hashicorp/kubernetes/2.31.0/docs/resources/pod
+  - title: kubernetes_pod_v1 resource — container.env, container.volume_mount
+    url: https://registry.terraform.io/providers/hashicorp/kubernetes/3.6.0/docs/resources/pod_v1
   - title: Terraform CLI — terraform plan, -out
     url: https://developer.hashicorp.com/terraform/cli/commands/plan
 

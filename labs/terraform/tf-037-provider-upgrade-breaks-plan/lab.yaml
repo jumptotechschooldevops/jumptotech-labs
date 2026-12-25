@@ -9,7 +9,7 @@
 # pinning correctly — an incident, not TF-021's declarative-only lesson."
 #
 # Uses only the two providers already in this sandbox's offline mirror
-# (`hashicorp/local` 2.5.2, `hashicorp/random` 3.6.3 — see
+# (`hashicorp/local` 2.9.1, `hashicorp/random` 3.9.1 — see
 # `infrastructure/docker/sandbox-terraform.Dockerfile`). The incident is
 # genuine and reproducible with zero new provider: `required_providers`
 # constrains `random` to `~> 4.0`, a version the offline mirror does not
@@ -140,7 +140,7 @@ requirements:
   # local's untouched one.
   - type: file_content
     path: terraform/versions.tf
-    contains: '"~> 3.6'
+    contains: '"~> 3.9'
     label: The random provider's own constraint is a genuine, resolvable pessimistic pin
 
   - type: terraform_resource_exists
@@ -181,7 +181,7 @@ hints:
       specific `random` provider version throughout — the same one every
       other lab in this curriculum that uses `random_pet`/`random_id`
       already depends on successfully. A pessimistic constraint
-      (`~> 3.6.0`) anchored to that same major/minor line is what every
+      (`~> 3.9.0`) anchored to that same major/minor line is what every
       other working lab's `versions.tf` already demonstrates.
 
 references:

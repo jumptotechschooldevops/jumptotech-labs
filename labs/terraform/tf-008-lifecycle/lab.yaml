@@ -233,7 +233,7 @@ references:
   - title: Terraform CLI — terraform destroy
     url: https://developer.hashicorp.com/terraform/cli/commands/destroy
   - title: random_pet resource — keepers
-    url: https://registry.terraform.io/providers/hashicorp/random/3.6.3/docs/resources/pet
+    url: https://registry.terraform.io/providers/hashicorp/random/3.9.1/docs/resources/pet
 
 skills:
   - terraform.lifecycle.prevent-destroy

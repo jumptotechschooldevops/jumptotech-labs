@@ -18,7 +18,7 @@
 # ## The incompatible constraint is real, not simulated
 #
 # This sandbox has no network access and an offline provider mirror
-# holding exactly `hashicorp/local` 2.5.2 and `hashicorp/random` 3.6.3 —
+# holding exactly `hashicorp/local` 2.9.1 and `hashicorp/random` 3.9.1 —
 # nothing else, and no other version of either. Asking for a version
 # outside that genuinely fails `terraform init` with a real
 # "no available releases match the given constraints" error, confirmed
@@ -77,7 +77,7 @@ task:
         `hashicorp/local`) and an entry for `random` (source
         `hashicorp/random`), each using a **pessimistic** constraint
         (`~>`) against the versions this sandbox's offline mirror actually
-        carries: `2.5.x` for `local`, `3.6.x` for `random`.
+        carries: `2.9.x` for `local`, `3.9.x` for `random`.
 
     Run `terraform init`. If it fails, read the error carefully — this
     sandbox has no network access, so a constraint asking for a version
@@ -113,14 +113,14 @@ requirements:
     dir: terraform
     provider: local
     source: hashicorp/local
-    version_contains: '2.5'
+    version_contains: '2.9'
     label: required_providers pins local to a version compatible with this sandbox's mirror
 
   - type: terraform_provider_requirement
     dir: terraform
     provider: random
     source: hashicorp/random
-    version_contains: '3.6'
+    version_contains: '3.9'
     label: required_providers pins random to a version compatible with this sandbox's mirror
 
   - type: terraform_initialized
@@ -155,13 +155,13 @@ hints:
       Read the official pages on the `terraform` block's settings and on
       provider requirements. A pessimistic constraint operator, `~>`,
       allows the rightmost version component to increase but not the
-      ones before it — `~> 2.5` allows `2.5.x` but not `2.6.0` or `3.0.0`.
+      ones before it — `~> 2.9.0` allows `2.9.x` but not `2.10.0` or `3.0.0`.
   - level: 3
     text: >
       This sandbox's offline provider mirror carries exactly
-      `hashicorp/local` 2.5.2 and `hashicorp/random` 3.6.3 — nothing newer,
-      nothing older, and no network to fetch anything else. `~> 2.5` for
-      local and `~> 3.6` for random both resolve against what is actually
+      `hashicorp/local` 2.9.1 and `hashicorp/random` 3.9.1 — nothing newer,
+      nothing older, and no network to fetch anything else. `~> 2.9` for
+      local and `~> 3.9` for random both resolve against what is actually
       there. If `terraform init` reports "no available releases match the
       given constraints," the version you wrote is not one this sandbox
       has — narrow it to match the mirror, not the public registry.

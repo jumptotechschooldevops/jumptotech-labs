@@ -5,7 +5,7 @@
 # external Dockerfile frontend, and the built-in one is one fewer moving part
 # (and one fewer network fetch) between a developer and a working sandbox.
 #
-# The Linux sandbox plus the Terraform CLI and an offline provider mirror.
+# A dedicated student shell with the Terraform CLI and an offline provider mirror.
 #
 # ## Why a mirror
 #
@@ -22,23 +22,22 @@
 #      break a student's lab;
 #   3. no credential is ever needed, so no credential can ever leak.
 #
-# `direct { exclude = ... }` is what makes it a genuine offline install rather
-# than a cache: a provider that is not in the mirror fails to install instead of
-# silently reaching for the network.
-
-ARG SANDBOX_LINUX_IMAGE=jumptotech/lab-linux:latest
+# Use the mirror as the only installation method. No registry fallback.
+# Do not inherit the Linux track's passwordless sudo, networking tools,
+# service supervisor or Python runtime. The Linux track stays unchanged.
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS base
 
 # --- build stage: fetch the CLI and mirror the providers --------------------
-FROM debian:bookworm-slim AS tools
+FROM base AS tools
 
-ARG TERRAFORM_VERSION=1.9.8
+ARG TERRAFORM_VERSION=1.17.3
 # SHA-256 of the release zip, per architecture, from HashiCorp's published
 # terraform_<version>_SHA256SUMS; change them with the version. The providers
 # need nothing here: `terraform providers mirror` verifies them itself.
-ARG TERRAFORM_SHA256_AMD64=186e0145f5e5f2eb97cbd785bc78f21bae4ef15119349f6ad4fa535b83b10df8
-ARG TERRAFORM_SHA256_ARM64=f85868798834558239f6148834884008f2722548f84034c9b0f62934b2d73ebb
-ARG LOCAL_PROVIDER_VERSION=2.5.2
-ARG RANDOM_PROVIDER_VERSION=3.6.3
+ARG TERRAFORM_SHA256_AMD64=c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+ARG TERRAFORM_SHA256_ARM64=f776c79bfd8ab9c2ddef36a2a2c27b8b44f9cd0ab56f7e6ce1e39e5884a985db
+ARG LOCAL_PROVIDER_VERSION=2.9.1
+ARG RANDOM_PROVIDER_VERSION=3.9.1
 # TF-EXPANSION-005 / TF-014 — hashicorp/kubernetes is mirrored for its real,
 # provider-defined nested blocks (`spec`, `container`, `metadata`), which no
 # existing mirrored provider has (confirmed: `terraform providers schema -json`
@@ -49,7 +48,7 @@ ARG RANDOM_PROVIDER_VERSION=3.6.3
 # sandbox stays fully offline at runtime; only this image's own *build* step
 # needs network, exactly like local/random already do. See
 # docs/terraform-expansion/21-core-curriculum-completion.md.
-ARG KUBERNETES_PROVIDER_VERSION=2.31.0
+ARG KUBERNETES_PROVIDER_VERSION=3.6.0
 
 RUN set -eux; \
     apt-get update; \
@@ -88,16 +87,25 @@ RUN set -eux; \
     rm -rf /tmp/mirror-src
 
 # --- runtime stage ----------------------------------------------------------
-FROM ${SANDBOX_LINUX_IMAGE}
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
-USER root
+ENV HOME=/home/student LANG=C.UTF-8 LC_ALL=C.UTF-8 EDITOR=nano PAGER=less
+
+# Keep the GNU tools used by the lab scripts and the broker's fixed paths.
+RUN set -eux; \
+    apk upgrade --no-cache; \
+    apk add --no-cache bash coreutils findutils grep sed tar gzip nano less procps-ng; \
+    addgroup -g 1001 student; \
+    adduser -D -u 1001 -G student -s /bin/bash student; \
+    chmod 0755 /home/student; \
+    for path in /bin/stat /bin/cat /usr/bin/tee /bin/mkdir /bin/chmod /bin/rm /usr/bin/id /usr/bin/env /bin/sh /usr/bin/find; do test -x "$path"; done
 
 COPY --from=tools /usr/local/bin/terraform /usr/local/bin/terraform
 COPY --from=tools /opt/terraform/mirror /opt/terraform/mirror
 
 RUN set -eux; \
     mkdir -p /etc/terraform; \
-    printf 'provider_installation {\n  filesystem_mirror {\n    path    = "/opt/terraform/mirror"\n    include = ["registry.terraform.io/*/*"]\n  }\n  direct {\n    exclude = ["registry.terraform.io/*/*"]\n  }\n}\n' \
+    printf 'provider_installation {\n  filesystem_mirror {\n    path    = "/opt/terraform/mirror"\n    include = ["registry.terraform.io/*/*"]\n  }\n}\n' \
       > /etc/terraform/cli.tfrc; \
     chmod 0644 /etc/terraform/cli.tfrc; \
     chmod -R a+rX /opt/terraform/mirror; \
