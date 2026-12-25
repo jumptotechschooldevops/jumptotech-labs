@@ -321,7 +321,10 @@ describe('five students, and a sixth, through every lifecycle operation at once'
           expect(['ENDED', 'PASSED'], `${student}: attempt closed`).toContain(attempt.status);
           expect(attempt.endedAt, `${student}: attempt has an end`).not.toBeNull();
         }
-        const progress = (await api.get('/api/me/progress')).body.data.tracks as Array<{ labs: Array<{ attemptCount: number }> }>;
+        const response = await api.get('/api/me/progress');
+        expect(response.status, `${student}: progress read (${response.body?.error?.code ?? 'no error code'})`).toBe(200);
+        expect(response.body?.data?.tracks, `${student}: dashboard payload`).toBeInstanceOf(Array);
+        const progress = response.body.data.tracks as Array<{ labs: Array<{ attemptCount: number }> }>;
         const counted = progress.flatMap((t) => t.labs).reduce((sum, lab) => sum + lab.attemptCount, 0);
         expect(counted, `${student}: dashboard attempt counts`).toBe(led.admitted);
         expect(await sim.mine(student)).toEqual([]);

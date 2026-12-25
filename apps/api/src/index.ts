@@ -29,6 +29,7 @@ import {
   type AuthSessionStore,
 } from './auth/browser-session.js';
 import { createApp } from './app.js';
+import { expireDue, configuredCourse } from './certification/router.js';
 import { loadConfig } from './config.js';
 import {
   AbandonedAttemptSweeper,
@@ -531,7 +532,16 @@ async function main(): Promise<void> {
   });
   attemptSweeper.start();
 
+  const course = learning.database && configuredCourse(config, process.env);
+  const preview = course?.mode === 'preview';
+  const certification = course && learning.database ? {
+    course,
+    db: learning.database,
+    subjects: (process.env.CERT_SUBJECTS ?? '').split(',').filter(Boolean),
+    issuer: config.auth.oidc!.issuer,
+  } : undefined;
   const app = createApp({
+    certification,
     registry,
     sessions,
     k8s,
@@ -672,7 +682,7 @@ async function main(): Promise<void> {
       })
     : null;
 
-  const server = app.listen(config.port, '0.0.0.0', () => {
+  const server = app.listen(config.port, preview ? '127.0.0.1' : '0.0.0.0', () => {
     observability.markStarted();
 
     logger.info(
@@ -724,6 +734,15 @@ async function main(): Promise<void> {
       }
     });
   });
+
+  if (certification) {
+    const sweep = setInterval(() => {
+      void expireDue(certification.db, certification.course).catch(() =>
+        logger.warn('progress.write_failed', {}, 'Could not finalize overdue practice exams'));
+    }, 15000);
+    sweep.unref();
+    server.once('close', () => clearInterval(sweep));
+  }
 
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => {

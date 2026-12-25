@@ -16,7 +16,10 @@ export default defineConfig({
     host: '0.0.0.0',
     port: Number(process.env.WEB_PORT ?? 3000),
     strictPort: true,
-    fs: { allow: [repositoryRoot] },
+    fs: {
+      allow: process.env.CERT_LOCAL === '1' ? [fileURLToPath(new URL('.', import.meta.url)), repositoryRoot + 'node_modules'] : [repositoryRoot],
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/content/terraform-certification/**', '**/docs/terraform-certification/**'],
+    },
     // Docker Desktop bind mounts do not always deliver inotify events.
     watch: { usePolling: true, interval: 300 },
     /*

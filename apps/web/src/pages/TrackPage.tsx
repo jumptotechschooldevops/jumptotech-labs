@@ -6,7 +6,8 @@
  * `order`; prerequisites are the ones each lab names. Progress is the API's own
  * completed-of-total for this track. Nothing here is a certification claim.
  */
-import { useEffect, useMemo } from 'react';
+import { request } from '../lib/api';
+import { useState, useEffect, useMemo } from 'react';
 import { useActiveSession } from '../lib/ActiveSessionContext';
 import { useCatalog } from '../lib/CatalogContext';
 import { describeError } from '../lib/errors';
@@ -20,6 +21,13 @@ import { LabCard } from '../components/LabCard';
 import { EmptyState, LoadingState, PageHeader, ProgressBar } from '../components/ui';
 
 export function TrackPage({ trackId }: { trackId: string }) {
+  const [preview, setPreview] = useState(false);
+  useEffect(() => {
+    if (trackId !== 'terraform' || !import.meta.env.DEV) return;
+    let live = true;
+    request<boolean>('/api/me/certification/available').then(ok => { if (live) setPreview(ok); }).catch(() => {});
+    return () => { live = false; };
+  }, [trackId]);
   const catalog = useCatalog();
   const { sessionForLab } = useActiveSession();
   const track = catalog.trackById(trackId);
@@ -110,6 +118,7 @@ export function TrackPage({ trackId }: { trackId: string }) {
         </p>
       </PageHeader>
 
+      {preview && <a className="btn btn--primary" href={hrefFor({name:'certification'})}>Terraform Certification Center →</a>}
       {note ? <p className="callout callout--info">{note}</p> : null}
       {track.availability?.available === false ? (
         <p className="callout callout--warning">Labs in this track cannot be started on this platform right now.</p>

@@ -49,6 +49,7 @@ export type Route =
   | ({ name: 'labs' } & CatalogFilters)
   | { name: 'lab'; labId: string }
   | { name: 'workspace'; labId: string }
+  | { name: 'certification' }
   | { name: 'tracks' }
   | { name: 'track'; trackId: string }
   | { name: 'paths' }
@@ -89,6 +90,7 @@ export function parseRoute(hash: string): Route {
     }
     return { name: 'labs', ...filters };
   }
+  if (path === '/tracks/terraform/certification') return { name: 'certification' };
   if (path === '/tracks') return { name: 'tracks' };
   if (path === '/paths') return { name: 'paths' };
   if (path === '/progress') return { name: 'progress' };
@@ -140,6 +142,8 @@ export function hrefFor(route: Route): string {
       return `#/labs/${encodeURIComponent(route.labId)}`;
     case 'workspace':
       return `#/labs/${encodeURIComponent(route.labId)}/workspace`;
+    case 'certification':
+      return '#/tracks/terraform/certification';
     case 'tracks':
       return '#/tracks';
     case 'track':

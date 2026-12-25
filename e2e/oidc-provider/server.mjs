@@ -305,7 +305,7 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, env.E2E_LOOPBACK_ONLY === '1' ? '127.0.0.1' : '0.0.0.0', () => {
   console.log(`[e2e-oidc] test identity provider listening on :${PORT} (issuer ${ISSUER})`);
 });
 

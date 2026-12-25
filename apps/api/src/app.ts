@@ -1,3 +1,4 @@
+import { certificationRouter, courseEnabled, type Preview } from './certification/router.js';
 import {
   authenticate,
   createSessionGuard,
@@ -93,6 +94,7 @@ export interface BillingDeps {
 }
 
 export interface CreateAppDeps {
+  certification?: Preview;
   registry: LabRegistry;
   sessions: SessionManager;
   k8s: KubernetesPort;
@@ -580,6 +582,10 @@ export function createApp(deps: CreateAppDeps): Express {
    * unchanged.
    */
   app.use('/api/me/learning-paths', browserCors, learningPathLimiter);
+  if (deps.certification && courseEnabled(deps.config, deps.certification.course, process.env)) {
+    app.use('/api/me/certification', browserCors, originGuard, authenticated,
+      certificationRouter(deps.certification, access, deps.sessions, deps.registry, !!deps.config.launchesPaused));
+  }
   app.use('/api/me', browserCors, originGuard, authenticated, createMeRoutes(routes));
   // Always mounted: with billing off it answers `enabled: false`, so the
   // account page has one shape to read.

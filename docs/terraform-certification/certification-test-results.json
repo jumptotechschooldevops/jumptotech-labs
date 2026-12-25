@@ -1,0 +1,69 @@
+{
+  "task": "TF-CERTIFICATION-003",
+  "baseCommit": "95923164",
+  "workingChanges": true,
+  "runs": [
+    {
+      "suite": "TF-CERTIFICATION-002 API",
+      "historical": true,
+      "passed": 1058,
+      "skipped": 121,
+      "failed": 2,
+      "total": 1181
+    },
+    {
+      "suite": "API with PostgreSQL",
+      "passed": 1117,
+      "failed": 1,
+      "skipped": 119,
+      "total": 1237,
+      "time": "2026-12-24T20:45:44+00:00"
+    },
+    {
+      "suite": "Web",
+      "passed": 341,
+      "failed": 0,
+      "skipped": 0,
+      "total": 341,
+      "time": "2026-12-24T20:43:08+00:00"
+    },
+    {
+      "suite": "Progress with PostgreSQL",
+      "passed": 155,
+      "failed": 0,
+      "skipped": 3,
+      "total": 158,
+      "time": "2026-12-24T20:40:15+00:00"
+    }
+  ],
+  "comparison": {
+    "suite": "API without database opt-in",
+    "passed": 1075,
+    "failed": 1,
+    "skipped": 122,
+    "total": 1198,
+    "time": "2026-12-24T20:46:58+00:00"
+  },
+  "subset": {
+    "suite": "Certification API with PostgreSQL",
+    "passed": 44,
+    "failed": 0,
+    "skipped": 0,
+    "total": 44,
+    "time": "2026-12-24T20:44:40+00:00"
+  },
+  "failure": "TF-009 published output-equality check label",
+  "seed7": {
+    "isolatedPasses": 12,
+    "threeSeedSuitePasses": 10,
+    "originalCause": "unresolved"
+  },
+  "checks": {
+    "browser": "passed",
+    "typecheck": "passed",
+    "build": "passed",
+    "bundle": "passed",
+    "contentValidation": "passed"
+  },
+  "release": "blocked"
+}

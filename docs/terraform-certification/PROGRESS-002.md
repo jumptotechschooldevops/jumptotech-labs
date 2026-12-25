@@ -1,0 +1,8 @@
+# TF-CERTIFICATION-002
+
+- Discovery complete. Clean 95923164 on feat/terraform-certification-center. Reuse the React catalog, hash router, OIDC authentication, access decisions, PostgreSQL migration ledger and Vitest. Preserve the draft queue. The Vite repository allow list needs a private-content exclusion. Next implement isolated storage, routes and UI, then validate with disposable PostgreSQL and local OIDC.
+- Added migration 011, the opt-in OIDC router, transactional student operations, server grading and deadline handling. Next run isolated preview and build the views.
+- Student interface implemented across dashboard, lessons, checks, quizzes, timed forms and self-rated interviews. Next verify browser behavior and scoring.
+- OIDC browser walkthrough passed on disposable users. Preview and API read outside the lab engine. Added 27 API tests, new scoring and expiry checks, UI analytics tests and migration 011 rollback documentation. A baseline TF-009 label test remains outside scope. Next run final checks and write guides.
+- Added unattended expiration. Chromium passed duplicate starts, rejected malformed saves, ownership, refresh and file access tests. Web 341 passed, workspace types and build passed. Reliability seed 7 passed on rerun. TF-009 still fails. Next finish documentation and hand off a clean preview.
+- Verified unattended expiry in PostgreSQL and checked built assets for private explanations. Restarted a fresh preview on 45871. Completed guides 10–17 and ten screenshots. Continue with the release prerequisites in 17-certification-center-progress.md. Draft status unchanged.

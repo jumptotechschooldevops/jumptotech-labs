@@ -261,6 +261,7 @@ describe('the rollback guidance in the runbooks', () => {
   // Older code runs on these (DATABASE_ALLOW_NEWER_SCHEMA=true is a choice)...
   const ADDITIVE_THROUGH = '009';
   // ...and not on these: rolling back across one means restoring the pre-migration archive.
+  const ADDITIVE_AFTER_BILLING = ['011'];
   const OLDER_CODE_CANNOT_RUN = ['010'];
 
   const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -268,7 +269,7 @@ describe('the rollback guidance in the runbooks', () => {
 
   it('classifies every migration this release ships', async () => {
     const versions = (await loadMigrations(MIGRATIONS_DIR)).map((m) => m.version.slice(0, 3));
-    const unclassified = versions.filter((v) => v > ADDITIVE_THROUGH && !OLDER_CODE_CANNOT_RUN.includes(v));
+    const unclassified = versions.filter((v) => v > ADDITIVE_THROUGH && !ADDITIVE_AFTER_BILLING.includes(v) && !OLDER_CODE_CANNOT_RUN.includes(v));
     expect(
       unclassified,
       'decide whether the previous release can run on each new migration, then update this list and ' +
@@ -284,6 +285,7 @@ describe('the rollback guidance in the runbooks', () => {
   ])('%s states the same classification', (file) => {
     const text = read(file);
     expect(text).toContain(`001–${ADDITIVE_THROUGH}`);
+    for (const version of ADDITIVE_AFTER_BILLING) expect(text).toContain(version + ' is additive');
     for (const version of OLDER_CODE_CANNOT_RUN) {
       expect(text).toMatch(new RegExp(`\\b${version}\\b[^.]*(not safe for older code|older code cannot run on)|[Nn]ot across ${version}\\b`));
     }
