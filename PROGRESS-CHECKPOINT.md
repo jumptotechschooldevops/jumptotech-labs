@@ -48,3 +48,57 @@ PLATFORM-INTEGRATION-003.md written and committed (21c382c3).
 - content/terraform-certification/student/exam*.json gating (Phase 4, next).
 - Whether the DRAFT/"gated off" claims in baseline commit messages (e.g. certification study-center) are actually enforced server-side — must check code, not trust messages.
 - Codex's own worktree (jtt-cyber-pilot-012) still has uncommitted changes and is presumably still active — not touched, not re-checked since start of this session.
+
+---
+
+# PLATFORM-INTEGRATION-004 Progress Checkpoint (Phases 1-3, this fork)
+
+Updated after Phases 1-3. **Phase 4 (live demo + real browser) and Phase 5
+(final PLATFORM-INTEGRATION-004.md + Russian summary) are explicitly NOT
+done by this fork** — the parent session does those directly so it can
+drive the browser itself and leave the demo running at the end. HEAD after
+this session: `4a9447a1`.
+
+## Phase 1 — Inventory (re-verified, not restated)
+
+- Cybersecurity: **60 labs** confirmed by direct directory count (61 raw minus `track.yaml`).
+- Terraform: **50 labs** confirmed the same way (51 raw minus `track.yaml`).
+- **Total across all 10 tracks: 214 labs** (ansible 10, aws 11, cicd 10, cs 13, cybersecurity 60, docker 14, kubernetes 19, linux 17, networking 10, terraform 50). `labs/learning-paths/` is config, not a track.
+- **Instructor Dashboard / Classroom management is already on `origin/main`** — PRs #129/#134/#135 (`4f8d4e9c`/`7d8d0e81`/`031323ba`), confirmed via `git log origin/main`. This was never a gap; the earlier PLATFORM-INTEGRATION-002 mandate to integrate it was based on a stale assumption.
+- Homework/assignments, student submissions, instructor grading+revision: present and working (`apps/api/src/assignments.ts` + `assignmentEvidence.ts`/`assignmentExams.ts`).
+- Certification Center: present, deliberately inert (`approvedEditions = Object.freeze({})`).
+- Learning paths: present server-side, but the **web UI** consuming it was not track-aware — see Phase 3.
+- Still unintegrated (unchanged from 003): `feat/cybersecurity-certification`, `integration/cyber-assignments-001`, `integration/platform-002`'s directory-style assignments module, Codex's `pilot.ts` isolation layer, `fix/tf-security-remediation-002`.
+
+## Phase 2 — Test investigation
+
+- `services/progress` "3 skipped" explained: `test/host-execution-guard.test.ts`'s own self-check, gated by `it.runIf(!optedIn)` — skips by design whenever `hostExecutionAllowed()` is true (as it was this run). Not DB-related, not a regression. Re-ran full suite against disposable `postgres:16-alpine` (port 55961, destroyed after): 156 passed, 3 skipped — matches 003 exactly.
+- `student-session-limit.test.ts` flake: re-ran in isolation, **passes** (1/1) — confirms the pre-existing full-suite-load-flake diagnosis.
+- `apps/api` 208 skipped, broken down by category: **191** need a real sandbox/container runtime (108 linux + 50 terraform + 10 cicd + 10 ansible catalog-sweep tests, 7 "real Linux sandbox", 4 "real Terraform sandbox", 2 "beta session capacity on real sandboxes"); **17** need real Postgres under `RUN_DB_TESTS=1` (5 named `* against PostgreSQL`, 9 "assigned exam transaction" concurrency, 3 other concurrency/integration tests). 191+17=208 exactly. All intentional, none dead/stale.
+- No new regressions found beyond what the 003 session already fixed.
+
+## Phase 3 — UX defects (all 7 investigated against real code)
+
+| # | Item | Verdict |
+|---|---|---|
+| 1 | Cyber students get DevOps recommendations | Confirmed & fixed — `FLAGSHIP_PATH_ID` hardcoded on Dashboard/Progress |
+| 2 | Wrong next-lab after a cyber lab | Confirmed & fixed — same cause, in WorkspacePage's post-completion panel |
+| 3 | Completed homework still shows a countdown | Confirmed & fixed — countdown text was unconditional on `w.complete` |
+| 4 | New assignments below completed ones | Confirmed & fixed — task list had no sort at all |
+| 5 | Notifications oldest-first | Confirmed & fixed, regression-proven (reverting the sort turns the new test red) |
+| 6 | Retry opens an empty submission form | Confirmed & fixed — reframed: the form is correctly blank for a new attempt, but the feedback explaining *why* (History) was oldest-first and collapsed by default on retry. Reversed to newest-first, auto-opens on a pending revision. |
+| 7 | Instructor lands on student dashboard | Confirmed & fixed — root route always resolved to the generic dashboard with zero role check; INSTRUCTOR/ADMIN now redirect to the Assignments page's staff view. |
+
+Fix commit: `4a9447a1`. `apps/web`: `tsc --noEmit` clean, **358/358** vitest
+passing (357 pre-existing + 1 new regression test, item #5 — the only one
+with a pure-function surface cheap enough to unit-test directly in the time
+available). Items #1/2/3/4/6/7 are verified by typecheck + the full existing
+suite still passing, not by a new dedicated test each — stated plainly
+rather than overclaiming coverage. All existing DevOps-track behavior
+preserved (same default path, same dashboard for DevOps students).
+
+## Confirmed boundaries respected (this fork)
+
+Nothing pushed, merged, or deployed. Only this worktree was modified. Other
+worktrees were read via `git log`/`git show` only. Disposable Postgres
+container (`jtt-p004-pg`, port 55961) stopped and removed after use.
