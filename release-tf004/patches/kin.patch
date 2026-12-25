@@ -1,0 +1,218 @@
+diff --git a/manifest/openapi/foundry_v2.go b/manifest/openapi/foundry_v2.go
+index a2f7b53..d50bfd1 100644
+--- a/manifest/openapi/foundry_v2.go
++++ b/manifest/openapi/foundry_v2.go
+@@ -10,6 +10,8 @@ import (
+ 	"sync"
+ 
+ 	"github.com/getkin/kin-openapi/openapi2"
++	"github.com/getkin/kin-openapi/openapi2conv"
++	"github.com/getkin/kin-openapi/openapi3"
+ 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+ 	"k8s.io/apimachinery/pkg/runtime/schema"
+ )
+@@ -35,7 +37,7 @@ func NewFoundryFromSpecV2(spec []byte) (Foundry, error) {
+ 	}
+ 
+ 	f := foapiv2{
+-		swagger:        &swg,
++		definitions:    openapi2conv.ToV3Schemas(d),
+ 		typeCache:      sync.Map{},
+ 		gkvIndex:       sync.Map{}, //reverse lookup index from GVK to OpenAPI definition IDs
+ 		recursionDepth: 50,         // arbitrarily large number - a type this deep will likely kill Terraform anyway
+@@ -56,7 +58,7 @@ type Foundry interface {
+ }
+ 
+ type foapiv2 struct {
+-	swagger        *openapi2.T
++	definitions    map[string]*openapi3.SchemaRef
+ 	typeCache      sync.Map
+ 	gkvIndex       sync.Map
+ 	recursionDepth uint64 // a last resort circuit-breaker for run-away recursion - hitting this will make for a bad day
+@@ -90,7 +92,7 @@ func (f *foapiv2) GetTypeByGVK(gvk schema.GroupVersionKind) (tftypes.Type, map[s
+ }
+ 
+ func (f *foapiv2) getTypeByID(id string, h map[string]string, ap tftypes.AttributePath) (tftypes.Type, error) {
+-	swd, ok := f.swagger.Definitions[id]
++	swd, ok := f.definitions[id]
+ 
+ 	if !ok {
+ 		return nil, errors.New("invalid type identifier")
+@@ -100,19 +102,19 @@ func (f *foapiv2) getTypeByID(id string, h map[string]string, ap tftypes.Attribu
+ 		return nil, errors.New("invalid type reference (nil)")
+ 	}
+ 
+-	sch, err := resolveSchemaRef(swd, f.swagger.Definitions)
++	sch, err := resolveSchemaRef(swd, f.definitions)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("failed to resolve schema: %s", err)
+ 	}
+ 
+-	return getTypeFromSchema(sch, f.recursionDepth, &(f.typeCache), f.swagger.Definitions, ap, h)
++	return getTypeFromSchema(sch, f.recursionDepth, &(f.typeCache), f.definitions, ap, h)
+ }
+ 
+ // buildGvkIndex builds the reverse lookup index that associates each GVK
+ // to its corresponding string key in the swagger.Definitions map
+ func (f *foapiv2) buildGvkIndex() error {
+-	for did, dRef := range f.swagger.Definitions {
+-		def, err := resolveSchemaRef(dRef, f.swagger.Definitions)
++	for did, dRef := range f.definitions {
++		def, err := resolveSchemaRef(dRef, f.definitions)
+ 		if err != nil {
+ 			return err
+ 		}
+@@ -121,7 +123,11 @@ func (f *foapiv2) buildGvkIndex() error {
+ 			continue
+ 		}
+ 		gvk := []schema.GroupVersionKind{}
+-		err = json.Unmarshal(([]byte)(ex.(json.RawMessage)), &gvk)
++		raw, err := json.Marshal(ex)
++		if err != nil {
++			return err
++		}
++		err = json.Unmarshal(raw, &gvk)
+ 		if err != nil {
+ 			return fmt.Errorf("failed to unmarshall GVK from OpenAPI schema extention: %v", err)
+ 		}
+diff --git a/manifest/openapi/foundry_v3_test.go b/manifest/openapi/foundry_v3_test.go
+index 64d1f66..5aa0486 100644
+--- a/manifest/openapi/foundry_v3_test.go
++++ b/manifest/openapi/foundry_v3_test.go
+@@ -45,7 +45,7 @@ func TestNewFoundryFromSpecV3(t *testing.T) {
+ 	if crd == nil || crd.Value == nil {
+ 		t.Fail()
+ 	}
+-	if crd.Value.Type != "object" {
++	if !crd.Value.Type.Is("object") {
+ 		t.Fail()
+ 	}
+ 	if crd.Value.Properties == nil {
+@@ -55,14 +55,14 @@ func TestNewFoundryFromSpecV3(t *testing.T) {
+ 	if !ok {
+ 		t.Fail()
+ 	}
+-	if foo.Value.Type != "string" {
++	if !foo.Value.Type.Is("string") {
+ 		t.Fail()
+ 	}
+ 	bar, ok := crd.Value.Properties["bar"]
+ 	if !ok {
+ 		t.Fail()
+ 	}
+-	if bar.Value.Type != "number" {
++	if !bar.Value.Type.Is("number") {
+ 		t.Fail()
+ 	}
+ }
+diff --git a/manifest/openapi/schema.go b/manifest/openapi/schema.go
+index 8aa2c60..f21221c 100644
+--- a/manifest/openapi/schema.go
++++ b/manifest/openapi/schema.go
+@@ -37,12 +37,12 @@ func resolveSchemaRef(ref *openapi3.SchemaRef, defs map[string]*openapi3.SchemaR
+ 	switch sid {
+ 	case "io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1.JSONSchemaProps":
+ 		t := openapi3.Schema{
+-			Type: "",
++			Type: nil,
+ 		}
+ 		return &t, nil
+ 	case "io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1beta1.JSONSchemaProps":
+ 		t := openapi3.Schema{
+-			Type: "",
++			Type: nil,
+ 		}
+ 		return &t, nil
+ 	}
+@@ -69,7 +69,7 @@ func getTypeFromSchema(elem *openapi3.Schema, stackdepth uint64, typeCache *sync
+ 	// since we have no further structural information about it.
+ 	if xpufJSON, ok := elem.Extensions[manifest.PreserveUnknownFieldsLabel]; ok {
+ 		var xpuf bool
+-		v, err := xpufJSON.(json.RawMessage).MarshalJSON()
++		v, err := json.Marshal(xpufJSON)
+ 		if err == nil {
+ 			err = json.Unmarshal(v, &xpuf)
+ 			if err == nil && xpuf {
+@@ -85,7 +85,13 @@ func getTypeFromSchema(elem *openapi3.Schema, stackdepth uint64, typeCache *sync
+ 	// 		return t.(tftypes.Type), nil
+ 	// 	}
+ 	// }
+-	switch elem.Type {
++	var kind string
++	if ts := elem.Type.Slice(); len(ts) > 1 {
++		return nil, fmt.Errorf("unsupported compound schema type %v", ts)
++	} else if len(ts) == 1 {
++		kind = ts[0]
++	}
++	switch kind {
+ 	case "string":
+ 		if elem.Format == "int-or-string" {
+ 			th[ap.String()] = "io.k8s.apimachinery.pkg.util.intstr.IntOrString"
+@@ -103,7 +109,7 @@ func getTypeFromSchema(elem *openapi3.Schema, stackdepth uint64, typeCache *sync
+ 
+ 	case "":
+ 		if xv, ok := elem.Extensions["x-kubernetes-int-or-string"]; ok {
+-			xb, err := xv.(json.RawMessage).MarshalJSON()
++			xb, err := json.Marshal(xv)
+ 			if err != nil {
+ 				return tftypes.DynamicPseudoType, nil
+ 			}
+@@ -118,7 +124,7 @@ func getTypeFromSchema(elem *openapi3.Schema, stackdepth uint64, typeCache *sync
+ 
+ 	case "array":
+ 		switch {
+-		case elem.Items != nil && elem.AdditionalProperties == nil: // normal array - translates to a tftypes.List
++		case elem.Items != nil && elem.AdditionalProperties.Schema == nil: // normal array - translates to a tftypes.List
+ 			it, err := resolveSchemaRef(elem.Items, defs)
+ 			if err != nil {
+ 				return nil, fmt.Errorf("failed to resolve schema for items: %s", err)
+@@ -137,8 +143,8 @@ func getTypeFromSchema(elem *openapi3.Schema, stackdepth uint64, typeCache *sync
+ 				typeCache.Store(h, t)
+ 			}
+ 			return t, nil
+-		case elem.AdditionalProperties != nil && elem.Items == nil: // "overriden" array - translates to a tftypes.Tuple
+-			it, err := resolveSchemaRef(elem.AdditionalProperties, defs)
++		case elem.AdditionalProperties.Schema != nil && elem.Items == nil: // "overriden" array - translates to a tftypes.Tuple
++			it, err := resolveSchemaRef(elem.AdditionalProperties.Schema, defs)
+ 			if err != nil {
+ 				return nil, fmt.Errorf("failed to resolve schema for items: %s", err)
+ 			}
+@@ -154,7 +160,7 @@ func getTypeFromSchema(elem *openapi3.Schema, stackdepth uint64, typeCache *sync
+ 	case "object":
+ 
+ 		switch {
+-		case elem.Properties != nil && elem.AdditionalProperties == nil:
++		case len(elem.Properties) > 0 && elem.AdditionalProperties.Schema == nil:
+ 			// this is a standard OpenAPI object
+ 			atts := make(map[string]tftypes.Type, len(elem.Properties))
+ 			for p, v := range elem.Properties {
+@@ -175,9 +181,9 @@ func getTypeFromSchema(elem *openapi3.Schema, stackdepth uint64, typeCache *sync
+ 			}
+ 			return t, nil
+ 
+-		case elem.Properties == nil && elem.AdditionalProperties != nil:
++		case len(elem.Properties) == 0 && elem.AdditionalProperties.Schema != nil:
+ 			// this is how OpenAPI defines associative arrays
+-			s, err := resolveSchemaRef(elem.AdditionalProperties, defs)
++			s, err := resolveSchemaRef(elem.AdditionalProperties.Schema, defs)
+ 			if err != nil {
+ 				return nil, fmt.Errorf("failed to resolve schema: %s", err)
+ 			}
+@@ -192,7 +198,7 @@ func getTypeFromSchema(elem *openapi3.Schema, stackdepth uint64, typeCache *sync
+ 			}
+ 			return t, nil
+ 
+-		case elem.Properties == nil && elem.AdditionalProperties == nil:
++		case len(elem.Properties) == 0 && elem.AdditionalProperties.Schema == nil:
+ 			// this is a strange case, encountered with io.k8s.apimachinery.pkg.apis.meta.v1.FieldsV1 and also io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1.CustomResourceSubresourceStatus
+ 			t = tftypes.DynamicPseudoType
+ 			if herr == nil {
+@@ -203,7 +209,7 @@ func getTypeFromSchema(elem *openapi3.Schema, stackdepth uint64, typeCache *sync
+ 		}
+ 	}
+ 
+-	return nil, fmt.Errorf("unknown type: %s", elem.Type)
++	return nil, fmt.Errorf("unknown type: %s", kind)
+ }
+ 
+ func isTypeFullyKnown(t tftypes.Type) bool {

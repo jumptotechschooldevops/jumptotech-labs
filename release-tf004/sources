@@ -1,0 +1,5 @@
+terraform v1.17.3
+terraform-provider-local v2.9.1
+terraform-provider-random v3.9.1
+terraform-provider-kubernetes v3.6.0
+terraform-provider-archive v2.8.1
