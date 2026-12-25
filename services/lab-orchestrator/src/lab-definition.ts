@@ -942,6 +942,13 @@ export function parseLabDefinition(yamlText: string, sourcePath = '<inline>'): L
 
   const def: LabDefinition = {
     ...result.data,
+    // Checklist labels are public. Keep the expected output only in the verifier input.
+    requirements: result.data.requirements.map((check, index) => {
+      if (check.type !== 'terraform_output_equals' || typeof check.value !== 'string' ||
+          !check.value || !check.label?.includes(check.value)) return check;
+      const label = `Verify output ${check.name} (check ${index + 1})`;
+      return { ...check, label: label.includes(check.value) ? '✓' : label };
+    }),
     environment: {
       provider: providerId,
       isolation: declaredIsolation ?? providerIsolation,

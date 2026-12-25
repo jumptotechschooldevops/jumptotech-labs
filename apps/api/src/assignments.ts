@@ -380,6 +380,9 @@ export function assignmentRouter(
             gradingType: gradingTypes.get(grading === 'Partial' ? 'Hybrid' : grading),
           };
         });
+      // Historical imports may carry a valid ID from a different track.
+      // Only evidence matching the current catalog can enter a submission.
+      const tracks = new Map(labs.map((lab) => [lab.id, lab.track]));
       const ready = staff || paused ? () => false : await labStartability(sessions).catch(() => () => false);
       const result = await db.transaction(async (tx) => {
         const people = staff
@@ -459,6 +462,7 @@ export function assignmentRouter(
             [[...audienceIds].map(studentIdForUser), new Date(now)],
           );
           for (const r of evidence.rows) {
+            if (tracks.get(r.lab_id) !== r.track) continue;
             const expected = rubrics.get(r.lab_id);
             if (expected && (r.rubric !== expected || r.track !== 'cybersecurity')) continue;
             if (!progress.has(r.student_id)) progress.set(r.student_id, new Map());

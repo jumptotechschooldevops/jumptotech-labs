@@ -115,3 +115,5 @@ configuration or independent student reasoning. Keep instructor keys and
 synthetic answer fixtures out of learner distribution. Confirm how reports
 are retained before disposable sessions end and resolve the open items in
 the [education review](../cybersecurity-expansion/28-engineering-checkpoint.md).
+
+[CYBER-INTEGRATION-002 · Проверка нагрузки, восстановления и пилот](002-release-validation.md)

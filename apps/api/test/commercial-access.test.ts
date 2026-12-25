@@ -31,7 +31,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
-import type { Express } from 'express';
+import { loopbackServer } from './loopback-server.js';
 import {
   DEFAULT_SESSION_POLICY,
   InMemorySessionStore,
@@ -66,7 +66,7 @@ beforeAll(async () => {
 });
 
 interface Harness {
-  app: Express;
+  app: Awaited<ReturnType<typeof loopbackServer>>;
   users: InMemoryUserRepository;
   store: InMemoryAccessStore;
   audit: AuthAuditEvent[];
@@ -76,7 +76,7 @@ interface Harness {
   userId(subject: string): Promise<string>;
 }
 
-function compose(policy: AccessPolicy, env: Record<string, string> = {}): Harness {
+async function compose(policy: AccessPolicy, env: Record<string, string> = {}): Promise<Harness> {
   const config = loadConfig({
     TERMINAL_SESSION_SECRET: SECRET,
     INTERNAL_SERVICE_SECRET: SECRET,
@@ -121,7 +121,7 @@ function compose(policy: AccessPolicy, env: Record<string, string> = {}): Harnes
   };
 
   return {
-    app,
+    app: await loopbackServer(app),
     users,
     store,
     audit,
@@ -158,8 +158,8 @@ function expectDenied(res: request.Response, state: string) {
 
 describe('ACCESS_POLICY=entitlement: a signed-in account is not an entitled one', () => {
   let h: Harness;
-  beforeEach(() => {
-    h = compose('entitlement');
+  beforeEach(async () => {
+    h = await compose('entitlement');
   });
 
   it('refuses Start Lab to an account nobody granted, without opening an attempt or taking a slot', async () => {
@@ -365,7 +365,7 @@ describe('ACCESS_POLICY=entitlement: a signed-in account is not an entitled one'
 
 describe('ACCESS_POLICY=open: the behaviour before entitlements existed', () => {
   it('lets every signed-in account use labs, and says so', async () => {
-    const h = compose('open');
+    const h = await compose('open');
     await signIn(h, 'anyone');
     const started = await start(h, 'anyone');
     expect(started.status).toBe(200);

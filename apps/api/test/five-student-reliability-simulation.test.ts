@@ -26,7 +26,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
-import type { Express } from 'express';
+import { loopbackServer } from './loopback-server.js';
 import {
   InMemorySessionStore,
   LabRegistry,
@@ -66,7 +66,7 @@ function rng(seed: number): () => number {
   };
 }
 
-function compose() {
+async function compose() {
   const config = loadConfig({
     TERMINAL_SESSION_SECRET: 'five-student-simulation-secret',
     LABS_DIR: path.join(repoRoot, 'labs'),
@@ -101,10 +101,10 @@ function compose() {
       durable: false,
     },
   });
-  return { app, store, runtime };
+  return { app: await loopbackServer(app), store, runtime };
 }
 
-type World = ReturnType<typeof compose>;
+type World = Awaited<ReturnType<typeof compose>>;
 
 interface Ledger {
   admitted: number;
@@ -122,7 +122,7 @@ class Simulation {
 
   as(student: string) {
     const auth = { Authorization: `Developer ${student}` };
-    const app: Express = this.world.app;
+    const app = this.world.app;
     return {
       get: (url: string) => request(app).get(url).set(auth).then((r) => r),
       post: (url: string) => request(app).post(url).set(auth).then((r) => r),
@@ -289,7 +289,7 @@ class Simulation {
 describe('five students, and a sixth, through every lifecycle operation at once', () => {
   for (const seed of [20260919, 7, 424242]) {
     it(`keeps every invariant (seed ${seed})`, async () => {
-      const world = compose();
+      const world = await compose();
       const sim = new Simulation(world);
 
       await Promise.all(STUDENTS.map((student, i) => sim.run(student, seed + i * 7919, STEPS_PER_STUDENT)));

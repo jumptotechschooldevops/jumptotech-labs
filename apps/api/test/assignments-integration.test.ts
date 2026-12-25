@@ -37,7 +37,7 @@ it.runIf(process.env.RUN_DB_TESTS === '1' && !!url)(
       });
       const deps = [
         { decide: async () => ({ allowed: allow }) },
-        { list: () => [...labs, 'TF-014'].map((id) => ({ id })) },
+        { list: () => [...labs, 'TF-014'].map((id) => ({ id, track: 'linux' })) },
         {},
         true,
       ] as unknown as Parameters<typeof assignmentRouter> extends [unknown, ...infer R] ? R : never;

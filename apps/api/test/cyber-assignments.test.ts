@@ -1,14 +1,12 @@
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { LabRegistry } from '@jumptotech/lab-orchestrator';
+import { realCatalog } from '@jumptotech/lab-orchestrator/testing/real-catalog';
 import { expect, it, vi } from 'vitest';
 import { act, edit, gradingTypes, summary } from '../src/assignments.js';
 import { captureEvidence, rubricFor } from '../src/assignmentEvidence.js';
 
 it('matches all 60 assignment rules and keeps 58 submissions pending until approval', async () => {
   const root = new URL('../../../', import.meta.url);
-  const registry = new LabRegistry(fileURLToPath(new URL('labs', root)));
-  await registry.load();
+  const registry = await realCatalog();
   expect(registry.loadErrors).toEqual([]);
   const inventory = JSON.parse(readFileSync(new URL('docs/cybersecurity-expansion/assignment-inventory.json', root), 'utf8'));
   const ids = registry.list().filter((l) => l.track === 'cybersecurity').map((l) => l.id).sort();

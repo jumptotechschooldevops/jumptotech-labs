@@ -16,6 +16,7 @@
  * API serves the four tracks we happened to ship the day this was written".
  * Adding a track or a lab therefore needs no edit in this file.
  */
+import { loopbackServer } from './loopback-server.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -174,7 +175,7 @@ describe('GET /api/labs — the catalog (test requirement 30)', () => {
   });
 
   it('filters by track, topic, difficulty and free text', async () => {
-    const { app } = buildApp();
+    const app = await loopbackServer(buildApp().app);
 
     // Per-track counts come from disk, so a new track or lab changes both sides.
     for (const track of disk.trackIds) {
@@ -204,6 +205,7 @@ describe('GET /api/labs — the catalog (test requirement 30)', () => {
       const inTrack = all.filter((l) => l.track === track);
       for (const difficulty of new Set(inTrack.map((l) => l.difficulty))) {
         const scoped = await request(app).get(`/api/labs?track=${track}&difficulty=${difficulty}`);
+        expect(scoped.status, `${track}/${difficulty}`).toBe(200);
         expect(scoped.body.data.count, `${track}/${difficulty}`).toBe(
           inTrack.filter((l) => l.difficulty === difficulty).length,
         );
@@ -332,7 +334,7 @@ describe('GET /api/labs/:id — the student-safe definition (test requirement 31
   });
 
   it('renders every shipped lab through the same projection', async () => {
-    const { app } = buildApp();
+    const app = await loopbackServer(buildApp().app);
 
     for (const lab of registry.all()) {
       const res = await request(app).get(`/api/labs/${lab.id}`);
