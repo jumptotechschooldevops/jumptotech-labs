@@ -1,0 +1,119 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 4 — SOC Operations. Two synthetic logs from different systems.
+# ---------------------------------------------------------------------------
+id: CYB-017
+slug: cyb-017-failed-authentication-correlation
+title: Failed Authentication Correlation
+track: cybersecurity
+topic: soc-operations
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-006
+
+story: >
+  Two unrelated-looking tickets landed in the SOC queue an hour apart: failed
+  logins on the customer web portal, and failed logins on the internal VPN.
+  Looked at separately, neither looks severe enough to escalate. Looked at
+  together, by the one fact they share, they are the same attacker trying
+  the same stolen credential against every system it might work on —
+  "credential stuffing" across systems, which is a materially bigger
+  incident than either ticket alone suggests.
+
+objectives:
+  - Recognise that two separate, individually minor alerts can be one incident
+  - Correlate events across two different log sources by a shared indicator
+  - Identify the shared indicator that proves the correlation, not just suggests it
+  - State which systems were affected, not only who the attacker was
+
+task:
+  summary: Correlate the web portal and VPN logs by shared source IP and account, and identify both affected systems.
+  description: >
+    Two logs are provided: `/var/log/jumptotech/webportal-auth.log` and
+    `/var/log/jumptotech/vpn-auth.log`. Each shows failed and successful
+    authentication attempts on its own system.
+
+    One source IP address and one account name appear in **both** logs,
+    attempting the same credential against two unrelated systems within the
+    same hour. That shared IP and account is the proof these are one
+    incident, not two.
+
+    Write your findings to `/home/student/analysis/correlation-report.txt`
+    (already exists, blank): the shared attacker IP, the shared account
+    name, and both affected systems, written as `webportal,vpn` (lowercase,
+    comma-separated, no spaces, in that order).
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /var/log/jumptotech/webportal-auth.log
+      label: The web portal authentication log is present
+    - type: file_exists
+      path: /var/log/jumptotech/vpn-auth.log
+      label: The VPN authentication log is present
+
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/correlation-report.txt
+    key: SHARED_ATTACKER_IP
+    equals: "203.0.113.140"
+    label: The shared attacker IP is correct
+  - type: file_key_value
+    path: /home/student/analysis/correlation-report.txt
+    key: SHARED_ACCOUNT
+    equals: "rpatel"
+    ignore_case: true
+    label: The shared account is correct
+  - type: file_key_value
+    path: /home/student/analysis/correlation-report.txt
+    key: AFFECTED_SYSTEMS
+    equals: "webportal,vpn"
+    ignore_case: true
+    label: Both affected systems are listed, in the expected order
+
+hints:
+  - level: 1
+    text: >
+      Open both logs and look specifically for one source IP and one
+      account name that show up in both files — not just a source IP that
+      appears in both logs for different accounts, but the exact same
+      account targeted on both systems.
+  - level: 2
+    text: >
+      `grep 203.0.113.140 /var/log/jumptotech/webportal-auth.log
+      /var/log/jumptotech/vpn-auth.log` (grep accepts more than one file at
+      once and prefixes each match with its filename) shows every line from
+      that address across both logs in one pass.
+  - level: 3
+    text: >
+      `203.0.113.140` attempted the account `rpatel` on both systems within
+      the same hour. Write `SHARED_ATTACKER_IP=203.0.113.140`,
+      `SHARED_ACCOUNT=rpatel`, and `AFFECTED_SYSTEMS=webportal,vpn`.
+
+references:
+  - title: "MITRE ATT&CK — T1110.004: Credential Stuffing"
+    url: https://attack.mitre.org/techniques/T1110/004/
+  - title: "NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide"
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+
+skills:
+  - security.incident.correlate
+  - security.logs.authentication
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

@@ -1,0 +1,107 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 2 — Linux Security. The "malicious" binary is a harmless bash loop
+# seeded by this lab inside the student's own disposable sandbox — nothing
+# here is real mining software or malware.
+# ---------------------------------------------------------------------------
+id: CYB-008
+slug: cyb-008-unexpected-process-investigation
+title: Unexpected Process Investigation
+track: cybersecurity
+topic: linux-security
+difficulty: intermediate
+level: practice
+duration_minutes: 25
+
+environment:
+  provider: linux
+
+prerequisites:
+  - LINUX-004
+
+story: >
+  JumpToTech Bank's monitoring flagged unusually high, sustained CPU usage on
+  a build host with no scheduled job that should explain it. Nothing in the
+  crontab looks wrong. The answer is a process that is still running right
+  now — you need to find it, confirm what it is, stop it, and record what you
+  found before anyone asks what happened to the CPU.
+
+objectives:
+  - List running processes and distinguish an expected one from an unexpected one
+  - Recognise a hidden file path as a sign something was not meant to be found
+  - Terminate a specific unwanted process by PID
+  - Record evidence before the process is gone and cannot be inspected again
+
+task:
+  summary: Find the unexpected process consuming CPU, record its full path, then terminate it.
+  description: >
+    Something is running on this host that explains the CPU usage. It did
+    not start from any file in a normal location — it is hiding in a
+    dot-directory most people never look in.
+
+    List the running processes and find the one whose executable path does
+    not belong. Before you kill it, write its full executable path into
+    `/home/student/findings/process-review.txt` on the `MALICIOUS_PROCESS_PATH`
+    line (the worksheet already exists, blank).
+
+    Then terminate it. A normal `kill` may not be enough for a process like
+    this — if it does not stop, escalate to `kill -9`.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: process_running
+      pattern: "/tmp/.hidden/xmrig"
+      label: The unexpected process is running (baseline)
+
+requirements:
+  - type: process_not_running
+    pattern: "/tmp/.hidden/xmrig"
+    label: The unexpected process has been terminated
+  - type: file_key_value
+    path: /home/student/findings/process-review.txt
+    key: MALICIOUS_PROCESS_PATH
+    equals: "/tmp/.hidden/xmrig"
+    label: The malicious process path was recorded before it was killed
+
+hints:
+  - level: 1
+    text: >
+      `ps aux` lists every process with its full command line, including the
+      path it was started from. Scan for anything running from a path you
+      would not expect a normal service or job to run from — a hidden
+      directory under `/tmp` is a strong signal.
+  - level: 2
+    text: >
+      `ps aux | grep -i hidden` (or just reading the whole `ps aux` output
+      carefully) shows a process executing from `/tmp/.hidden/xmrig`. Record
+      that exact path before doing anything else — once you kill it, `ps`
+      can no longer show it to you.
+  - level: 3
+    text: >
+      Write `MALICIOUS_PROCESS_PATH=/tmp/.hidden/xmrig` into the worksheet.
+      Then find its PID with `pgrep -f xmrig` or from the `ps aux` output,
+      and run `kill -9 <pid>`. Confirm it is gone with `ps aux | grep xmrig`.
+
+references:
+  - title: "MITRE ATT&CK — T1496: Resource Hijacking"
+    url: https://attack.mitre.org/techniques/T1496/
+  - title: ps(1) — Linux manual page
+    url: https://man7.org/linux/man-pages/man1/ps.1.html
+  - title: signal(7) — Linux manual page
+    url: https://man7.org/linux/man-pages/man7/signal.7.html
+
+skills:
+  - security.process.investigate
+  - linux.processes.signal
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

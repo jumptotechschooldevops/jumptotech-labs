@@ -60,6 +60,7 @@ describe('the shipped learning paths', () => {
       'helm-gitops',
       'observability',
       'devsecops',
+      'cybersecurity',
       'production-engineer',
     ]);
     expect(devops.stages.map((stage) => stage.position)).toEqual(devops.stages.map((_, index) => index + 1));

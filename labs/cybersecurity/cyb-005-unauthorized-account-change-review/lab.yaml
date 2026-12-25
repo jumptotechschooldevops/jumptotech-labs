@@ -1,0 +1,120 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 1 — Security Fundamentals. Synthetic account baseline and host state.
+# ---------------------------------------------------------------------------
+id: CYB-005
+slug: cyb-005-unauthorized-account-change-review
+title: Unauthorized Account Change Review
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 30
+
+environment:
+  provider: linux
+
+prerequisites:
+  - LINUX-003
+  - CYB-001
+
+story: >
+  JumpToTech Bank keeps a signed-off baseline of every account that is
+  supposed to exist on each production host. This host's live account list
+  no longer matches its baseline — someone, or something, created an account
+  that was never approved, and gave it root-equivalent privilege. You have
+  passwordless `sudo` in this sandbox, which containing the problem needs.
+
+objectives:
+  - Compare a live account list against a trusted baseline
+  - Recognise a privilege-escalation backdoor from its UID alone
+  - Contain a suspicious account without destroying evidence
+  - Record the finding before taking action, not after
+
+task:
+  summary: Compare the baseline to the live accounts, identify the rogue account, record it, then disable its interactive shell.
+  description: >
+    The approved baseline is at `/opt/audit/baseline-accounts.txt` — one
+    account name per line. Compare it against the accounts that actually
+    exist on this host right now.
+
+    One account exists on the host that is **not** in the baseline, and it
+    was created with UID `0` — the same privilege level as `root`. That is
+    the rogue account.
+
+    Write its name into `/home/student/findings/account-review.txt` on the
+    `ROGUE_ACCOUNT` line (the worksheet already exists, blank).
+
+    Preserve the account. Lock its password and set its shell to
+    /usr/sbin/nologin. Verify the password lock yourself with sudo passwd -S.
+    Grading checks the shell and report. Neither proves all access has ended.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/audit/baseline-accounts.txt
+      label: The approved account baseline is present
+    - type: file_contains
+      path: /etc/passwd
+      contains: ["sync-agent:x:0:"]
+      label: The rogue account exists on the host with UID 0 (baseline state)
+
+requirements:
+  - type: user_exists
+    name: sync-agent
+    label: The rogue account still exists (preserved for review)
+  - type: command_output
+    command: getent
+    args: ["passwd", "sync-agent"]
+    contains: ":/usr/sbin/nologin"
+    label: The identified account has a noninteractive login shell
+  - type: file_key_value
+    path: /home/student/findings/account-review.txt
+    key: ROGUE_ACCOUNT
+    equals: "sync-agent"
+    ignore_case: true
+    label: The rogue account is correctly identified
+
+hints:
+  - level: 1
+    text: >
+      You are comparing two lists: who is supposed to exist, and who
+      actually does. `getent passwd` or reading `/etc/passwd` directly shows
+      every account that currently exists, including its UID — the second
+      field after the account name in `/etc/passwd`'s colon-separated format.
+  - level: 2
+    text: >
+      `cat /opt/audit/baseline-accounts.txt` shows the approved list. `cut
+      -d: -f1 /etc/passwd` lists every account that actually exists. One name
+      is in the second list but not the first. Checking that account's line
+      in `/etc/passwd` shows its UID is `0` — the same as root's.
+  - level: 3
+    text: >
+      The rogue account is `sync-agent`. Write `ROGUE_ACCOUNT=sync-agent`
+      into the worksheet, then run `sudo usermod -L -s /usr/sbin/nologin sync-agent`. Confirm with
+      `sudo grep sync-agent /etc/shadow` — the password field should now
+      start with `!`, which is what a locked account looks like.
+
+references:
+  - title: "CIS Critical Security Controls — Control 5: Account Management"
+    url: https://www.cisecurity.org/controls/account-management
+  - title: usermod(8) — Linux manual page
+    url: https://man7.org/linux/man-pages/man8/usermod.8.html
+  - title: "CWE-250: Execution with Unnecessary Privileges"
+    url: https://cwe.mitre.org/data/definitions/250.html
+
+skills:
+  - security.accounts.audit
+  - security.incident.contain
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - incident-response

@@ -1,0 +1,109 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 3 — Network Security. Synthetic DNS query log only.
+# ---------------------------------------------------------------------------
+id: CYB-013
+slug: cyb-013-dns-log-investigation
+title: DNS Log Investigation
+track: cybersecurity
+topic: network-security
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-011
+
+story: >
+  A workstation on JumpToTech Bank's corporate network has been making DNS
+  queries to a domain nobody recognises, over and over, every few minutes,
+  all day. That repeating, regular pattern is the signature of malware
+  "beaconing" home to a command-and-control server rather than a person
+  browsing the web.
+
+objectives:
+  - Recognise a beaconing pattern in a DNS query log by its regularity and repetition
+  - Distinguish a suspicious domain from ordinary, high-volume ad and analytics traffic
+  - Count exact occurrences of one indicator across a log
+  - Report findings in the format incident response expects
+
+task:
+  summary: Find the domain being queried on a beaconing pattern, and count how many times it was queried.
+  description: >
+    The log is `/var/log/jumptotech/dns-queries.log`, world-readable. It
+    contains normal workstation DNS traffic — search engines, software
+    update services, ordinary websites — mixed with repeated queries to one
+    domain that does not belong on a corporate network.
+
+    The suspicious domain's queries are evenly spaced and come from a single
+    workstation IP, which is the signature that separates it from the
+    ordinary traffic around it. Ordinary traffic, by contrast, queries many
+    different domains at irregular times.
+
+    Write your findings to `/home/student/analysis/dns-investigation.txt`
+    (already exists, blank): the suspicious domain name, and the exact
+    number of times it was queried in the log.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /var/log/jumptotech/dns-queries.log
+      label: The DNS query log is present
+
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/dns-investigation.txt
+    key: SUSPICIOUS_DOMAIN
+    equals: "beacon-c2.evil-tunnel.example"
+    ignore_case: true
+    label: The beaconing domain is identified correctly
+  - type: file_key_value
+    path: /home/student/analysis/dns-investigation.txt
+    key: QUERY_COUNT
+    equals: "12"
+    label: The number of queries to that domain is correct
+
+hints:
+  - level: 1
+    text: >
+      Do not try to judge every domain name by how it "looks" suspicious —
+      some ordinary services have odd-looking names too. Instead look at the
+      pattern: one domain queried repeatedly, at roughly the same interval,
+      from one source.
+  - level: 2
+    text: >
+      `grep -c 'evil-tunnel' /var/log/jumptotech/dns-queries.log` counts
+      matching lines directly. Compare the timestamps on those lines — they
+      should be spaced close to evenly, which ordinary browsing traffic
+      almost never is.
+  - level: 3
+    text: >
+      `grep -c 'beacon-c2.evil-tunnel.example'
+      /var/log/jumptotech/dns-queries.log` returns `12`. Write
+      `SUSPICIOUS_DOMAIN=beacon-c2.evil-tunnel.example` and
+      `QUERY_COUNT=12` into the worksheet.
+
+references:
+  - title: "MITRE ATT&CK — T1071.004: Application Layer Protocol: DNS"
+    url: https://attack.mitre.org/techniques/T1071/004/
+  - title: "CISA — Understanding and Responding to DNS-Based Threats"
+    url: https://www.cisa.gov/topics/cyber-threats-and-advisories
+
+skills:
+  - security.network.dns-analysis
+  - security.incident.pattern-recognition
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

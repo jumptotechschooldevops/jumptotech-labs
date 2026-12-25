@@ -1055,6 +1055,122 @@ stages:
         why: Replaces a blanket sudo rule with one that grants exactly two commands, and checks it by what it denies.
 
   # ---------------------------------------------------------------------------
+  # The Cybersecurity track (CYB-001..020) is a defensive-security specialism
+  # built on top of Linux and Networking, not a required DevOps skill — every
+  # lab here is `optional: true` except CYB-001, the one core lab a stage with
+  # labs must have. It is placed in this path only because the flagship path
+  # must place every catalog lab exactly once
+  # (LEARNING_PATH_COVERAGE in catalog-validation.ts); its primary home is the
+  # dedicated `cybersecurity-analyst` learning path, which a student aiming at
+  # a SOC Analyst / Security+ / ISC2 CC role should follow instead of this one.
+  - id: cybersecurity
+    title: Cybersecurity Fundamentals (optional)
+    summary: >-
+      Defensive security analysis on top of the Linux and Networking skills above —
+      risk identification, Linux and network hardening, and SOC-style incident
+      investigation. Optional for the DevOps Engineer path; see the dedicated
+      Cybersecurity Analyst path for the intended sequence.
+    why: >-
+      A DevOps engineer benefits from thinking like an attacker's target, but a full
+      security-analyst specialism is its own career path, not a required DevOps skill.
+      These labs are available to any student who wants the extra depth.
+    objectives:
+      - Identify common security risks in Linux configuration and permissions
+      - Harden SSH, sudo policy and account management against real-world findings
+      - Classify and triage network traffic, firewall policy and DNS evidence
+      - Investigate, correlate and contain a security incident from log evidence alone
+    prerequisites:
+      - stage: linux
+        kind: recommended
+      - stage: networking
+        kind: recommended
+    skills:
+      - security.fundamentals
+      - security.linux-hardening
+      - security.network-defense
+      - security.soc-operations
+    labs:
+      - lab: CYB-001
+        skills: [security.fundamentals]
+        why: Finds and fixes three planted permission risks on a synthetic host — the entry point for every later finding in this stage. The one non-optional lab in this stage, so a student sampling the track has one concrete thing to complete.
+      - lab: CYB-002
+        optional: true
+        skills: [security.fundamentals]
+        why: Classifies three real incident narratives against the CIA triad, the vocabulary the rest of the stage assumes.
+      - lab: CYB-003
+        optional: true
+        skills: [security.fundamentals]
+        why: Finds a brute-force compromise in an authentication log by source IP, attempt count and compromised account.
+      - lab: CYB-004
+        optional: true
+        skills: [security.fundamentals]
+        why: Searches a realistic directory tree for the one world-writable file among many normal ones.
+      - lab: CYB-005
+        optional: true
+        skills: [security.fundamentals]
+        why: Compares a live account list against a trusted baseline and contains a rogue UID-0 backdoor account.
+      - lab: CYB-006
+        optional: true
+        skills: [security.linux-hardening]
+        why: Distinguishes a credential-spraying pattern from a single-account brute force in an SSH log.
+      - lab: CYB-007
+        optional: true
+        skills: [security.linux-hardening]
+        why: Hardens a real sshd_config against four findings from a penetration test report.
+      - lab: CYB-008
+        optional: true
+        skills: [security.linux-hardening]
+        why: Finds and terminates an unexpected process hiding in a dot-directory before documenting it.
+      - lab: CYB-009
+        optional: true
+        skills: [security.linux-hardening]
+        why: Restricts an overly broad sudoers grant to exactly the one command a service account needs.
+      - lab: CYB-010
+        optional: true
+        skills: [security.linux-hardening]
+        why: Module 2 capstone — traces initial access through two persistence mechanisms and removes both.
+      - lab: CYB-011
+        optional: true
+        skills: [security.network-defense]
+        why: Classifies a connection log by service and flags the one insecure legacy protocol present.
+      - lab: CYB-012
+        optional: true
+        skills: [security.network-defense]
+        why: Rewrites a firewall policy to deny by default after finding an overly broad allow-all rule.
+      - lab: CYB-013
+        optional: true
+        skills: [security.network-defense]
+        why: Recognises a DNS beaconing pattern by its regularity and counts the exact indicator.
+      - lab: CYB-014
+        optional: true
+        skills: [security.network-defense]
+        why: Applies least-access reasoning to isolate one network zone without breaking a legitimate cross-zone path.
+      - lab: CYB-015
+        optional: true
+        skills: [security.network-defense]
+        why: Module 3 capstone — correlates a port scan with a successful breach across two logs and applies a stated triage rule.
+      - lab: CYB-016
+        optional: true
+        skills: [security.soc-operations]
+        why: Prioritizes five alerts by a stated rule instead of by volume or instinct.
+      - lab: CYB-017
+        optional: true
+        skills: [security.soc-operations]
+        why: Correlates two individually minor authentication logs by a shared indicator into one credential-stuffing incident.
+      - lab: CYB-018
+        optional: true
+        skills: [security.soc-operations]
+        why: Reads raw email headers to unmask a spoofed sender and disguised link, then quarantines the message.
+      - lab: CYB-019
+        optional: true
+        skills: [security.soc-operations]
+        why: Merges four evidence sources by timestamp into one correctly ordered attack timeline.
+      - lab: CYB-020
+        optional: true
+        skills: [security.soc-operations]
+        why: Final capstone — triages a live alert queue, stops an active malicious process, blocks its source and files the report.
+
+  # ---------------------------------------------------------------------------
   - id: production-engineer
     title: Production Engineering
     summary: >-

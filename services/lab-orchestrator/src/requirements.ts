@@ -1663,6 +1663,8 @@ const sandboxRequirementSchemas = {
       path: sandboxPath,
       contains: z.array(z.string().min(1).max(120)).max(10).default([]),
       absent: z.array(z.string().min(1).max(120)).max(10).default([]),
+      // Exactly these active lines, with the final entry fixed in last place.
+      exact_lines_final: z.literal(true).optional(),
       ...common,
     })
     .strict()

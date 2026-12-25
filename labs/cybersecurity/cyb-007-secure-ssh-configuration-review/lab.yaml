@@ -1,0 +1,126 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 2 — Linux Security. Synthetic sshd_config on a standalone sandbox;
+# no real sshd is restarted or exposed by this lab.
+# ---------------------------------------------------------------------------
+id: CYB-007
+slug: cyb-007-secure-ssh-configuration-review
+title: Secure SSH Configuration Review
+track: cybersecurity
+topic: linux-security
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-005
+
+story: >
+  A penetration test of JumpToTech Bank's jump host came back with four
+  findings against `/etc/ssh/sshd_config`, all of them common misconfigurations
+  that make password-guessing and session hijacking easier than they should
+  be. Your job is to fix the configuration file itself — the file the real
+  `sshd` service reads at startup.
+
+objectives:
+  - Read an sshd_config file and recognise four specific risky defaults
+  - Disable root login over SSH
+  - Require key-based authentication instead of passwords
+  - Disable forwarding features a jump host does not need
+
+task:
+  summary: Harden /etc/ssh/sshd_config against four specific findings from the penetration test report.
+  description: >
+    The report and the configuration file are both on this host. Read
+    `/opt/audit/pentest-findings.txt` first — it lists exactly what was
+    found and why each one matters.
+
+    Edit `/etc/ssh/sshd_config` to fix all four:
+
+    1. `PermitRootLogin` must be set to `no`.
+    2. `PasswordAuthentication` must be set to `no` (so only key-based auth
+       is accepted).
+    3. `X11Forwarding` must be set to `no`.
+    4. `PermitEmptyPasswords` must be set to `no`.
+
+    Set each directive exactly once, with a single space around `yes`/`no`.
+    If a directive is currently repeated or commented out, replace it with
+    one clean, active line.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/audit/pentest-findings.txt
+      label: The pentest findings report is present
+    - type: file_contains
+      path: /etc/ssh/sshd_config
+      contains: ["PermitRootLogin yes"]
+      label: PermitRootLogin starts insecure (baseline)
+
+requirements:
+  - type: file_contains
+    path: /etc/ssh/sshd_config
+    contains: ["PermitRootLogin no"]
+    absent: ["PermitRootLogin yes"]
+    label: Root login over SSH is disabled
+  - type: file_contains
+    path: /etc/ssh/sshd_config
+    contains: ["PasswordAuthentication no"]
+    absent: ["PasswordAuthentication yes"]
+    label: Password authentication is disabled
+  - type: file_contains
+    path: /etc/ssh/sshd_config
+    contains: ["X11Forwarding no"]
+    absent: ["X11Forwarding yes"]
+    label: X11 forwarding is disabled
+  - type: file_contains
+    path: /etc/ssh/sshd_config
+    contains: ["PermitEmptyPasswords no"]
+    absent: ["PermitEmptyPasswords yes"]
+    label: Empty passwords are refused
+
+hints:
+  - level: 1
+    text: >
+      All four fixes are one-line changes to directives that already exist
+      in the file, just set to the wrong value. You do not need to add
+      anything new — find each directive and change `yes` to `no`.
+  - level: 2
+    text: >
+      Open `/etc/ssh/sshd_config` with an editor you are comfortable with
+      (`nano` or `vi` are both available). Search for each of the four
+      directive names from the task description; each appears exactly once
+      in the seeded file.
+  - level: 3
+    text: >
+      Change these four lines:
+      `PermitRootLogin yes` → `PermitRootLogin no`,
+      `PasswordAuthentication yes` → `PasswordAuthentication no`,
+      `X11Forwarding yes` → `X11Forwarding no`,
+      `PermitEmptyPasswords yes` → `PermitEmptyPasswords no`.
+      Save the file; nothing needs to be restarted for this lab's check.
+
+references:
+  - title: sshd_config(5) — OpenSSH manual page
+    url: https://man.openbsd.org/sshd_config.5
+  - title: "CIS Benchmarks — SSH Server hardening"
+    url: https://www.cisecurity.org/cis-benchmarks
+
+skills:
+  - security.ssh.harden
+  - linux.configuration.edit
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-architecture
+  - certification: SC-200
+    relevant: true
+    domains:
+      - security-operations

@@ -1,0 +1,111 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 2 — Linux Security. Synthetic sudoers.d drop-in file.
+# ---------------------------------------------------------------------------
+id: CYB-009
+slug: cyb-009-excessive-privilege-review
+title: Excessive Privilege Review
+track: cybersecurity
+topic: linux-security
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-007
+
+story: >
+  An access review at JumpToTech Bank found that the `webapp` service
+  account can run *any* command as root with no password — far more than it
+  needs. All it actually does is restart one systemd unit when a deploy
+  finishes. You have passwordless `sudo` as `student`, which fixing another
+  account's sudoers entry needs.
+
+objectives:
+  - Recognise an overly broad sudoers grant as a standing privilege-escalation risk
+  - Apply the principle of least privilege to a specific, narrow use case
+  - Write a sudoers rule that permits exactly one command and nothing else
+  - Verify a sudoers change is syntactically valid before trusting it
+
+task:
+  summary: Restrict the webapp account's sudo access to only the one systemd restart command it actually needs.
+  description: >
+    The simulated grant (a staging file outside live sudo policy) is in `/opt/audit/sudoers.d/webapp`. Read it, and read
+    `/opt/audit/access-review-notes.txt`, which explains exactly what the
+    `webapp` account is supposed to be allowed to do.
+
+    Replace the existing line so that `webapp` can run, with no password,
+    only `/usr/bin/systemctl restart webapp.service` — not `ALL`, not any
+    other systemctl subcommand or unit, and nothing else as root.
+
+    The file must remain syntactically valid — `visudo -c -f
+    /opt/audit/sudoers.d/webapp` is how this is normally checked before trusting a
+    sudoers edit, and you should run it yourself before you consider the
+    task done.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/audit/access-review-notes.txt
+      label: The access review notes are present
+    - type: file_contains
+      path: /opt/audit/sudoers.d/webapp
+      contains: ["webapp ALL=(ALL) NOPASSWD: ALL"]
+      label: The sudoers grant starts overly broad (baseline)
+
+requirements:
+  - type: file_contains
+    path: /opt/audit/sudoers.d/webapp
+    contains: ["webapp ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart webapp.service"]
+    exact_lines_final: true
+    label: The sudoers grant is restricted to exactly the one command needed
+  - type: command_exit_code
+    command: test
+    args: ["-f", "/opt/audit/sudoers.d/webapp"]
+    label: The sudoers drop-in file still exists
+
+hints:
+  - level: 1
+    text: >
+      You are not removing the file or the account's sudo access entirely —
+      `webapp` genuinely needs to restart its own service. You are replacing
+      "can run anything" with "can run exactly this one command."
+  - level: 2
+    text: >
+      A sudoers line that names a specific command instead of `ALL` looks
+      like `user host=(runas) NOPASSWD: /full/path/to/command arg1 arg2`.
+      The command path and its arguments must be written out in full —
+      sudo matches the command line, not just the program name.
+  - level: 3
+    text: >
+      Replace the line in `/opt/audit/sudoers.d/webapp` with exactly:
+      `webapp ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart webapp.service`.
+      Run `sudo visudo -c -f /opt/audit/sudoers.d/webapp` afterwards to confirm the
+      syntax is valid before considering the task complete.
+
+references:
+  - title: sudoers(5) — Linux manual page
+    url: https://man7.org/linux/man-pages/man5/sudoers.5.html
+  - title: "CIS Critical Security Controls — Control 4: Secure Configuration"
+    url: https://www.cisecurity.org/controls/secure-configuration-of-enterprise-assets-and-software
+  - title: "CWE-250: Execution with Unnecessary Privileges"
+    url: https://cwe.mitre.org/data/definitions/250.html
+
+skills:
+  - security.privilege.least-privilege
+  - linux.sudo.policy
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-architecture
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - security-principles

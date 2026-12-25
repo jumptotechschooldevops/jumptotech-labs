@@ -1,0 +1,117 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 1 — Security Fundamentals. Synthetic web application tree.
+# ---------------------------------------------------------------------------
+id: CYB-004
+slug: cyb-004-file-permission-investigation
+title: File Permission Investigation
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 25
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-001
+
+story: >
+  A routine scan of JumpToTech Bank's `webapp` host flagged "one or more
+  world-writable files" without saying which. The directory tree has dozens
+  of files in it. You need to find the one the scanner meant, among all the
+  ordinary ones that are fine exactly as they are.
+
+objectives:
+  - Search a directory tree recursively for files matching a permission pattern
+  - Distinguish a genuinely risky permission from a normal one in context
+  - Restrict a sensitive file to the minimum permission it actually needs
+  - Record a finding with its exact path, not just its name
+
+task:
+  summary: Find the one world-writable file under /srv/webapp, record its path, then fix its permission.
+  description: >
+    `/srv/webapp` already exists with a realistic small tree: a `public`
+    directory of static assets, an `uploads` directory, and a `config`
+    directory. Every file has a permission appropriate to its purpose except
+    one, which is writable by any account on the host — including one the
+    scanner did not flag but that is in fact fine, because static assets
+    being world-readable (not writable) is normal.
+
+    Find the single world-writable file. Write its path, *relative to*
+    `/srv/webapp` (for example `config/something.conf`), into
+    `/home/student/analysis/permission-audit.txt` on the `SENSITIVE_FILE`
+    line, and its original three-digit mode on the `ORIGINAL_MODE` line. The
+    worksheet already exists with both lines blank.
+
+    Then fix the file itself: set its mode to `640` so only the owner can
+    write it and the group can read it.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: directory_exists
+      path: /srv/webapp
+      label: The webapp tree is present
+    - type: file_mode
+      path: /srv/webapp/config/database-credentials.conf
+      mode: "666"
+      label: The planted finding starts world-writable (baseline)
+
+requirements:
+  - type: file_mode
+    path: /srv/webapp/config/database-credentials.conf
+    mode: "640"
+    label: The sensitive file's permission is fixed to 640
+  - type: file_key_value
+    path: /home/student/analysis/permission-audit.txt
+    key: SENSITIVE_FILE
+    equals: "config/database-credentials.conf"
+    label: The sensitive file's relative path is recorded correctly
+  - type: file_key_value
+    path: /home/student/analysis/permission-audit.txt
+    key: ORIGINAL_MODE
+    equals: "666"
+    label: The file's original mode is recorded correctly
+
+hints:
+  - level: 1
+    text: >
+      You do not need to check every file by hand. One command searches a
+      whole tree at once for files matching a permission pattern; it is far
+      faster and more reliable than eyeballing `ls -l` output file by file.
+  - level: 2
+    text: >
+      `find /srv/webapp -type f -perm -002` lists every regular file with the
+      world-write bit set, wherever it is in the tree. Static files in
+      `public` being world-*readable* is normal for a web server and is not
+      what you are looking for — you specifically want world-*writable*.
+  - level: 3
+    text: >
+      `find /srv/webapp -type f -perm -002` returns exactly one path:
+      `/srv/webapp/config/database-credentials.conf`. Its mode before your
+      fix is `666`. Write `config/database-credentials.conf` (not the leading
+      `/srv/webapp/`) and `666` into the worksheet, then
+      `chmod 640 /srv/webapp/config/database-credentials.conf`.
+
+references:
+  - title: find(1) — Linux manual page
+    url: https://man7.org/linux/man-pages/man1/find.1.html
+  - title: "CWE-732: Incorrect Permission Assignment for Critical Resource"
+    url: https://cwe.mitre.org/data/definitions/732.html
+
+skills:
+  - security.permissions.harden
+  - linux.files.search
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - general-security-concepts
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - security-principles

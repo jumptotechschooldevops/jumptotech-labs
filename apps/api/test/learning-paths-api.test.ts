@@ -161,8 +161,8 @@ describe('GET /api/learning-paths', () => {
     const res = await request(app).get('/api/learning-paths').set(as(ALICE));
 
     expect(res.status).toBe(200);
-    expect(res.body.data.count).toBe(1);
-    const [summary] = res.body.data.learningPaths;
+    expect(res.body.data.count).toBe(2);
+    const summary = res.body.data.learningPaths.find((path: { id: string }) => path.id === 'devops-engineer');
     expect(summary).toMatchObject({ id: 'devops-engineer', title: 'DevOps Engineer' });
     expect(summary.totals).toMatchObject({
       stages: devops().stages.length,
@@ -393,7 +393,7 @@ describe('/health', () => {
   it('reports the learning paths it loaded and any it refused', async () => {
     const { app } = harness();
     const res = await request(app).get('/health');
-    expect(res.body.data).toMatchObject({ learningPathsLoaded: 1, learningPathLoadErrors: [] });
+    expect(res.body.data).toMatchObject({ learningPathsLoaded: 2, learningPathLoadErrors: [] });
   });
 });
 

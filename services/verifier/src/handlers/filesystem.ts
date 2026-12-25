@@ -95,7 +95,20 @@ export const fileContains: SandboxVerifierHandler<'file_contains'> = {
     // file must contain is the answer, and a decoy it must not contain is a
     // hint. The label says what the check is about.
     const content = read.content;
-    const missing = requirement.contains.filter((fragment) => !content.includes(fragment));
+    if (requirement.exact_lines_final) {
+      const normalize = (line: string) => line.trim().replace(/[ \t]+/g, ' ');
+      const lines = content.split('\n').map(normalize).filter(line => line && !line.startsWith('#'));
+      const expected = requirement.contains.map(normalize);
+      const final = expected.pop();
+      if (!final || lines.pop() !== final || lines.length !== expected.length) {
+        return fail('Check the active rule count and final rule');
+      }
+      lines.sort();
+      if (expected.sort().some((line, index) => line !== lines[index])) {
+        return fail('Check for missing, duplicate or unexpected rules');
+      }
+    }
+    const missing = requirement.exact_lines_final ? [] : requirement.contains.filter((fragment) => !content.includes(fragment));
     if (missing.length > 0) {
       return fail(
         `'${requirement.path}' is missing ${missing.length} of the ${requirement.contains.length} things this check looks for`,

@@ -1,0 +1,126 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 4 — SOC Operations. A synthetic email saved as plain text, with no
+# real sender, domain, or link — fictional throughout.
+# ---------------------------------------------------------------------------
+id: CYB-018
+slug: cyb-018-phishing-email-investigation
+title: Phishing Email Investigation
+track: cybersecurity
+topic: soc-operations
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-016
+
+story: >
+  An employee forwarded a suspicious email to the SOC mailbox with the
+  subject "is this real??" before clicking anything in it. The email is
+  saved for you at `/home/student/inbox/reported-email.txt`, headers and
+  all. Your job is to read it the way an analyst does — headers first, body
+  second — decide whether it is phishing, and contain it.
+
+objectives:
+  - Read raw email headers and spot a sender/reply-to mismatch
+  - Identify a spoofed display name versus the actual sending domain
+  - Recognise urgency and authority language as social-engineering indicators
+  - Extract the actual destination domain of a disguised link
+  - Contain a confirmed phishing email by moving it out of the inbox
+
+task:
+  summary: Analyze the reported email's headers and body, record the indicators, and quarantine it.
+  description: >
+    Open `/home/student/inbox/reported-email.txt` and read the full header
+    block before the body — the `From`, `Reply-To`, and the link URL are
+    what matter here, not just how the message reads.
+
+    The display name claims to be from JumpToTech Bank's own IT department,
+    but the address behind it, and the address replies actually go to, are
+    not a JumpToTech Bank domain. The link in the body is displayed as one
+    thing but actually points somewhere else — the real destination is in
+    the raw `href`-style text, not the words shown on screen.
+
+    Write your findings to `/home/student/analysis/phishing-analysis.txt`
+    (already exists, blank): the actual sending domain (not the display
+    name), and the actual destination domain the link points to.
+
+    Then contain it: move `/home/student/inbox/reported-email.txt` to
+    `/home/student/quarantine/reported-email.txt`. The inbox must no longer
+    contain the file once you are done.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/inbox/reported-email.txt
+      label: The reported email is present in the inbox
+
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/phishing-analysis.txt
+    key: SENDER_DOMAIN
+    equals: "secure-jtt-verify.example"
+    ignore_case: true
+    label: The actual sending domain is identified correctly
+  - type: file_key_value
+    path: /home/student/analysis/phishing-analysis.txt
+    key: LINK_DESTINATION_DOMAIN
+    equals: "account-verify.evil-phish.example"
+    ignore_case: true
+    label: The actual link destination domain is identified correctly
+  - type: path_absent
+    path: /home/student/inbox/reported-email.txt
+    label: The email has been removed from the inbox
+  - type: file_contains
+    path: /home/student/quarantine/reported-email.txt
+    contains: ["secure-jtt-verify.example", "https://account-verify.evil-phish.example/login"]
+    label: The email was moved to quarantine, not deleted
+
+hints:
+  - level: 1
+    text: >
+      The display name on an email is whatever the sender typed — it proves
+      nothing. The domain after the `@` in the `From` header, and the
+      domain in `Reply-To`, are harder to fake convincingly and are what you
+      should trust instead.
+  - level: 2
+    text: >
+      Look at the raw `From:` and `Reply-To:` header lines near the top of
+      the file for the real sending domain. For the link, the body shows
+      display text like "Verify your account here" followed by the real URL
+      in parentheses or brackets — that bracketed URL is where a click
+      actually goes.
+  - level: 3
+    text: >
+      `SENDER_DOMAIN=secure-jtt-verify.example` (from the `From:` and
+      `Reply-To:` header lines — not `jumptotech.com`, which only appears in
+      the display name). `LINK_DESTINATION_DOMAIN=account-verify.evil-phish.example`
+      (the real URL behind the "Verify your account" link text). Then
+      `mv /home/student/inbox/reported-email.txt
+      /home/student/quarantine/reported-email.txt`.
+
+references:
+  - title: "CISA — Recognizing and Avoiding Email Scams"
+    url: https://www.cisa.gov/topics/cyber-threats-and-advisories
+  - title: "MITRE ATT&CK — T1566.002: Phishing: Spearphishing Link"
+    url: https://attack.mitre.org/techniques/T1566/002/
+
+skills:
+  - security.phishing.analyze
+  - security.incident.contain
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

@@ -1,0 +1,278 @@
+# The Cybersecurity Analyst learning path — a second, non-flagship path.
+#
+# This is the intended, recommended sequence for a student preparing for an
+# entry-level Cybersecurity Analyst / SOC Analyst Tier 1 role, or studying for
+# CompTIA Security+, ISC2 CC or Microsoft SC-200. It reuses the existing
+# Linux and Networking labs for the command-line and protocol foundations
+# every security analyst needs, then walks through the four Cybersecurity
+# track modules in order.
+#
+# This path is not the flagship path (`devops-engineer` is — see
+# catalog-validation.ts's FLAGSHIP_LEARNING_PATH_ID) and does not need to
+# place every catalog lab: it places the labs relevant to this specific
+# career outcome, in the order a beginner should meet them. The Cybersecurity
+# track's labs are also placed in the DevOps Engineer path (as an optional
+# stage), which is a platform-wide rule, not a statement that this is a
+# DevOps specialism.
+#
+# See docs/cybersecurity-expansion/05-cybersecurity-architecture.md.
+
+id: cybersecurity-analyst
+title: Cybersecurity Analyst
+summary: >-
+  From the Linux and networking fundamentals every analyst needs, through risk
+  identification, Linux and network hardening, to SOC-style incident investigation —
+  the skills an entry-level Security Analyst or SOC Analyst Tier 1 uses every day.
+audience: >-
+  Beginners preparing for an entry-level Cybersecurity Analyst, SOC Analyst Tier 1,
+  or Security Operations Analyst role, and anyone studying for CompTIA Security+,
+  ISC2 CC, or Microsoft SC-200. Some comfort with a Linux command line is helpful
+  but not assumed — the first stage builds it from scratch.
+outcomes:
+  - Operate confidently on a Linux server from the command line
+  - Read and reason about IP addressing, protocol layers, and connection state
+  - Identify common security risks in file permissions, accounts, and configuration
+  - Harden SSH, sudo policy, and Linux account management against real findings
+  - Classify and triage network traffic, firewall policy, and DNS evidence
+  - Investigate, correlate, and contain a security incident from log evidence alone
+  - Prioritize a mixed queue of alerts and produce an incident report a Tier 2 analyst can act on
+
+stages:
+  # ---------------------------------------------------------------------------
+  - id: linux-foundations
+    title: Linux Foundations
+    summary: >-
+      The command-line skills every later investigation assumes — files, permissions,
+      accounts, and processes on a real Linux sandbox.
+    why: >-
+      Every security investigation on this path happens from a shell. Before reading
+      a log or fixing a permission for real, you need to be fast and certain with the
+      basics these labs teach.
+    objectives:
+      - Navigate a filesystem and manage files and directories from the shell
+      - Read and set exact file permissions
+      - Create and inspect user and group accounts
+      - Find, inspect, and signal a running process
+    skills:
+      - linux.filesystem
+      - linux.permissions
+      - linux.users-groups
+      - linux.processes
+    labs:
+      - lab: LINUX-001
+        skills: [linux.filesystem]
+        why: Creating, moving, and organizing files from the shell — the baseline for every later lab.
+      - lab: LINUX-002
+        skills: [linux.permissions]
+        why: Reading and setting exact permission bits, the skill every risk lab in this path depends on.
+      - lab: LINUX-003
+        skills: [linux.users-groups]
+        why: Creating accounts and groups, and reasoning about shared access — needed before account-review labs make sense.
+      - lab: LINUX-004
+        skills: [linux.processes]
+        why: Finding a process by name and signaling it — needed before process-investigation labs make sense.
+
+  # ---------------------------------------------------------------------------
+  - id: networking-foundations
+    title: Networking Foundations
+    summary: >-
+      Addressing, protocol layers, listening sockets, and log investigation — the
+      networking vocabulary every network-security and log-analysis lab assumes.
+    why: >-
+      You cannot classify traffic, review a firewall policy, or investigate a DNS log
+      without first knowing what a port, a layer, and a listening socket actually are.
+    objectives:
+      - Read subnets, host ranges, and address classification
+      - Tell a DNS failure apart from a connection refusal apart from a routing failure
+      - List listening sockets and identify which port a service holds
+      - Search and filter a log file for one specific piece of evidence
+    prerequisites:
+      - stage: linux-foundations
+        kind: recommended
+    skills:
+      - networking.ip-addressing
+      - networking.layers
+      - networking.ports
+      - linux.logs
+    labs:
+      - lab: NET-002
+        skills: [networking.ip-addressing]
+        why: CIDR, subnet masks, and public/private classification — the vocabulary every later network-security lab uses.
+      - lab: NET-003
+        skills: [networking.layers]
+        why: Tells an application-layer refusal apart from a network failure — the same reasoning an incident triage lab needs.
+      - lab: NET-004
+        skills: [networking.layers]
+        why: How a packet finds a neighbour at the link layer — required before NET-005, and useful context for later traffic-classification work.
+      - lab: NET-005
+        skills: [networking.layers]
+        why: Why one destination is reachable and another is not — required before the socket-inventory lab below.
+      - lab: NET-006
+        skills: [networking.ports]
+        why: Builds a full socket inventory by protocol, port, bind address, and state.
+      - lab: LINUX-005
+        skills: [networking.ports]
+        why: Managing services — required before LINUX-006, and the operational skill behind "stop the service, not just the symptom."
+      - lab: LINUX-006
+        skills: [networking.ports]
+        why: Reads a host's own interfaces, addresses, and listening ports directly, from the box being investigated.
+      - lab: LINUX-007
+        skills: [linux.logs]
+        why: Searches a log for one specific fact and records it as evidence — the exact pattern every Cybersecurity track log lab repeats.
+
+  # ---------------------------------------------------------------------------
+  - id: security-fundamentals
+    title: Security Fundamentals
+    summary: >-
+      Risk identification, the CIA triad, login-event analysis, permission investigation,
+      and account-change review — the first module of the Cybersecurity track.
+    why: >-
+      Before investigating a real incident, an analyst needs the fundamentals that let
+      them recognise one: what counts as a risk, which triad element an incident breaks,
+      and how to tell a normal account from a rogue one.
+    objectives:
+      - Identify and remediate common permission-based security risks
+      - Classify a real incident against Confidentiality, Integrity, and Availability
+      - Find a brute-force compromise in an authentication log
+      - Search a directory tree for a dangerous permission among many normal ones
+      - Compare a live account list against a trusted baseline
+    prerequisites:
+      - stage: linux-foundations
+        kind: required
+      - stage: networking-foundations
+        kind: recommended
+    skills:
+      - security.fundamentals
+    labs:
+      - lab: CYB-001
+        skills: [security.fundamentals]
+        why: Finds and fixes three planted permission risks on a synthetic host — the entry point for the whole track.
+      - lab: CYB-002
+        skills: [security.fundamentals]
+        why: Classifies three real incident narratives against the CIA triad, the vocabulary the rest of the path assumes.
+      - lab: CYB-003
+        skills: [security.fundamentals]
+        why: Finds a brute-force compromise in an authentication log by source IP, attempt count, and compromised account.
+      - lab: CYB-004
+        skills: [security.fundamentals]
+        why: Searches a realistic directory tree for the one world-writable file among many normal ones.
+      - lab: CYB-005
+        skills: [security.fundamentals]
+        why: Compares a live account list against a trusted baseline and contains a rogue UID-0 backdoor account.
+
+  # ---------------------------------------------------------------------------
+  - id: linux-security
+    title: Linux Security
+    summary: >-
+      SSH hardening, sudo policy, process investigation, and a multi-stage Linux
+      incident capstone — the second module of the Cybersecurity track.
+    why: >-
+      Most SOC Tier 1 findings on Linux hosts are one of these four: a weak auth log
+      pattern, a risky SSH default, an unexpected process, or too much sudo access.
+    objectives:
+      - Distinguish credential spraying from a single-account brute force
+      - Harden an sshd_config against real penetration-test findings
+      - Find and terminate an unexpected process before documenting it
+      - Restrict a sudoers grant to exactly the command a service account needs
+      - Trace an incident from initial access through to removed persistence
+    prerequisites:
+      - stage: security-fundamentals
+        kind: required
+    skills:
+      - security.linux-hardening
+    labs:
+      - lab: CYB-006
+        skills: [security.linux-hardening]
+        why: Distinguishes a credential-spraying pattern from a single-account brute force in an SSH log.
+      - lab: CYB-007
+        skills: [security.linux-hardening]
+        why: Hardens a real sshd_config against four findings from a penetration test report.
+      - lab: CYB-008
+        skills: [security.linux-hardening]
+        why: Finds and terminates an unexpected process hiding in a dot-directory before documenting it.
+      - lab: CYB-009
+        skills: [security.linux-hardening]
+        why: Restricts an overly broad sudoers grant to exactly the one command a service account needs.
+      - lab: CYB-010
+        skills: [security.linux-hardening]
+        why: Module capstone — traces initial access through two persistence mechanisms and removes both.
+
+  # ---------------------------------------------------------------------------
+  - id: network-security
+    title: Network Security
+    summary: >-
+      Traffic classification, firewall policy, DNS investigation, segmentation, and
+      a network-incident triage capstone — the third module of the Cybersecurity track.
+    why: >-
+      Network evidence tells a different part of the story than host evidence does —
+      which protocols are in use, which policy actually governs traffic, and which
+      source is probing before it breaches.
+    objectives:
+      - Classify network traffic by service and flag an insecure legacy protocol
+      - Rewrite a firewall policy to deny by default
+      - Recognise a DNS beaconing pattern by its regularity
+      - Apply least-access reasoning to network segmentation
+      - Correlate a port scan with a subsequent breach and apply a stated triage rule
+    prerequisites:
+      - stage: networking-foundations
+        kind: required
+      - stage: security-fundamentals
+        kind: required
+    skills:
+      - security.network-defense
+    labs:
+      - lab: CYB-011
+        skills: [security.network-defense]
+        why: Classifies a connection log by service and flags the one insecure legacy protocol present.
+      - lab: CYB-012
+        skills: [security.network-defense]
+        why: Rewrites a firewall policy to deny by default after finding an overly broad allow-all rule.
+      - lab: CYB-013
+        skills: [security.network-defense]
+        why: Recognises a DNS beaconing pattern by its regularity and counts the exact indicator.
+      - lab: CYB-014
+        skills: [security.network-defense]
+        why: Applies least-access reasoning to isolate one network zone without breaking a legitimate cross-zone path.
+      - lab: CYB-015
+        skills: [security.network-defense]
+        why: Module capstone — correlates a port scan with a successful breach across two logs and applies a stated triage rule.
+
+  # ---------------------------------------------------------------------------
+  - id: soc-operations
+    title: SOC Operations
+    summary: >-
+      Alert prioritization, cross-system correlation, phishing investigation, timeline
+      reconstruction, and a full first-shift capstone — the fourth and final module.
+    why: >-
+      This is the job itself: a queue of alerts that are not equally urgent, evidence
+      spread across systems that only means something once correlated, and a shift
+      that ends with an active threat actually stopped, not just described.
+    objectives:
+      - Prioritize a mixed alert queue by a stated rule rather than by instinct
+      - Correlate authentication events across two systems into one incident
+      - Unmask a phishing email's real sender and link destination, then contain it
+      - Reconstruct an attack timeline from evidence spread across multiple sources
+      - Triage, remediate, and report on a live incident end to end
+    prerequisites:
+      - stage: linux-security
+        kind: required
+      - stage: network-security
+        kind: required
+    skills:
+      - security.soc-operations
+    labs:
+      - lab: CYB-016
+        skills: [security.soc-operations]
+        why: Prioritizes five alerts by a stated rule instead of by volume or instinct.
+      - lab: CYB-017
+        skills: [security.soc-operations]
+        why: Correlates two individually minor authentication logs by a shared indicator into one credential-stuffing incident.
+      - lab: CYB-018
+        skills: [security.soc-operations]
+        why: Reads raw email headers to unmask a spoofed sender and disguised link, then quarantines the message.
+      - lab: CYB-019
+        skills: [security.soc-operations]
+        why: Merges four evidence sources by timestamp into one correctly ordered attack timeline.
+      - lab: CYB-020
+        skills: [security.soc-operations]
+        why: Final capstone — triages a live alert queue, stops an active malicious process, blocks its source, and files the report.

@@ -1,0 +1,117 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 1 — Security Fundamentals. Synthetic authentication log only.
+# ---------------------------------------------------------------------------
+id: CYB-003
+slug: cyb-003-suspicious-login-event-analysis
+title: Suspicious Login Event Analysis
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 30
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-002
+  - LINUX-007
+
+story: >
+  The on-call engineer for JumpToTech Bank's internal admin portal has
+  escalated a report: one account logged in successfully at an unusual hour.
+  Your job is to decide whether this was the account owner or an attacker who
+  had been trying for a while, using nothing but the authentication log.
+
+objectives:
+  - Separate a brute-force pattern from ordinary login noise in a log
+  - Identify the source IP address behind a sequence of failed logins
+  - Count failed attempts leading up to a successful login
+  - Identify which account was actually compromised, not just targeted
+
+task:
+  summary: Find the brute-force pattern in the login log, then identify the attacker's IP, the number of failed attempts, and the compromised account.
+  description: >
+    The log is at `/var/log/jumptotech/auth-events.log`. It is world-readable,
+    so nothing here needs elevated privileges. It contains normal login
+    activity from several accounts, mixed with one attack.
+
+    One source IP address made many `FAILED` login attempts against one
+    account in quick succession, immediately followed by a `SUCCESS` from the
+    *same* IP address against the *same* account. That is the compromise.
+    A second IP address also has a couple of failed logins against a
+    different account — that one never succeeds, and is not what you are
+    looking for.
+
+    Write your findings to `/home/student/analysis/incident.txt`, which
+    already exists with three blank answer lines: the attacker's IP address,
+    the number of `FAILED` attempts that preceded the successful login (not
+    counting the success itself), and the account name that was compromised.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /var/log/jumptotech/auth-events.log
+      label: The authentication log is present
+
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/incident.txt
+    key: ATTACKER_IP
+    equals: "203.0.113.77"
+    label: The attacker's IP address is correct
+  - type: file_key_value
+    path: /home/student/analysis/incident.txt
+    key: FAILED_ATTEMPTS
+    equals: "9"
+    label: The number of failed attempts is correct
+  - type: file_key_value
+    path: /home/student/analysis/incident.txt
+    key: COMPROMISED_ACCOUNT
+    equals: "mgarcia"
+    ignore_case: true
+    label: The compromised account is correct
+
+hints:
+  - level: 1
+    text: >
+      Grep for the word `FAILED` first to see how many there are and where
+      they cluster. A brute force does not look like one failed login — it
+      looks like a run of them from the same place, against the same target.
+  - level: 2
+    text: >
+      `grep FAILED /var/log/jumptotech/auth-events.log` shows every failed
+      attempt with its source IP and target account. `grep -c` on one IP
+      address narrows it to a count. The account that matters is the one
+      whose next line after the failures is a `SUCCESS` from the same IP —
+      not just any account that appears in a FAILED line.
+  - level: 3
+    text: >
+      `grep 203.0.113.77 /var/log/jumptotech/auth-events.log` shows every
+      line from that address: nine `FAILED` lines against `mgarcia`,
+      immediately followed by one `SUCCESS` line also against `mgarcia`. The
+      other suspicious IP in the log never has a matching success line, which
+      is how you rule it out.
+
+references:
+  - title: "NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide"
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+  - title: grep(1) — Linux manual page
+    url: https://man7.org/linux/man-pages/man1/grep.1.html
+
+skills:
+  - security.logs.authentication
+  - security.incident.identify-source
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

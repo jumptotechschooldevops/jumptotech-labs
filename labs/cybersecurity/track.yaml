@@ -1,0 +1,15 @@
+# Optional track metadata. The track itself exists because labs declare it;
+# this file only says how it should be presented in the catalog.
+#
+# This track teaches defensive security analysis — SOC Tier 1 / Security
+# Analyst skills — on top of the Linux and Networking fundamentals those
+# tracks already teach. Every lab here uses the `linux` sandbox provider and
+# synthetic, fictional evidence: no live external targets, no real
+# credentials, no offensive tooling.
+#
+# `order: 50` places it after Linux (not numbered), Kubernetes (10), Docker
+# (20), Networking (30), AWS (40) — a student arrives here once they can
+# already operate a shell, which every lab in this track assumes.
+title: Cybersecurity
+tagline: Investigate, triage and respond to security incidents — SOC Analyst and Security+ skills on real evidence.
+order: 50

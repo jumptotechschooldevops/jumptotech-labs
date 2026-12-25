@@ -1,0 +1,126 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 3 — Network Security. Synthetic network zone configuration only.
+# ---------------------------------------------------------------------------
+id: CYB-014
+slug: cyb-014-network-segmentation-analysis
+title: Network Segmentation Analysis
+track: cybersecurity
+topic: network-security
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-012
+
+story: >
+  JumpToTech Bank's branch network diagram shows three zones sharing one
+  flat network: `finance` (payment processing), `staff` (employee
+  workstations) and `guest` (the public Wi-Fi in the lobby). Right now,
+  nothing stops a device on the guest network from reaching the finance
+  zone directly. A branch auditor wants to know which zones should be
+  isolated from which, and wants the configuration to actually say so.
+
+objectives:
+  - Read a network zone map and reason about trust boundaries between zones
+  - Decide which zone pairs must be isolated and which may legitimately communicate
+  - Apply the principle of least access between network segments
+  - Express a segmentation decision in configuration, not just in a diagram
+
+task:
+  summary: Decide which zones must be isolated from each other, and configure the zone map to enforce it.
+  description: >
+    Read `/etc/jumptotech/network-zones.conf` and
+    `/opt/audit/segmentation-notes.txt` first. The notes explain what each
+    zone is for.
+
+    The `guest` zone has no legitimate reason to reach `finance` at all, and
+    no legitimate reason to reach `staff` either — guest Wi-Fi should only
+    reach the internet, never another internal zone. `staff` does need to
+    reach `finance` (employees use the payment application), so that path
+    must stay open.
+
+    Edit `/etc/jumptotech/network-zones.conf` so that:
+    - the `guest` zone's `isolated` setting is `true`
+    - the `staff` zone's `isolated` setting stays `false`
+    - the `finance` zone's `isolated` setting stays `false`
+
+    (`isolated=true` means this zone cannot initiate connections to any
+    other internal zone; it says nothing about `finance` or `staff`
+    directly, because isolating the `guest` zone on its own is what closes
+    the direct path the auditor found.)
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/audit/segmentation-notes.txt
+      label: The segmentation notes are present
+    - type: file_contains
+      path: /etc/jumptotech/network-zones.conf
+      contains: ["zone=guest", "isolated=false"]
+      label: The guest zone starts unisolated (baseline)
+
+requirements:
+  - type: file_key_value
+    path: /etc/jumptotech/network-zones.conf
+    key: guest.isolated
+    equals: "true"
+    separator: "="
+    label: The guest zone is isolated from other internal zones
+  - type: file_key_value
+    path: /etc/jumptotech/network-zones.conf
+    key: staff.isolated
+    equals: "false"
+    separator: "="
+    label: The staff zone remains able to reach finance
+  - type: file_key_value
+    path: /etc/jumptotech/network-zones.conf
+    key: finance.isolated
+    equals: "false"
+    separator: "="
+    label: The finance zone's own isolation setting is left as-is
+
+hints:
+  - level: 1
+    text: >
+      Segmentation is not "isolate everything" — it is "isolate the zones
+      that have no legitimate reason to talk to each other." One of the
+      three zones here has no legitimate reason to reach anything internal
+      at all.
+  - level: 2
+    text: >
+      Each zone in the file has its own `<zone>.isolated=<true|false>` line.
+      Only the `guest` zone's value needs to change. Changing `staff` or
+      `finance` would break the one legitimate cross-zone path the notes
+      describe.
+  - level: 3
+    text: >
+      Change exactly one line: `guest.isolated=false` becomes
+      `guest.isolated=true`. Leave `staff.isolated=false` and
+      `finance.isolated=false` exactly as they are.
+
+references:
+  - title: "NIST SP 800-41 Rev. 1 — Guidelines on Firewalls and Firewall Policy"
+    url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  - title: "CISA — Network Segmentation Guidance"
+    url: https://www.cisa.gov/topics/cyber-threats-and-advisories
+
+skills:
+  - security.network.segmentation
+  - security.network.least-access
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-architecture
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - network-security

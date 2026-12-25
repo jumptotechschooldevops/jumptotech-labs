@@ -1,0 +1,111 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 4 — SOC Operations. Synthetic alert queue only.
+# ---------------------------------------------------------------------------
+id: CYB-016
+slug: cyb-016-security-alert-prioritization
+title: Security Alert Prioritization
+track: cybersecurity
+topic: soc-operations
+difficulty: intermediate
+level: practice
+duration_minutes: 25
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-010
+  - CYB-015
+
+story: >
+  Your SOC queue has five open alerts and you can only work one first. A
+  Tier 1 analyst's job is not to work them in the order they arrived — it is
+  to work the one that represents the most real, most urgent risk right
+  now. Three of these five alerts are noise or low-impact; two look similar
+  on the surface but are not equally urgent.
+
+objectives:
+  - Read a queue of alerts and extract the facts that matter for prioritization
+  - Distinguish alert volume (how loud it is) from alert impact (how bad it is)
+  - Apply a stated prioritization rule consistently rather than by feel
+  - Justify a prioritization decision with the specific fact that drives it
+
+task:
+  summary: Read five alerts, apply the stated prioritization rule, and identify which one to work first.
+  description: >
+    The alert queue is `/home/student/alerts/alert-queue.txt`, with alerts
+    `ALERT-001` through `ALERT-005`, each a few lines describing what fired
+    and what asset it affects.
+
+    Read `/opt/audit/prioritization-rule.txt` for the rule JumpToTech's SOC
+    actually uses. It ranks by asset criticality first and confirmed impact
+    second — not by how many times an alert fired, and not by which alert
+    looks scariest in its description.
+
+    Write your answer to `/home/student/analysis/priority-decision.txt`
+    (already exists, blank): the id of the alert to work first, and the one
+    short reason the rule gives for ranking it above the others.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/alerts/alert-queue.txt
+      label: The alert queue is present
+    - type: file_exists
+      path: /opt/audit/prioritization-rule.txt
+      label: The prioritization rule is present
+
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/priority-decision.txt
+    key: TOP_PRIORITY_ALERT
+    equals: "ALERT-003"
+    label: The correct top-priority alert is identified
+  - type: file_key_value
+    path: /home/student/analysis/priority-decision.txt
+    key: REASON
+    equals: "confirmed_impact_on_critical_asset"
+    ignore_case: true
+    label: The stated reason matches the prioritization rule
+
+hints:
+  - level: 1
+    text: >
+      Ignore how many times each alert fired — that is volume, not impact.
+      Read each alert for two specific facts: which asset it touches, and
+      whether the impact is confirmed or only suspected.
+  - level: 2
+    text: >
+      `/opt/audit/prioritization-rule.txt` ranks by asset criticality first.
+      Two alerts touch a "critical" asset; of those two, only one has
+      confirmed impact rather than merely suspicious activity. That is the
+      one the rule puts first.
+  - level: 3
+    text: >
+      `ALERT-003` touches a critical asset (the payments database) and has
+      confirmed impact (data was actually exfiltrated, not just an alert
+      that fired). Write `TOP_PRIORITY_ALERT=ALERT-003` and
+      `REASON=confirmed_impact_on_critical_asset`.
+
+references:
+  - title: "NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide"
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+  - title: "FIRST — Common Vulnerability Scoring System (CVSS) overview"
+    url: https://www.first.org/cvss/
+
+skills:
+  - security.soc.alert-triage
+  - security.soc.prioritization
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - security-operations

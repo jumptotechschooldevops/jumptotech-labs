@@ -1,0 +1,158 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+#
+# Module 1 — Security Fundamentals. All evidence below is synthetic, created
+# by setup/seed.sh inside this session's own disposable sandbox. No live
+# target, no real credential, no production system.
+# ---------------------------------------------------------------------------
+id: CYB-001
+slug: cyb-001-identify-security-risks
+title: Identify Security Risks
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 25
+
+environment:
+  provider: linux
+
+prerequisites:
+  - LINUX-002
+
+story: >
+  JumpToTech Bank's `finance-app` release host failed its quarterly security
+  review. The reviewer's notes are short on detail — "permissions are a mess,
+  check it yourself" — and it is now your job to find exactly what is wrong
+  before the next audit.
+
+  Three things are usually wrong on a host like this: a file anyone can
+  modify, a program that runs with more privilege than it should, and a
+  secret sitting in a place more people can read than need to. You will find
+  one of each.
+
+objectives:
+  - Recognise a world-writable file as a risk, not just an odd permission
+  - Recognise an unnecessary SUID bit on a script as a privilege-escalation risk
+  - Recognise a plaintext credential in an over-permissive file as an exposure risk
+  - Remediate each finding with the minimum correct permission
+  - Record findings in a short, factual risk report
+
+task:
+  summary: Find and fix three permission-based risks on the finance-app host, then record what you found.
+  description: >
+    Everything lives under `/opt/finance-app`, which already exists. You have
+    passwordless `sudo` in this sandbox, which permission remediation needs.
+
+    Find the file that anyone on the system can write to, and fix it so only
+    the owner can read or write it and no one else can touch it at all
+    (`640` is not strict enough here — this file is never read by a group;
+    set it to `600`).
+
+    Find the script that runs with the permissions of its owner rather than
+    the person running it (look for the SUID bit) and remove that bit, while
+    leaving the file otherwise executable by its owner and group and
+    readable by everyone (`750`).
+
+    Find the file that holds a plaintext credential and is readable by every
+    account on the host. Restrict it so only the owner can read or write it
+    (`600`).
+
+    Finally, write your findings to `/home/student/findings/risk-report.txt`.
+    It already exists as an empty worksheet with three blank answer lines.
+    Fill in the **filename** (not the full path) you fixed for each risk,
+    exactly as the lines are labelled.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/finance-app/release-notes.txt
+      label: release-notes.txt is present
+    - type: file_exists
+      path: /opt/finance-app/scripts/backup.sh
+      label: backup.sh is present
+    - type: file_exists
+      path: /opt/finance-app/config/app.env
+      label: app.env is present
+    - type: file_mode
+      path: /opt/finance-app/release-notes.txt
+      mode: "666"
+      label: release-notes.txt starts world-writable (baseline)
+
+requirements:
+  - type: file_mode
+    path: /opt/finance-app/release-notes.txt
+    mode: "600"
+    label: The world-writable file's permission is corrected
+  - type: file_mode
+    path: /opt/finance-app/scripts/backup.sh
+    mode: "750"
+    special_bits: exact
+    label: The unexpected SUID bit is removed from the backup script
+  - type: file_mode
+    path: /opt/finance-app/config/app.env
+    mode: "600"
+    label: The exposed credential file is no longer world-readable
+  - type: file_key_value
+    path: /home/student/findings/risk-report.txt
+    key: WORLD_WRITABLE_FILE
+    equals: "release-notes.txt"
+    label: The world-writable file is identified correctly
+  - type: file_key_value
+    path: /home/student/findings/risk-report.txt
+    key: SUID_SCRIPT
+    equals: "backup.sh"
+    label: The unexpected SUID script is identified correctly
+  - type: file_key_value
+    path: /home/student/findings/risk-report.txt
+    key: EXPOSED_CREDENTIAL_FILE
+    equals: "app.env"
+    label: The exposed credential file is identified correctly
+
+hints:
+  - level: 1
+    text: >
+      You are looking for three separate things: a permission that is too
+      open for writing, a permission bit that grants extra privilege when a
+      program runs, and a permission that is too open for reading. `ls -l`
+      shows all three at once if you look in the right directories.
+  - level: 2
+    text: >
+      `ls -lR /opt/finance-app` lists everything recursively with its mode.
+      The SUID bit shows as an `s` in the owner's execute position instead of
+      `x`. A mode of `666` or `777` on a regular file is almost never
+      intentional. `cat` the files you find suspicious — a file with a
+      credential in it will say so in plain text.
+  - level: 3
+    text: >
+      `chmod 600 /opt/finance-app/release-notes.txt`,
+      `chmod 750 /opt/finance-app/scripts/backup.sh` (this alone clears the
+      SUID bit because the new mode has no setuid component), and
+      `chmod 600 /opt/finance-app/config/app.env`. Then open
+      `/home/student/findings/risk-report.txt` with an editor and fill in the
+      three `KEY=value` lines with the bare filenames.
+
+references:
+  - title: chmod(1) — Linux manual page
+    url: https://man7.org/linux/man-pages/man1/chmod.1.html
+  - title: "CWE-732: Incorrect Permission Assignment for Critical Resource"
+    url: https://cwe.mitre.org/data/definitions/732.html
+  - title: "CWE-798: Use of Hard-coded Credentials"
+    url: https://cwe.mitre.org/data/definitions/798.html
+
+skills:
+  - security.risk.identify
+  - security.permissions.harden
+  - linux.files.permissions
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - general-security-concepts
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - security-principles

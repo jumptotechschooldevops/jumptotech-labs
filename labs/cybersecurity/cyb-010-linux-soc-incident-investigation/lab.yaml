@@ -1,0 +1,147 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 2 — Linux Security (capstone). Synthetic multi-stage incident:
+# initial access, then two persistence mechanisms. All evidence is seeded;
+# no real backdoor, key pair or remote host is involved.
+# ---------------------------------------------------------------------------
+id: CYB-010
+slug: cyb-010-linux-soc-incident-investigation
+title: Linux SOC Incident Investigation
+track: cybersecurity
+topic: linux-security
+difficulty: advanced
+level: challenge
+duration_minutes: 45
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-006
+  - CYB-008
+  - CYB-009
+
+story: >
+  This is the Module 2 capstone. A full incident, not a single symptom:
+  JumpToTech Bank's build host was compromised through one account's weak
+  password, and whoever got in left themselves two separate ways back in
+  before anyone noticed. You have passwordless `sudo`, which full remediation
+  needs.
+
+objectives:
+  - Trace an incident from initial access through to the persistence it left behind
+  - Recognise an unauthorized SSH key added to an authorized_keys file
+  - Recognise a scheduled job as a persistence mechanism, not routine automation
+  - Remove each persistence mechanism without breaking anything legitimate
+  - Produce a short incident report that identifies the root cause
+
+task:
+  summary: Trace the initial access in the log, then find and remove both persistence mechanisms the attacker left behind.
+  description: >
+    Work on synthetic copies of the key and cron files in /opt/audit. No job runs.
+
+    Start with `/var/log/jumptotech/incident-auth.log`. It shows how the
+    attacker got in. Find the source IP and the account it compromised.
+
+    Then find what the attacker did with that access. Two things were
+    planted on this host, and only one of them belongs:
+
+    `/opt/audit/ssh/authorized_keys` has two key lines. One is the real,
+    long-standing deploy key (it has `deploy@jumptotech` as its comment).
+    The other was added by the attacker. Remove only the attacker's line and
+    leave the legitimate key in place.
+
+    `/opt/audit/jumptotech-backdoor` is a scheduled job that does not belong
+    on this host at all — it was planted entirely by the attacker, with no
+    legitimate content mixed in. Remove the file.
+
+    Finally, write your incident summary to
+    `/home/student/findings/incident-report.txt` (already exists, blank):
+    the initial-access source IP, and the account name that was compromised.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /var/log/jumptotech/incident-auth.log
+      label: The incident authentication log is present
+    - type: file_contains
+      path: /opt/audit/ssh/authorized_keys
+      contains: ["deploy@jumptotech", "attacker-persistence"]
+      label: Both the legitimate and rogue SSH keys are present (baseline)
+    - type: file_exists
+      path: /opt/audit/jumptotech-backdoor
+      label: The backdoor cron job is present (baseline)
+
+requirements:
+  - type: file_contains
+    path: /opt/audit/ssh/authorized_keys
+    contains: ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILongStandingDeployKeyPlaceholder deploy@jumptotech"]
+    exact_lines_final: true
+    absent: ["attacker-persistence"]
+    label: The rogue SSH key is removed and the legitimate key remains
+  - type: path_absent
+    path: /opt/audit/jumptotech-backdoor
+    label: The backdoor cron job is removed
+  - type: file_key_value
+    path: /home/student/findings/incident-report.txt
+    key: INITIAL_ACCESS_IP
+    equals: "203.0.113.99"
+    label: The initial-access IP is identified correctly
+  - type: file_key_value
+    path: /home/student/findings/incident-report.txt
+    key: COMPROMISED_ACCOUNT
+    equals: "svc-deploy"
+    ignore_case: true
+    label: The compromised account is identified correctly
+
+hints:
+  - level: 1
+    text: >
+      Work in the order an investigation actually happens: how did they get
+      in, what did they do once inside, then clean up what they left. The
+      log answers the first question; two specific files answer the second.
+  - level: 2
+    text: >
+      `grep FAILED /var/log/jumptotech/incident-auth.log` and the `SUCCESS`
+      line right after it identify the source IP and account from the
+      initial access, the same way earlier labs in this track did. For
+      persistence, `cat /opt/audit/ssh/authorized_keys` shows two lines — compare
+      their comments. `cat /opt/audit/jumptotech-backdoor` shows a job with
+      no legitimate purpose at all.
+  - level: 3
+    text: >
+      The log shows `203.0.113.99` succeeding against `svc-deploy` after
+      several failed attempts. Edit `/opt/audit/ssh/authorized_keys` to delete
+      only the line whose comment is `attacker-persistence`, keeping the
+      `deploy@jumptotech` line untouched. Run
+      `sudo rm /opt/audit/jumptotech-backdoor`. Then fill in
+      `INITIAL_ACCESS_IP=203.0.113.99` and `COMPROMISED_ACCOUNT=svc-deploy`.
+
+references:
+  - title: "NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide"
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+  - title: "MITRE ATT&CK — T1098.004: SSH Authorized Keys"
+    url: https://attack.mitre.org/techniques/T1098/004/
+  - title: "MITRE ATT&CK — T1053.003: Scheduled Task/Job: Cron"
+    url: https://attack.mitre.org/techniques/T1053/003/
+
+skills:
+  - security.incident.investigate
+  - security.incident.contain
+  - security.persistence.remove
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - incident-response

@@ -1,0 +1,121 @@
+# ---------------------------------------------------------------------------
+# JumpToTech Labs — lab definition
+# Module 1 — Security Fundamentals. Synthetic incident briefs only.
+# ---------------------------------------------------------------------------
+id: CYB-002
+slug: cyb-002-cia-triad-investigation
+title: CIA Triad Investigation
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 20
+
+environment:
+  provider: linux
+
+prerequisites:
+  - CYB-001
+
+story: >
+  JumpToTech Bank's security team is building a one-page reference for new
+  analysts: given a real incident summary, which leg of the CIA triad
+  (Confidentiality, Integrity, Availability) did it actually break? Your
+  manager has handed you three closed incident reports and wants your
+  classification before the reference goes out.
+
+objectives:
+  - Define Confidentiality, Integrity and Availability in your own words
+  - Classify a real incident narrative against the correct triad element
+  - Distinguish an incident that merely sounds severe from one that matches a specific element
+
+task:
+  summary: Read three incident briefs and classify each against the CIA triad.
+  description: >
+    Three files are waiting for you in `/home/student/incidents/`:
+    `incident-1.txt`, `incident-2.txt` and `incident-3.txt`. Each describes a
+    closed JumpToTech Bank incident.
+
+    Read all three, then open `/home/student/analysis/cia-classification.txt`
+    and fill in one classification per incident. The worksheet already has
+    the three answer lines — write exactly one word on each: `confidentiality`,
+    `integrity`, or `availability` (lowercase, no punctuation).
+
+    Only one triad element is broken per incident. If an incident mentions
+    something that sounds bad but does not match the element you are about to
+    write down, re-read it — the wording is deliberate.
+
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/incidents/incident-1.txt
+      label: incident-1.txt is present
+    - type: file_exists
+      path: /home/student/incidents/incident-2.txt
+      label: incident-2.txt is present
+    - type: file_exists
+      path: /home/student/incidents/incident-3.txt
+      label: incident-3.txt is present
+
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/cia-classification.txt
+    key: INCIDENT_1
+    equals: "availability"
+    ignore_case: true
+    label: Incident 1 is classified correctly
+  - type: file_key_value
+    path: /home/student/analysis/cia-classification.txt
+    key: INCIDENT_2
+    equals: "confidentiality"
+    ignore_case: true
+    label: Incident 2 is classified correctly
+  - type: file_key_value
+    path: /home/student/analysis/cia-classification.txt
+    key: INCIDENT_3
+    equals: "integrity"
+    ignore_case: true
+    label: Incident 3 is classified correctly
+
+hints:
+  - level: 1
+    text: >
+      Ask of each incident: did it stop someone from using something
+      (availability), did it let the wrong person see something
+      (confidentiality), or did it let something be changed without
+      authorisation (integrity)? Exactly one applies to each brief.
+  - level: 2
+    text: >
+      Incident 1 is about a service being unusable. Incident 2 is about who
+      got to see data. Incident 3 is about data being altered in a way nobody
+      authorised. Re-read each brief looking specifically for that verb.
+  - level: 3
+    text: >
+      Incident 1 — a ransomware attack that encrypted the payment server and
+      took it offline for six hours — is an availability failure: the service
+      existed and was unmodified, just unreachable. Incident 2 — a customer
+      database leaked onto a public forum — is a confidentiality failure.
+      Incident 3 — a wire transfer amount altered in transit before it
+      reached the receiving bank — is an integrity failure.
+
+references:
+  - title: "NIST SP 800-12 — An Introduction to Information Security"
+    url: https://csrc.nist.gov/pubs/sp/800/12/r1/final
+  - title: "NIST Computer Security Resource Center — Glossary: CIA Triad"
+    url: https://csrc.nist.gov/glossary
+
+skills:
+  - security.fundamentals.cia-triad
+  - security.risk.identify
+
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - general-security-concepts
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - security-principles

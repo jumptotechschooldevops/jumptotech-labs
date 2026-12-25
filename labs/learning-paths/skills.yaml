@@ -414,3 +414,17 @@ skills:
   - id: assessment.practical
     title: Practical assessment
     description: Demonstrating job-ready skills in a timed, hands-on assessment.
+
+  # --- cybersecurity (defensive security analysis) -----------------------------
+  - id: security.fundamentals
+    title: Security fundamentals
+    description: Identifying common security risks, classifying incidents against the CIA triad, and reviewing accounts and permissions for unauthorized change.
+  - id: security.linux-hardening
+    title: Linux security hardening
+    description: Reading authentication logs for attack patterns, hardening SSH and sudo policy, and investigating unexpected processes on a Linux host.
+  - id: security.network-defense
+    title: Network security defense
+    description: Classifying network traffic, reviewing firewall policy, investigating DNS logs, and reasoning about network segmentation.
+  - id: security.soc-operations
+    title: SOC operations
+    description: Prioritizing alerts, correlating authentication events across systems, investigating phishing, and reconstructing an incident timeline.

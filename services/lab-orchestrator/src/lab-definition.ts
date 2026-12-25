@@ -75,6 +75,32 @@ export const OFFICIAL_DOC_HOSTS: Record<string, readonly string[]> = {
   docker: ['docs.docker.com', 'docker.com', 'www.docker.com', 'github.com/docker'],
   aws: ['docs.aws.amazon.com', 'aws.amazon.com'],
   /*
+   * Cybersecurity's primary sources are standards and advisory bodies rather
+   * than a single vendor: NIST defines incident-handling practice, MITRE
+   * maintains ATT&CK (adversary technique taxonomy) and CWE (weakness
+   * taxonomy), CISA and CIS publish defensive guidance, IANA assigns the port
+   * numbers a traffic-classification lab reads, and FIRST maintains CVSS. The
+   * OpenSSH and Linux manual pages (shared with the `linux` track's own
+   * allowance of man7.org) are the authority for sshd_config, chmod, ps and
+   * kill — this track asks nothing of a tool that is not documented there.
+   */
+  cybersecurity: [
+    'csrc.nist.gov',
+    'attack.mitre.org',
+    'cwe.mitre.org',
+    'www.cisa.gov',
+    'cisa.gov',
+    'www.cisecurity.org',
+    'cisecurity.org',
+    'www.iana.org',
+    'iana.org',
+    'www.first.org',
+    'first.org',
+    'man7.org',
+    'www.man7.org',
+    'man.openbsd.org',
+  ],
+  /*
    * Networking is the one track whose primary sources are standards bodies
    * rather than a vendor: addressing, DHCP, NAT and DNS behaviour is *defined*
    * by the IETF and the numbers are *assigned* by IANA, so an RFC is the

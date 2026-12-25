@@ -66,6 +66,13 @@ fails the build for one that does not:
 | Docker-track verifier contracts | [docker/VERIFIER-CONTRACTS.md](docker/VERIFIER-CONTRACTS.md) |
 | DOCKER-009 manual verification procedure | [docker/DOCKER-009-MANUAL-TEST.md](docker/DOCKER-009-MANUAL-TEST.md) |
 
+### Cybersecurity track
+
+| For | Document |
+|---|---|
+| today's student assignment (existing labs only) | [cybersecurity-expansion/01-first-assignment.md](cybersecurity-expansion/01-first-assignment.md) |
+| the matching instructor guide — rubric, answers, do not share with students | [cybersecurity-expansion/02-instructor-guide.md](cybersecurity-expansion/02-instructor-guide.md) |
+
 ### Production and the private beta
 
 | Subject | Authority |
@@ -136,6 +143,8 @@ variables.
 | [aws-curriculum-source-verification.md](aws-curriculum-source-verification.md) | official-source review of that plan |
 | [docker/CURRICULUM-PLAN.md](docker/CURRICULUM-PLAN.md) | Docker-track rebuild plan ("nothing in this document is implemented") |
 | [docker/CERTIFICATION-AUDIT.md](docker/CERTIFICATION-AUDIT.md) | Docker-track certification-metadata audit |
+| [cybersecurity-expansion/05-cybersecurity-architecture.md](cybersecurity-expansion/05-cybersecurity-architecture.md) | Cybersecurity track architecture: how it reuses the existing platform, and the flagship-path placement decision |
+| [cybersecurity-expansion/08-60-labs-roadmap.md](cybersecurity-expansion/08-60-labs-roadmap.md) | roadmap for the remaining 40 Cybersecurity labs (CYB-021–060), by blocker |
 
 ---
 
@@ -154,6 +163,15 @@ Dated; not maintained after their pass. Newest first within each group.
 
 | Record | Date |
 |---|---|
+| [cybersecurity-expansion/03-existing-platform-audit.md](cybersecurity-expansion/03-existing-platform-audit.md) | 2026-12-24 |
+| [cybersecurity-expansion/04-existing-labs-reuse-matrix.md](cybersecurity-expansion/04-existing-labs-reuse-matrix.md) | 2026-12-24 |
+| [cybersecurity-expansion/06-first-20-labs-report.md](cybersecurity-expansion/06-first-20-labs-report.md) | 2026-12-24 |
+| [cybersecurity-expansion/07-certification-coverage.md](cybersecurity-expansion/07-certification-coverage.md) | 2026-12-24 |
+| [cybersecurity-expansion/09-verification-coverage.md](cybersecurity-expansion/09-verification-coverage.md) | 2026-12-24 |
+| [cybersecurity-expansion/10-test-results.md](cybersecurity-expansion/10-test-results.md) | 2026-12-24 |
+| [cybersecurity-expansion/11-release-readiness.md](cybersecurity-expansion/11-release-readiness.md) | 2026-12-24 |
+| [cybersecurity-expansion/12-executive-summary-ru.md](cybersecurity-expansion/12-executive-summary-ru.md) | 2026-12-24 |
+| [cybersecurity-expansion/13-live-audit.md](cybersecurity-expansion/13-live-audit.md) | 2026-12-24 |
 | [releases/overnight-final-validation-2026-09-29.md](releases/overnight-final-validation-2026-09-29.md) | 2026-09-29 |
 | [releases/final-launch-readiness-2026-09-28.md](releases/final-launch-readiness-2026-09-28.md) | 2026-09-28 |
 | [releases/observability-incident-audit-2026-09-28.md](releases/observability-incident-audit-2026-09-28.md) | 2026-09-28 |
