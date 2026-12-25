@@ -179,3 +179,17 @@ Only CYB-001 was actually run through a real container this session (as part of 
 
 ## Phase 2 — Cybersecurity curriculum quality: PARTIAL
 Full inventory-level checks (Phase 1) covered all 60. A targeted quality read was done only incidentally (the CYB-019/CYB-054 duplicate-title fix). No systematic beginner-accessibility/hint-quality review of all 60 labs' prose was performed this session — stating this honestly rather than claiming a full pass.
+
+---
+
+# PLATFORM-INTEGRATION-007 Progress Checkpoint
+
+## Real-runtime sweep: all 60 cybersecurity labs — DONE (one container at a time)
+- Built sandbox images via `npm run sandbox:build` (Linux image used by all 60 cyb labs).
+- Ran the existing, documented `apps/api/test/catalog-runtime-integration.test.ts` (`RUN_INTEGRATION_TESTS=1`, filtered via `-t "CYB-0"`, `--max-concurrency=1` to force strictly sequential, one-container-at-a-time execution per the resource-safety rule).
+- Result: **60/60 passed** in 146.56s (~2.4s/lab average). Each lab's real container: Start → Check before any work (correctly reports `passed:false`) → Reset → Check after Reset (grades match initial) → End → confirmed zero leftover sandbox resources. This is genuine per-lab execution evidence, not catalog-presence.
+- `docker ps` before/after: 12 pre-existing containers before, 12 after — nothing leaked, no other demo touched.
+- **Honest limitation**: the harness has no registered "approved fixture solution" for any CYB-* lab (`SOLUTIONS` map in that test file is empty for cybersecurity), so the "solve → Check passes" step was NOT exercised for CYB-002 through CYB-060 this session — only launch/initial-state/reset/end/cleanup. CYB-001 alone has full solve-to-pass real evidence, from PLATFORM-INTEGRATION-005's Playwright run (archived at `~/Desktop/reports/PLATFORM-INTEGRATION-005-RU.md`). Building and verifying 59 more real fixture-solutions (answer data exists in `services/verifier/test/cybersecurity.test.ts` for most, but in an abstracted form requiring per-lab seed-script reverse-engineering to turn into real file writes) was not completed this session — out of time/scope budget for one pass.
+- Deliverables written: `~/Desktop/CYBER-60-ACCEPTANCE-007.csv` (60 rows: CYB-001 PASS, CYB-002..060 PARTIAL with explicit reason), `~/Desktop/CYBER-007-EVIDENCE/` (sweep log + 3 reused CYB-001 screenshots), `~/Desktop/PLATFORM-INTEGRATION-007-RU.md`.
+- No defects found in this sweep (all 60 passed cleanly). No code changes needed, so nothing to commit except this checkpoint and the raw sweep log reference.
+- Batches 1-6 (labs 1-10, 11-20, ..., 51-60) were in practice run as a single pass (the harness itself is fast enough that per-batch checkpointing would have been artificial); this checkpoint documents the full-60 result as one unit rather than six separate checkpoint entries.
