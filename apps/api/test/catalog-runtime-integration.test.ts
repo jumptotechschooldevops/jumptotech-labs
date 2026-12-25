@@ -90,6 +90,15 @@ const HOME = '/home/student';
  * code only: nothing here is served, and the catalog ships no solutions.
  */
 const SOLUTIONS: Record<string, string> = {
+  // Proven correct via a real browser/terminal session in
+  // PLATFORM-INTEGRATION-005 (e2e/tests/platform-005-full-cycle.spec.ts).
+  'CYB-001': `
+set -e
+sudo chmod 600 /opt/finance-app/release-notes.txt
+sudo chmod -s /opt/finance-app/scripts/backup.sh && sudo chmod 750 /opt/finance-app/scripts/backup.sh
+sudo chmod 600 /opt/finance-app/config/app.env
+printf "WORLD_WRITABLE_FILE=release-notes.txt\\nSUID_SCRIPT=backup.sh\\nEXPOSED_CREDENTIAL_FILE=app.env\\n" > /home/student/findings/risk-report.txt
+`,
   // The leftover job is the student's own (the seed starts it as `student`),
   // so a plain kill works without sudo.
   'LINUX-004': `
