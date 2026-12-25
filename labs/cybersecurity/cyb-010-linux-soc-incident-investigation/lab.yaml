@@ -6,6 +6,7 @@ topic: linux-security
 difficulty: advanced
 level: challenge
 duration_minutes: 45
+grading_mode: hybrid
 environment:
   provider: linux
 prerequisites:

@@ -6,6 +6,7 @@ topic: response-decisions
 difficulty: advanced
 level: practice
 duration_minutes: 35
+grading_mode: hybrid
 environment:
   provider: linux
 prerequisites:

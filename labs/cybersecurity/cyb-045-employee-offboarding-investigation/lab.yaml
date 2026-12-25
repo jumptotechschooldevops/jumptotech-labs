@@ -6,6 +6,7 @@ topic: identity-governance
 difficulty: intermediate
 level: practice
 duration_minutes: 25
+grading_mode: hybrid
 environment:
   provider: linux
 prerequisites:

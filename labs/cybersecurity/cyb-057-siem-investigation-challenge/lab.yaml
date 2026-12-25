@@ -6,6 +6,7 @@ topic: soc-practicum
 difficulty: advanced
 level: challenge
 duration_minutes: 40
+grading_mode: hybrid
 environment:
   provider: linux
 prerequisites:

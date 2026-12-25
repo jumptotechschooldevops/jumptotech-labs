@@ -6,6 +6,7 @@ topic: soc-operations
 difficulty: advanced
 level: challenge
 duration_minutes: 50
+grading_mode: hybrid
 environment:
   provider: linux
 prerequisites:

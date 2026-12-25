@@ -6,6 +6,7 @@ topic: network-security
 difficulty: intermediate
 level: practice
 duration_minutes: 30
+grading_mode: automatic
 environment:
   provider: linux
 prerequisites:

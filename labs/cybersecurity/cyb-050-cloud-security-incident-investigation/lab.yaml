@@ -6,6 +6,7 @@ topic: cloud-audit
 difficulty: advanced
 level: practice
 duration_minutes: 30
+grading_mode: hybrid
 environment:
   provider: linux
 prerequisites:

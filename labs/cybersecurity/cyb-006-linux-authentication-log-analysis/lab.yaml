@@ -6,6 +6,7 @@ topic: linux-security
 difficulty: intermediate
 level: practice
 duration_minutes: 35
+grading_mode: hybrid
 environment:
   provider: linux
 prerequisites:

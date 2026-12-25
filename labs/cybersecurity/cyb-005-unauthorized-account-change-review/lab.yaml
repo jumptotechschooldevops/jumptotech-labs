@@ -6,6 +6,7 @@ topic: security-fundamentals
 difficulty: beginner
 level: practice
 duration_minutes: 30
+grading_mode: instructor_review
 environment:
   provider: linux
 prerequisites:
