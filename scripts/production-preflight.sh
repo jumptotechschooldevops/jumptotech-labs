@@ -551,14 +551,61 @@ section 'images'
 image_default() { # variable, fallback: the .env value, else the compose default
   env_or "$1" "$2"
 }
+# Inspect only. BuildKit checks the pinned archives and loads schemas without
+# network before setting the profile label. Never trust a label without the
+# independently recorded ID from the reviewed scan.
+check_terraform_image() {
+  local key=$1 ref=$2 profile=$3 expected platform metadata format
+  expected=$(env_or "${key}_ID" "")
+  case $arch in
+    x86_64|amd64) platform=linux/amd64 ;;
+    aarch64|arm64) platform=linux/arm64 ;;
+    *) fail "images.$key" 'unsupported host architecture'; return ;;
+  esac
+  if [[ ! $expected =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    fail "images.$key" "set ${key}_ID from the verified scan"
+    return
+  fi
+  if [[ -n ${!key:-} && ${!key} != "$ref" ]]; then
+    fail "images.$key" 'shell overrides the reviewed .env reference'
+    return
+  fi
+  if [[ -z $ref || $ref == -* ]]; then
+    fail "images.$key" 'missing or invalid reference (digest pins require explicit TF-014 reference)'
+    return
+  fi
+  format='{{.Id}} {{.Os}}/{{.Architecture}} {{.Config.User}} {{index .Config.Labels "io.jtt.terraform.profile"}} {{if .Config.Entrypoint}}1{{else}}0{{end}} {{if .Config.Volumes}}1{{else}}0{{end}}'
+  format+='{{range .Config.Env}}{{if eq . "TF_CLI_CONFIG_FILE=/etc/terraform/cli.tfrc"}} mirror{{end}}{{if eq . "CHECKPOINT_DISABLE=1"}} offline{{end}}{{end}}'
+  if ! metadata=$(docker image inspect "$ref" --format "$format" 2>/dev/null); then
+    fail "images.$key" 'image missing or uninspectable'
+  elif [[ $metadata != "$expected $platform student $profile 0 0 mirror offline" ]]; then
+    fail "images.$key" "expected approved ID, $platform, student, $profile, no entrypoint/volumes, offline CLI"
+  else
+    pass "images.$key" "$ref $expected $platform $profile"
+  fi
+}
 dind_default=$( (sed -n 's/.*DOCKER_SANDBOX_IMAGE: \${DOCKER_SANDBOX_IMAGE:-\([^}]*\)}.*/\1/p' "$repo/docker-compose.runtime.yml" 2>/dev/null || true) | head -1)
 if [ $docker_ok -eq 1 ]; then
-  for pair in "LINUX_SANDBOX_IMAGE jumptotech/lab-linux:latest" "TERRAFORM_SANDBOX_IMAGE jumptotech/lab-terraform:latest" \
+  for pair in "LINUX_SANDBOX_IMAGE jumptotech/lab-linux:latest" \
     "ANSIBLE_SANDBOX_IMAGE jumptotech/lab-ansible:latest" "CICD_SANDBOX_IMAGE jumptotech/lab-cicd:latest"; do
     read -r variable fallback <<<"$pair"
     image=$(image_default "$variable" "$fallback")
     if docker image inspect "$image" >/dev/null 2>&1; then pass "images.$variable" "$image present"; else fail "images.$variable" "$image is missing: make sandbox-build"; fi
   done
+  tf=$(image_default TERRAFORM_SANDBOX_IMAGE jumptotech/lab-terraform:latest)
+  check_terraform_image TERRAFORM_SANDBOX_IMAGE "$tf" '1.17.3:local=2.9.1,random=3.9.1:offline'
+  # This checkout ships the full catalog. A missing lab must not silently
+  # downgrade the deployment to a partial release.
+  if [ ! -f "$repo/labs/terraform/tf-014-dynamic-blocks/lab.yaml" ]; then
+    fail images.TF014_CATALOG 'full release requires TF-014'
+  fi
+  tf_default="${tf}-tf014"
+  if [[ $tf == *@* ]]; then tf_default=''; fi
+  tf014=$(image_default TERRAFORM_TF014_SANDBOX_IMAGE "$tf_default")
+  if [[ $tf == "$tf014" || $(env_or TERRAFORM_SANDBOX_IMAGE_ID "") == "$(env_or TERRAFORM_TF014_SANDBOX_IMAGE_ID "")" ]]; then
+    fail images.TF014_DISTINCT 'standard and TF-014 must use distinct references and IDs'
+  fi
+  check_terraform_image TERRAFORM_TF014_SANDBOX_IMAGE "$tf014" '1.17.3:kubernetes=3.6.0:offline'
   dind=$(image_default DOCKER_SANDBOX_IMAGE "${dind_default:-docker:27-dind}")
   if docker image inspect "$dind" >/dev/null 2>&1; then
     pass images.DOCKER_SANDBOX_IMAGE "$dind present"

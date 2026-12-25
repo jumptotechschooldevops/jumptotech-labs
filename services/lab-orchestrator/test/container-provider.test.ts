@@ -174,8 +174,10 @@ describe('TerraformLabProvider — create', () => {
     const provider = new TerraformLabProvider({ runtime });
     const result = await provider.create(contextFor(await loadLabDefinition(tf014)));
     expect(result.ok).toBe(true);
+    expect(runtime.created.at(-1)?.capAdd).toBeUndefined();
     expect(runtime.created.at(-1)).toMatchObject({
       image: dedicated,
+      noNewPrivileges: true,
       network: 'none',
       pidsLimit: DEFAULT_SESSION_POLICY.sandbox.pidsLimit,
       memory: DEFAULT_SESSION_POLICY.sandbox.memory,

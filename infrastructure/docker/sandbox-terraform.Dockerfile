@@ -121,6 +121,48 @@ CMD ["sleep", "infinity"]
 
 FROM runtime AS tf014
 COPY --from=tf014-mirror /opt/terraform/mirror /opt/terraform/mirror
+# Registry SHA256 pins in addition to mirror signature checks. Load the actual plugins offline.
+RUN --network=none set -eu; \
+    test "$(id -u)" = 1001; \
+    test "$(terraform version -json | grep -c '"terraform_version": "1.17.3"')" = 1; \
+    cd /opt/terraform/mirror; \
+    test "$(find . -name '*.zip' | wc -l)" -eq 1; \
+    case "$(uname -m)" in \
+    x86_64) \
+    echo 'b5a11ac3f0f5654b3e2388588f9ded2b3d589ac4ecfb2b9ae23904fd67d43b4f  registry.terraform.io/hashicorp/kubernetes/terraform-provider-kubernetes_3.6.0_linux_amd64.zip' | sha256sum -c -; \
+    ;; \
+    aarch64) \
+    echo '0ddd8c9c8c7bdea18f88b2cfa5226f6e07745d68221091c5db4286455b7662db  registry.terraform.io/hashicorp/kubernetes/terraform-provider-kubernetes_3.6.0_linux_arm64.zip' | sha256sum -c -; \
+    ;; \
+    *) exit 1 ;; esac; \
+    work=$(mktemp -d); cd "$work"; \
+    printf '%s\n' 'terraform {' '  required_providers {' '    kubernetes = { source = "hashicorp/kubernetes", version = "3.6.0" }' '  }' '}' > main.tf; \
+    terraform init -backend=false -input=false; \
+    terraform providers schema -json >/dev/null; \
+    cd /; rm -rf "$work"
+LABEL io.jtt.terraform.profile="1.17.3:kubernetes=3.6.0:offline"
 
 FROM runtime AS standard
 COPY --from=standard-mirror /opt/terraform/mirror /opt/terraform/mirror
+# Registry SHA256 pins in addition to mirror signature checks. Load the actual plugins offline.
+RUN --network=none set -eu; \
+    test "$(id -u)" = 1001; \
+    test "$(terraform version -json | grep -c '"terraform_version": "1.17.3"')" = 1; \
+    cd /opt/terraform/mirror; \
+    test "$(find . -name '*.zip' | wc -l)" -eq 2; \
+    case "$(uname -m)" in \
+    x86_64) \
+    echo 'a8ea1c155bd5e0d695a28d3c0e2f542de8844e1791ea021f015a3f08e1c059e1  registry.terraform.io/hashicorp/local/terraform-provider-local_2.9.1_linux_amd64.zip' | sha256sum -c -; \
+    echo '60b4f8a8ef18f52bf8e19215229dae408bee732825964092db7c989fd2de4097  registry.terraform.io/hashicorp/random/terraform-provider-random_3.9.1_linux_amd64.zip' | sha256sum -c -; \
+    ;; \
+    aarch64) \
+    echo 'eedffca70074ae153790fb23c4ace8d1637a60ceba4e3c42c8eaeda7c1f9d10f  registry.terraform.io/hashicorp/local/terraform-provider-local_2.9.1_linux_arm64.zip' | sha256sum -c -; \
+    echo '7c7fbb8895eb75bb4de1f933e98553bd99c8d048c89a925ddba490aa5a67f7dc  registry.terraform.io/hashicorp/random/terraform-provider-random_3.9.1_linux_arm64.zip' | sha256sum -c -; \
+    ;; \
+    *) exit 1 ;; esac; \
+    work=$(mktemp -d); cd "$work"; \
+    printf '%s\n' 'terraform {' '  required_providers {' '    local = { source = "hashicorp/local", version = "2.9.1" }' '    random = { source = "hashicorp/random", version = "3.9.1" }' '  }' '}' > main.tf; \
+    terraform init -backend=false -input=false; \
+    terraform providers schema -json >/dev/null; \
+    cd /; rm -rf "$work"
+LABEL io.jtt.terraform.profile="1.17.3:local=2.9.1,random=3.9.1:offline"

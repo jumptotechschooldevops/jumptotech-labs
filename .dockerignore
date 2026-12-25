@@ -51,3 +51,6 @@ node_modules
 .vscode/
 e2e/test-results/
 e2e/playwright-report/
+
+# Host-only Kubernetes credentials must never enter a build context.
+**/.kube

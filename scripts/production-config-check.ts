@@ -364,6 +364,7 @@ function scenarios(base: Record<string, string>): Scenario[] {
       change: {
         LINUX_SANDBOX_IMAGE: 'jumptotech/lab-linux:release-check',
         TERRAFORM_SANDBOX_IMAGE: 'jumptotech/lab-terraform:release-check',
+        TERRAFORM_TF014_SANDBOX_IMAGE: 'jumptotech/lab-terraform:dedicated-check',
         ANSIBLE_SANDBOX_IMAGE: 'jumptotech/lab-ansible:release-check',
         CICD_SANDBOX_IMAGE: 'jumptotech/lab-cicd:release-check',
       },
@@ -371,6 +372,7 @@ function scenarios(base: Record<string, string>): Scenario[] {
       expectApi: {
         LINUX_SANDBOX_IMAGE: 'jumptotech/lab-linux:release-check',
         TERRAFORM_SANDBOX_IMAGE: 'jumptotech/lab-terraform:release-check',
+        TERRAFORM_TF014_SANDBOX_IMAGE: 'jumptotech/lab-terraform:dedicated-check',
         ANSIBLE_SANDBOX_IMAGE: 'jumptotech/lab-ansible:release-check',
         CICD_SANDBOX_IMAGE: 'jumptotech/lab-cicd:release-check',
       },
