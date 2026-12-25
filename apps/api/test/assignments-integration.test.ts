@@ -36,7 +36,10 @@ it.runIf(process.env.RUN_DB_TESTS === '1' && !!url)(
         next();
       });
       const deps = [
-        { decide: async () => ({ allowed: allow }) },
+        {
+          decide: async () => ({ allowed: allow }),
+          allowedWithin: async (_tx: unknown, ids: ReadonlySet<string>) => (allow ? new Set(ids) : new Set()),
+        },
         { list: () => [...labs, 'TF-014'].map((id) => ({ id, track: 'linux' })) },
         {},
         true,

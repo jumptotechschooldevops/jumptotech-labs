@@ -38,7 +38,10 @@ it.runIf(process.env.RUN_DB_TESTS === '1' && !!url)(
         next();
       });
       const deps = [
-        { decide: async () => ({ allowed: true }) },
+        {
+          decide: async () => ({ allowed: true }),
+          allowedWithin: async (_tx: unknown, ids: ReadonlySet<string>) => new Set(ids),
+        },
         registry,
         {},
         true,
