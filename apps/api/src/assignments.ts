@@ -448,7 +448,12 @@ export function assignmentRouter(
         );
         // Access is track-scoped. Use the same connection as the book lock,
         // including when the entire pool is occupied by concurrent readers.
-        const permitted = await access.allowedWithin(tx, audienceIds, 'cybersecurity');
+        // Assignments span every track (terraform, cybersecurity, generic), so
+        // batch one allowedWithin() call per distinct track rather than hardcoding one.
+        const permittedByTrack = new Map<string, Set<string>>();
+        for (const track of new Set(tracks.values())) {
+          permittedByTrack.set(track, await access.allowedWithin(tx, audienceIds, track));
+        }
         if (audienceIds.size) {
           const evidence = await tx.query<{
             student_id: string;
@@ -457,7 +462,7 @@ export function assignmentRouter(
             rubric: string | null;
             completed: Date;
           }>(
-            "SELECT student_id,lab_id,track,rubric,completed_at completed FROM lab_attempts LEFT JOIN assignment_evidence USING(attempt_id) WHERE student_id=ANY($1::text[]) AND status='PASSED' AND check_count>0 AND session_id IS NOT NULL AND completed_at <= $2 AND track='cybersecurity' AND lab_id=ANY($3::text[])",
+            "SELECT student_id,lab_id,track,rubric,completed_at completed FROM lab_attempts LEFT JOIN assignment_evidence USING(attempt_id) WHERE student_id=ANY($1::text[]) AND status='PASSED' AND check_count>0 AND session_id IS NOT NULL AND completed_at <= $2 AND lab_id=ANY($3::text[])",
             [[...audienceIds].map(studentIdForUser), new Date(now), [...tracks.keys()]],
           );
           for (const r of evidence.rows) {
@@ -481,7 +486,9 @@ export function assignmentRouter(
               if (!staff && t.archived && !w.history.length) continue;
               const uid = ids.get(w.student);
               const selected = t.labs.map((id) => labs.find((l) => l.id === id));
-              const allowed = selected.map(l => !!uid && l?.track === 'cybersecurity' && permitted.has(uid));
+              const allowed = selected.map(
+                (l) => !!uid && !!l && (permittedByTrack.get(l.track)?.has(uid) ?? false),
+              );
               const eligible = allowed.every(Boolean);
               const records = uid ? progress.get(studentIdForUser(uid)) : undefined;
               const passed =
