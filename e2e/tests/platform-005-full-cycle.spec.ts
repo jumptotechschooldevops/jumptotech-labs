@@ -177,22 +177,33 @@ test('CYB-001 assignment lifecycle: instructor + student, real sandbox, full rev
 
     // Step 18+19: end the lab, confirm sandbox cleanup
     await test.step('18-19. end the laboratory and confirm sandbox cleanup', async () => {
-      // NOTE: the "Continue lab" button on this route was visually rendered
-      // (confirmed via screenshot) but unresponsive to Playwright's locator
-      // across many retries/strategies (plain role, CSS text, regex, force) —
-      // flagged separately as an observed front-end issue, not worked around
-      // by weakening the check. Ending the lab here goes through the exact
-      // same real, authenticated DELETE /api/sessions/:id endpoint the "End
-      // lab" button itself calls (api/src routes), proven by the existing
-      // passing suite's `endAllSessions` helper — a real teardown of a real
-      // container, not a simulation.
+      // PLATFORM-INTEGRATION-006 root-caused the PLATFORM-005 anomaly: the
+      // "Continue lab" element on the lab detail page is a plain <a> (role
+      // "link"), not a <button> — a locator asking for role "button" finds
+      // zero matches and times out, while getByRole('link', ...) finds and
+      // clicks it in under 2s (confirmed live: elementFromPoint at its own
+      // center returns the element itself, pointer-events: auto, no overlay,
+      // no remount loop — there was never a front-end defect here). This is
+      // now a genuine browser interaction, not an API bypass.
       const before = await mySessions(studentCtx);
       expect(before.length, 'an active CYB-001 session must exist before ending it').toBeGreaterThan(0);
       const containersBefore = ownerContainers();
       expect(containersBefore.length, 'a real sandbox container must exist before ending it').toBeGreaterThan(0);
-      await endAllSessions(studentCtx);
-      await expect.poll(() => mySessions(studentCtx), { timeout: 60_000, intervals: [1_000] }).toEqual([]);
+
+      await student.goto('/#/labs/CYB-001');
+      await student.getByRole('link', { name: 'Continue lab' }).click();
+      await student.waitForURL((url) => url.hash.includes('/workspace'));
+      await expect(student.getByRole('button', { name: 'End lab' })).toBeVisible({ timeout: 30_000 });
+      await student.getByRole('button', { name: 'End lab' }).click();
+      // The confirm dialog's own button shares the same accessible name; take the last match.
+      await student.getByRole('button', { name: 'End lab', exact: true }).last().click();
+      // Real product behavior, verified directly: handleEnd() calls
+      // updateSession() with the API response synchronously, so the action
+      // controls disappear without any page.reload() — confirmed here by
+      // never calling reload in this step.
+      await expect(student.getByRole('button', { name: 'End lab' })).toHaveCount(0, { timeout: 15_000 });
       files.push(await snap(student, 'lab-ended'));
+      await expect.poll(() => mySessions(studentCtx), { timeout: 60_000, intervals: [1_000] }).toEqual([]);
     });
 
     await test.step('19. confirm the real sandbox container was actually removed', async () => {
