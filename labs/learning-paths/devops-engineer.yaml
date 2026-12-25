@@ -1055,7 +1055,7 @@ stages:
         why: Replaces a blanket sudo rule with one that grants exactly two commands, and checks it by what it denies.
 
   # ---------------------------------------------------------------------------
-  # The Cybersecurity track (CYB-001..020) is a defensive-security specialism
+  # The Cybersecurity track (CYB-001..040) is a defensive-security specialism
   # built on top of Linux and Networking, not a required DevOps skill — every
   # lab here is `optional: true` except CYB-001, the one core lab a stage with
   # labs must have. It is placed in this path only because the flagship path
@@ -1089,6 +1089,10 @@ stages:
       - security.linux-hardening
       - security.network-defense
       - security.soc-operations
+      - security.windows-security
+      - security.directory-access
+      - security.siem-analysis
+      - security.incident-response
     labs:
       - lab: CYB-001
         skills: [security.fundamentals]
@@ -1168,9 +1172,109 @@ stages:
       - lab: CYB-020
         optional: true
         skills: [security.soc-operations]
-        why: Final capstone — triages a live alert queue, stops an active malicious process, blocks its source and files the report.
+        why: First shift capstone — triages a live alert queue, stops an active malicious process, blocks its source and files the report.
 
-  # ---------------------------------------------------------------------------
+      - lab: CYB-021
+        skills:
+          - security.windows-security
+        why: Distinguish an interactive remote session from a network access event.
+        optional: true
+      - lab: CYB-022
+        skills:
+          - security.windows-security
+        why: Join a privilege event to the correct logon on one endpoint.
+        optional: true
+      - lab: CYB-023
+        skills:
+          - security.windows-security
+        why: Calculate effective access for a simplified Windows folder ACL.
+        optional: true
+      - lab: CYB-024
+        skills:
+          - security.windows-security
+        why: Reconcile an exposure report against installed builds.
+        optional: true
+      - lab: CYB-025
+        skills:
+          - security.windows-security
+        why: Compare a Windows audit policy export with a control baseline.
+        optional: true
+      - lab: CYB-026
+        skills:
+          - security.directory-access
+        why: Trace inherited access through a directory group graph.
+        optional: true
+      - lab: CYB-027
+        skills:
+          - security.directory-access
+        why: Reconcile a privileged group addition with change approvals.
+        optional: true
+      - lab: CYB-028
+        skills:
+          - security.directory-access
+        why: Apply a stale identity control with documented exemptions.
+        optional: true
+      - lab: CYB-029
+        skills:
+          - security.directory-access
+        why: Choose a role that satisfies a work order without surplus permissions.
+        optional: true
+      - lab: CYB-030
+        skills:
+          - security.directory-access
+        why: Evaluate a simplified MFA rule and its exception register.
+        optional: true
+      - lab: CYB-031
+        skills:
+          - security.siem-analysis
+        why: Separate forwarding delay from missing records.
+        optional: true
+      - lab: CYB-032
+        skills:
+          - security.siem-analysis
+        why: Interpret where and project against a small sign-in export.
+        optional: true
+      - lab: CYB-033
+        skills:
+          - security.siem-analysis
+        why: Compute an alert threshold after grouping by user.
+        optional: true
+      - lab: CYB-034
+        skills:
+          - security.siem-analysis
+        why: Distinguish matching pairs from distinct endpoints.
+        optional: true
+      - lab: CYB-035
+        skills:
+          - security.siem-analysis
+        why: Connect VPN, endpoint and application activity across clock offsets.
+        optional: true
+      - lab: CYB-036
+        skills:
+          - security.incident-response
+        why: Validate alert scope against an approved maintenance window.
+        optional: true
+      - lab: CYB-037
+        skills:
+          - security.incident-response
+        why: Separate confirmed impact from blocked activity.
+        optional: true
+      - lab: CYB-038
+        skills:
+          - security.incident-response
+        why: Identify the first break in a custody trail.
+        optional: true
+      - lab: CYB-039
+        skills:
+          - security.incident-response
+        why: Choose a reversible response under a service continuity constraint.
+        optional: true
+      - lab: CYB-040
+        skills:
+          - security.incident-response
+        why: Build a recovery decision from patch, telemetry and approval records.
+        optional: true
+
   - id: production-engineer
     title: Production Engineering
     summary: >-

@@ -172,6 +172,10 @@ Dated; not maintained after their pass. Newest first within each group.
 | [cybersecurity-expansion/11-release-readiness.md](cybersecurity-expansion/11-release-readiness.md) | 2026-12-24 |
 | [cybersecurity-expansion/12-executive-summary-ru.md](cybersecurity-expansion/12-executive-summary-ru.md) | 2026-12-24 |
 | [cybersecurity-expansion/13-live-audit.md](cybersecurity-expansion/13-live-audit.md) | 2026-12-24 |
+| [cybersecurity-expansion/14-curriculum.md](cybersecurity-expansion/14-curriculum.md) | 2026-12-24 |
+| [cybersecurity-expansion/15-validation.md](cybersecurity-expansion/15-validation.md) | 2026-12-24 |
+| [cybersecurity-expansion/16-executive-summary-ru.md](cybersecurity-expansion/16-executive-summary-ru.md) | 2026-12-24 |
+| [cybersecurity-expansion/17-browser-checkpoint.md](cybersecurity-expansion/17-browser-checkpoint.md) | 2026-12-24 |
 | [releases/overnight-final-validation-2026-09-29.md](releases/overnight-final-validation-2026-09-29.md) | 2026-09-29 |
 | [releases/final-launch-readiness-2026-09-28.md](releases/final-launch-readiness-2026-09-28.md) | 2026-09-28 |
 | [releases/observability-incident-audit-2026-09-28.md](releases/observability-incident-audit-2026-09-28.md) | 2026-09-28 |

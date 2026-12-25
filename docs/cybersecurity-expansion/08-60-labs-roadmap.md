@@ -1,5 +1,7 @@
 # Remaining 40 Labs Roadmap (CYB-021 through CYB-060)
 
+> Original planning snapshot. See [curriculum through CYB-040](14-curriculum.md) for delivered scope and remaining work.
+
 **Design and curriculum specification.** Not yet implemented. Organized by
 what each group needs before it can be built, so engineering can pick up the
 next feasible batch without re-deriving this analysis.

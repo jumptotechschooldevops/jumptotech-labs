@@ -48,7 +48,8 @@ task:
 
     Set each directive exactly once, with a single space around `yes`/`no`.
     If a directive is currently repeated or commented out, replace it with
-    one clean, active line.
+    one clean, active line. Preserve the five other active settings and keep
+    the Subsystem line last. Comments and blank lines are allowed.
 
 setup:
   seed_scripts:
@@ -65,24 +66,18 @@ setup:
 requirements:
   - type: file_contains
     path: /etc/ssh/sshd_config
-    contains: ["PermitRootLogin no"]
-    absent: ["PermitRootLogin yes"]
-    label: Root login over SSH is disabled
-  - type: file_contains
-    path: /etc/ssh/sshd_config
-    contains: ["PasswordAuthentication no"]
-    absent: ["PasswordAuthentication yes"]
-    label: Password authentication is disabled
-  - type: file_contains
-    path: /etc/ssh/sshd_config
-    contains: ["X11Forwarding no"]
-    absent: ["X11Forwarding yes"]
-    label: X11 forwarding is disabled
-  - type: file_contains
-    path: /etc/ssh/sshd_config
-    contains: ["PermitEmptyPasswords no"]
-    absent: ["PermitEmptyPasswords yes"]
-    label: Empty passwords are refused
+    exact_lines_final: true
+    contains:
+      - Port 22
+      - Protocol 2
+      - PermitRootLogin no
+      - PasswordAuthentication no
+      - PermitEmptyPasswords no
+      - X11Forwarding no
+      - ChallengeResponseAuthentication no
+      - UsePAM yes
+      - Subsystem sftp /usr/lib/openssh/sftp-server
+    label: All four settings are active exactly once and unrelated settings are preserved
 
 hints:
   - level: 1

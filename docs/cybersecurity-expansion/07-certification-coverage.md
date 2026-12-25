@@ -1,5 +1,7 @@
 # Certification Coverage — First 20 Labs
 
+> Original planning snapshot. See [curriculum through CYB-040](14-curriculum.md) for delivered scope and remaining work.
+
 **Record.** 2026-12-24. Certification mapping is read directly from each
 lab's `certification:` block (free-text `certification` and `domains`
 fields per the schema — see `certificationSchema` in

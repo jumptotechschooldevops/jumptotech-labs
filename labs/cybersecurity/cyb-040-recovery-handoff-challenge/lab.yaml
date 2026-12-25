@@ -1,0 +1,96 @@
+id: CYB-040
+slug: cyb-040-recovery-handoff-challenge
+title: Recovery handoff challenge
+track: cybersecurity
+topic: incident-response
+difficulty: advanced
+level: practice
+duration_minutes: 35
+environment:
+  provider: linux
+prerequisites:
+  - CYB-039
+story: Simulation at fictional North Quay. Scope impact, preserve evidence and plan containment and
+  recovery. This Linux sandbox contains synthetic text exports only. No live Windows, Active Directory, SIEM or
+  KQL service is connected.
+objectives:
+  - Build a recovery decision from patch, telemetry and approval records
+  - Preserve source records supporting the decision
+  - Explain the decision and its limitations in an interview
+task:
+  summary: Simulation — Build a recovery decision from patch, telemetry and approval records.
+  description: >-
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
+    otherwise.
+
+    Use a ten-minute interview timebox. Ignore stale rows. Release only hosts meeting minimum build,
+    30 clean minutes and owner approval. Extract all records supporting release. Report the release
+    host, held host and additional clean minutes needed if no new alerts occur.
+
+
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
+    numbers. Fill `report.txt` using the existing keys (RELEASE, HOLD, WAIT) with exact spelling
+    from the export and bare numbers for counts. Edit the existing files in place.
+
+
+    Interview practice (self-review) — Give a one-minute handoff with residual risk and a rollback
+    trigger. Cite one row and state one assumption.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/case/events.txt
+      label: Case file present — events.txt
+    - type: file_exists
+      path: /home/student/case/selection.txt
+      label: Case file present — selection.txt
+    - type: file_exists
+      path: /home/student/case/report.txt
+      label: Case file present — report.txt
+requirements:
+  - type: file_content
+    path: /home/student/case/selection.txt
+    equals: |-
+      Z4 patch api2 build=19 required=18
+      Z5 monitor api2 clean_min=40
+      Z6 owner api2 approval=yes
+    label: The extract contains the supporting records in source order
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: RELEASE
+    equals: api2
+    label: Verify the report field for release
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: HOLD
+    equals: api1
+    label: Verify the report field for hold
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: WAIT
+    equals: "5"
+    label: Verify the report field for wait
+hints:
+  - level: 1
+    text: Make a three-column checklist for each host.
+  - level: 2
+    text: Discard stale measurements and compare each current duration with 30.
+  - level: 3
+    text: >-
+      Only one host meets all three gates. Submit its three records, then subtract the other host’s current clean minutes from 30.
+references:
+  - title: NIST Cybersecurity Framework 2.0
+    url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final
+skills:
+  - security.incident-response
+  - security.incident-response.recovery-handoff-challenge
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - security-operations

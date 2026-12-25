@@ -1,0 +1,92 @@
+id: CYB-026
+slug: cyb-026-nested-group-access
+title: Nested group access
+track: cybersecurity
+topic: directory-access
+difficulty: intermediate
+level: practice
+duration_minutes: 25
+environment:
+  provider: linux
+prerequisites:
+  - CYB-025
+story: Simulation at fictional North Quay. Trace nested groups, audit role changes and review
+  identity controls. This Linux sandbox contains synthetic text exports only. No live Windows, Active Directory,
+  SIEM or KQL service is connected.
+objectives:
+  - Trace inherited access through a directory group graph
+  - Preserve source records supporting the decision
+  - Explain the decision and its limitations in an interview
+task:
+  summary: Simulation — Trace inherited access through a directory group graph.
+  description: >-
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
+    otherwise.
+
+    Extract the shortest chain that gives lia approval rights, including the grant. Record the first
+    group, granting group and number of membership edges.
+
+
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
+    numbers. Fill `report.txt` using the existing keys (FIRST, GRANTOR, EDGES) with exact spelling
+    from the export and bare numbers for counts. Edit the existing files in place.
+
+
+    Interview practice (self-review) — What other users might lose access if you remove a nested
+    group? Cite one row and state one assumption.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/case/events.txt
+      label: Case file present — events.txt
+    - type: file_exists
+      path: /home/student/case/selection.txt
+      label: Case file present — selection.txt
+    - type: file_exists
+      path: /home/student/case/report.txt
+      label: Case file present — report.txt
+requirements:
+  - type: file_content
+    path: /home/student/case/selection.txt
+    equals: |-
+      G1 lia member=ops
+      G2 ops member=regional
+      G4 regional member=owners
+      G5 owners grant=approve
+    label: The extract contains the supporting records in source order
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: FIRST
+    equals: ops
+    label: First result matches the evidence
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: GRANTOR
+    equals: owners
+    label: Verify the report field for grantor
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: EDGES
+    equals: "3"
+    label: Verify the report field for edges
+hints:
+  - level: 1
+    text: Follow member links from the user toward the grant.
+  - level: 2
+    text: The grant row is evidence but adds no membership edge.
+  - level: 3
+    text: >-
+      Follow lia → ops, then continue until you reach the group with approve. Keep the grant as the last line.
+references:
+  - title: NIST Cybersecurity Framework 2.0
+    url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final
+skills:
+  - security.directory-access
+  - security.directory-access.nested-group-access
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations

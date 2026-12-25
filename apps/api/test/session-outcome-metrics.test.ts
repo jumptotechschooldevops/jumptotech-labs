@@ -161,6 +161,7 @@ describe('Reset Lab and End Lab outcomes', () => {
   it('never counts a request the ownership guard refused', async () => {
     const { app, counter } = compose();
     const started = await request(app).post('/api/labs/K8S-001/start').set(as('alice'));
+    expect(started.status, JSON.stringify(started.body.error)).toBe(200);
     const sessionId = started.body.data.session.sessionId as string;
 
     expect((await request(app).post(`/api/sessions/${sessionId}/reset`).set(as('mallory'))).status).toBe(404);

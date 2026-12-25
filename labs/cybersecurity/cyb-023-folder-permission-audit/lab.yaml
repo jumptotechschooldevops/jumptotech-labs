@@ -1,0 +1,91 @@
+id: CYB-023
+slug: cyb-023-folder-permission-audit
+title: Folder permission audit
+track: cybersecurity
+topic: windows-security
+difficulty: intermediate
+level: practice
+duration_minutes: 20
+environment:
+  provider: linux
+prerequisites:
+  - CYB-022
+story: Simulation at fictional North Quay. Interpret Windows event exports, permission decisions and
+  patch inventories. This Linux sandbox contains synthetic text exports only. No live Windows, Active Directory,
+  SIEM or KQL service is connected.
+objectives:
+  - Calculate effective access for a simplified Windows folder ACL
+  - Preserve source records supporting the decision
+  - Explain the decision and its limitations in an interview
+task:
+  summary: Simulation — Calculate effective access for a simplified Windows folder ACL.
+  description: >-
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
+    otherwise.
+
+    In this simplified model combine grants then subtract explicit denies. Extract the two ACL
+    entries applicable to Sam, excluding membership rows. Record the remaining right, denied right
+    and group responsible for the denial.
+
+
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
+    numbers. Fill `report.txt` using the existing keys (RIGHT, DENIED, GROUP) with exact spelling
+    from the export and bare numbers for counts. Edit the existing files in place.
+
+
+    Interview practice (self-review) — How would you verify a permission change without granting
+    extra access? Cite one row and state one assumption.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/case/events.txt
+      label: Case file present — events.txt
+    - type: file_exists
+      path: /home/student/case/selection.txt
+      label: Case file present — selection.txt
+    - type: file_exists
+      path: /home/student/case/report.txt
+      label: Case file present — report.txt
+requirements:
+  - type: file_content
+    path: /home/student/case/selection.txt
+    equals: |-
+      A3 editors allow=read,write
+      A4 temps deny=write
+    label: The extract contains the supporting records in source order
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: RIGHT
+    equals: read
+    label: Verify the report field for right
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: DENIED
+    equals: write
+    label: Verify the report field for denied
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: GROUP
+    equals: temps
+    label: Verify the report field for group
+hints:
+  - level: 1
+    text: Build a list of Sam’s groups first.
+  - level: 2
+    text: Cross out a right if a matching deny names it. Owners do not apply.
+  - level: 3
+    text: >-
+      Start with two allowed rights. One also appears in the explicit deny. Submit the ACL lines only.
+references:
+  - title: NIST Cybersecurity Framework 2.0
+    url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final
+skills:
+  - security.windows-security
+  - security.windows-security.folder-permission-audit
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations

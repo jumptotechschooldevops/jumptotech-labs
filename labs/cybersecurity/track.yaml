@@ -11,5 +11,5 @@
 # (20), Networking (30), AWS (40) — a student arrives here once they can
 # already operate a shell, which every lab in this track assumes.
 title: Cybersecurity
-tagline: Investigate, triage and respond to security incidents — SOC Analyst and Security+ skills on real evidence.
+tagline: Investigate synthetic evidence in Linux sandboxes, from host security to simulated identity and SIEM cases.
 order: 50
