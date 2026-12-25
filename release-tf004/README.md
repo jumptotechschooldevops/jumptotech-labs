@@ -1,6 +1,6 @@
 # TF-004 • local experiment only
 
-The starting tree is 0c3366da2634bb50ef23f7219067eaa9c61d50f8. Use an isolated, clean macOS arm64 checkout with Bash, jq, Python 3, Git, patch, curl, unzip, Docker Desktop with linux/amd64 emulation, Node and npm. No cloud credentials are needed. Run only in a local test environment. Production preflight must reject these experimental profiles.
+The starting tree is 0c3366da2634bb50ef23f7219067eaa9c61d50f8. Use an isolated, clean macOS arm64 checkout with Bash, jq, Python 3, Git, patch, curl, unzip, Docker Desktop with linux/amd64 emulation, Node and npm. No cloud credentials are needed. Run only in a local test environment. Production preflight must reject these profiles without the independent release approval and signatures introduced in release-tf005.
 
 The scripts consolidate the recorded build steps. The build target is linux/amd64. The Go toolchain and Trivy downloads are SHA-256 pinned. Source tag, commit and tree identifiers are in commits. Upstream status comes from the public GitHub commit verification API. Patches are local and unsigned. Do not present these programs as official builds. Original provider sources are MPL 2.0. The OpenAPI patch adapts the Kubernetes provider to kin-openapi 0.149.0. The Terraform base is BUSL 1.1. Read the exact license files and notices before considering any distribution.
 

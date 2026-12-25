@@ -1,13 +1,15 @@
 """Supplement, never replace, raw SBOMs with the base versions of local builds."""
 import json,hashlib
 from pathlib import Path
+import sys
+output=Path(sys.argv[1]) if len(sys.argv)>1 else Path('evidence')
 versions={}
 for n,v,sha,tree in map(str.split,Path('../release-tf004/commits').read_text().splitlines()):
     module=Path('src',n,'go.mod').read_text().split('module ',1)[1].splitlines()[0]
     versions[module]=(n,v,sha)
-for product in ['standard','tf014','archive']:
+for product in (['standard','tf014'] if len(sys.argv)>1 else ['standard','tf014','archive']):
  for kind in ['image','providers']:
-    stem=Path('evidence',product,kind)
+    stem=output/product/kind
     doc=json.loads(stem.with_suffix('.cdx.json').read_text())
     doc['version']=doc.get('version',1)+1
     seen=[]

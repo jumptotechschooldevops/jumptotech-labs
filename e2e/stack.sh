@@ -103,6 +103,11 @@ write_env() {
     echo "E2E_LINUX_SANDBOX_IMAGE=${LINUX_IMAGE}"
     # The private-beta capacity contract, so the five-student spec meets the
     # real ceiling rather than compose's general default of 20.
+    if [[ ${E2E_TF005:-0} == 1 ]]; then
+      echo 'E2E_TF_ENABLED=true'
+      echo 'E2E_TF_IMAGE=jumptotech/lab-terraform:tf004-0c3366da'
+      echo 'E2E_TF014_IMAGE=jumptotech/lab-terraform:tf004-0c3366da-tf014'
+    fi
     echo "MAX_ACTIVE_SESSIONS=5"
     echo "MAX_ACTIVE_SESSIONS_PER_STUDENT=1"
     echo "POSTGRES_PASSWORD=$(secret)"

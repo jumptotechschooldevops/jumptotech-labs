@@ -47,3 +47,7 @@ npm-debug.log*
 *.tfstate.*
 *.tfplan
 .terraform.tfstate.lock.info
+
+# Local Terraform rebuild inputs, private answers and disposable test output
+/_004/
+/apps/api/test/tf004-runtime.test.ts

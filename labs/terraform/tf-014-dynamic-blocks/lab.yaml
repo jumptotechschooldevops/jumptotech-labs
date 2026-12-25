@@ -31,8 +31,8 @@
 # TF-011, and TF-022 already use for the same reason: a plan, not only a
 # later apply, is what proves a dynamic block expanded correctly, and nothing
 # here needs the verifier to execute anything. These checks read compact
-# terraform show output. They cannot authenticate the export or distinguish
-# dynamic blocks from equivalent hand-written entries.
+# terraform show output. The verifier also checks the structure of the pod,
+# the source dynamic blocks and their iterators. The export is student-owned.
 # ---------------------------------------------------------------------------
 id: TF-014
 slug: tf-014-dynamic-blocks
@@ -78,7 +78,7 @@ task:
     contains `versions.tf`, declaring the `hashicorp/kubernetes` provider —
     used here only for its genuine nested-block schema. This lab never
     applies anything, and the sandbox has no reachable cluster; every
-    check reads a saved plan, never applied state.
+    check uses your configuration or saved plan, never applied state.
 
     Declare a `kubernetes` provider block with
     `host = "https://127.0.0.1:1"`. This points only to the sandbox

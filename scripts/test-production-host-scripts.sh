@@ -265,8 +265,8 @@ case ${1:-} in
     for missing in ${FAKE_MISSING_IMAGES-}; do [ "$missing" = "$3" ] && exit 1; done
     case "$3" in
       *-tf014|custom:dedicated)
-        printf 'sha256:%064d %s %s %s 0 0 mirror %s\n' "${FAKE_TF_ID:-2}" "${FAKE_TF_PLATFORM:-linux/amd64}" "${FAKE_TF_USER:-student}" "${FAKE_TF_PROFILE:-1.17.3:kubernetes=3.6.0:offline}" "${FAKE_TF_MODE:-offline}" ;;
-      *lab-terraform*) printf 'sha256:%064d linux/amd64 student 1.17.3:local=2.9.1,random=3.9.1:offline 0 0 mirror offline\n' 1 ;;
+        printf 'sha256:%064d %s %s %s 0 0 mirror %s\n' "${FAKE_TF_ID:-2}" "${FAKE_TF_PLATFORM:-linux/amd64}" "${FAKE_TF_USER:-student}" "${FAKE_TF_PROFILE:-experimental-004-tf014}" "${FAKE_TF_MODE:-offline}" ;;
+      *lab-terraform*) printf 'sha256:%064d linux/amd64 student experimental-004-standard 0 0 mirror offline\n' 1 ;;
     esac
     exit 0 ;;
   ps)
@@ -377,6 +377,9 @@ fixture() {
       "$source_repo/scripts/refuse-on-production.sh" "$root/repo/scripts/"
     printf '#!/bin/sh\nexit 0\n' >"$root/repo/node_modules/.bin/tsx"
     chmod +x "$root/repo/node_modules/.bin/tsx"
+    # Fixture only. The cryptographic verifier has a separate real-key suite.
+    mkdir -p "$root/repo/release-tf005"
+    echo 'import sys; sys.exit(0 if sys.argv[1] == "production" else 1)' >"$root/repo/release-tf005/attest.py"
     mkdir -p "$root/repo/labs/terraform/tf-014-dynamic-blocks"
     echo 'id: TF-014' >"$root/repo/labs/terraform/tf-014-dynamic-blocks/lab.yaml"
     echo 'id: LINUX-001' >"$root/repo/labs/linux/lab.yaml"
@@ -852,6 +855,11 @@ check 'matching pinned IDs rejected' has_fail 'images.TF014_DISTINCT'
 echo 'TERRAFORM_TF014_SANDBOX_IMAGE_ID=' >>"$root/repo/.env"
 preflight "$root"
 check 'missing approved ID' has_fail 'images.TERRAFORM_TF014_SANDBOX_IMAGE'
+root=$(fixture signature)
+echo 'raise SystemExit(1)' >"$root/repo/release-tf005/attest.py"
+preflight "$root"
+check 'signature refusal blocks release' has_fail 'images.TF_SIGNATURE'
+
 common_properties
 
 scenario 'preflight: a cluster-admin API server published beyond loopback fails, and one that cannot be read is not a PASS'

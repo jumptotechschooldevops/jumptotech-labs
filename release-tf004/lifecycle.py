@@ -15,7 +15,7 @@ test=original.replace(marker, marker+'\n'+patch+',\n')
 test=test.replace('console.log(`[catalog-runtime] skipped','throw new Error(`[catalog-runtime] skipped')
 test=test.replace('if (solution) {','if (!solution) throw Error(labId); if (solution) {')
 env=dict(os.environ, RUNTIME_OWNER_ID='jtt-tf004-rt',JTT_TEST_RUN_ID='tf004local',RUN_INTEGRATION_TESTS='1',TERRAFORM_SANDBOX_IMAGE='jumptotech/lab-terraform:tf004-0c3366da')
-with tmp.open('x') as f:
+with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as f:
     f.write(test)
 try:
     result=subprocess.run(['node_modules/.bin/vitest','run','--root','apps/api','test/'+tmp.name,'-t','TF-[0-9]{3} starts','--maxConcurrency=3','--reporter=verbose'],cwd=root,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)

@@ -593,7 +593,7 @@ if [ $docker_ok -eq 1 ]; then
     if docker image inspect "$image" >/dev/null 2>&1; then pass "images.$variable" "$image present"; else fail "images.$variable" "$image is missing: make sandbox-build"; fi
   done
   tf=$(image_default TERRAFORM_SANDBOX_IMAGE jumptotech/lab-terraform:latest)
-  check_terraform_image TERRAFORM_SANDBOX_IMAGE "$tf" '1.17.3:local=2.9.1,random=3.9.1:offline'
+  check_terraform_image TERRAFORM_SANDBOX_IMAGE "$tf" 'experimental-004-standard'
   # This checkout ships the full catalog. A missing lab must not silently
   # downgrade the deployment to a partial release.
   if [ ! -f "$repo/labs/terraform/tf-014-dynamic-blocks/lab.yaml" ]; then
@@ -605,7 +605,15 @@ if [ $docker_ok -eq 1 ]; then
   if [[ $tf == "$tf014" || $(env_or TERRAFORM_SANDBOX_IMAGE_ID "") == "$(env_or TERRAFORM_TF014_SANDBOX_IMAGE_ID "")" ]]; then
     fail images.TF014_DISTINCT 'standard and TF-014 must use distinct references and IDs'
   fi
-  check_terraform_image TERRAFORM_TF014_SANDBOX_IMAGE "$tf014" '1.17.3:kubernetes=3.6.0:offline'
+  check_terraform_image TERRAFORM_TF014_SANDBOX_IMAGE "$tf014" 'experimental-004-tf014'
+  if [[ $arch != x86_64 && $arch != amd64 ]]; then
+    fail images.TF_SIGNATURE 'only linux/amd64 has been qualified'
+  elif python3 -I "$repo/release-tf005/attest.py" production "$(env_or JTT_COMMIT "")" \
+      "$(env_or TERRAFORM_SANDBOX_IMAGE_ID "")" "$(env_or TERRAFORM_TF014_SANDBOX_IMAGE_ID "")" >/dev/null 2>&1; then
+    pass images.TF_SIGNATURE 'signed revision, SBOMs, clean scans and both image IDs verified'
+  else
+    fail images.TF_SIGNATURE 'missing or invalid production signature, scan, SBOM, revision or trust anchor'
+  fi
   dind=$(image_default DOCKER_SANDBOX_IMAGE "${dind_default:-docker:27-dind}")
   if docker image inspect "$dind" >/dev/null 2>&1; then
     pass images.DOCKER_SANDBOX_IMAGE "$dind present"

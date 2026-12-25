@@ -62,10 +62,12 @@ const REFERENCE_PLAN_JSON = JSON.stringify({
         {
           address: 'kubernetes_pod_v1.app',
           values: {
+            metadata: [{name:'app-pod'}],
             spec: [
               {
                 container: [
                   {
+                    name:'app', image:'nginx',
                     env: [
                       { name: 'LOG_LEVEL', value: 'info' },
                       { name: 'REGION', value: 'local' },
@@ -87,9 +89,31 @@ const REFERENCE_PLAN_JSON = JSON.stringify({
   resource_changes: [{ address: 'kubernetes_pod_v1.app', change: { actions: ['create'] } }],
 });
 
+const SOURCE = `resource "kubernetes_pod_v1" "app" {
+ spec {
+  container {
+   dynamic "env" {
+    for_each = var.service_env
+    content {
+     name = env.key
+     value = env.value
+    }
+   }
+   dynamic "volume_mount" {
+    iterator = vol
+    for_each = var.config_volumes
+    content {
+     name = vol.value.name
+     mount_path = vol.value.mount_path
+    }
+   }
+  }
+ }
+}`;
+
 function world(overrides: Partial<Record<string, string>> = {}): World {
   return {
-    files: { ...INIT, 'terraform/plan.json': REFERENCE_PLAN_JSON, ...overrides },
+    files: { ...INIT, 'terraform/main.tf': SOURCE, 'terraform/plan.json': REFERENCE_PLAN_JSON, ...overrides },
     dirs: INIT_DIRS,
   };
 }
@@ -147,5 +171,19 @@ describe('TF-014 — filename-only submission', () => {
     const filenameOnly: World = { files: { 'terraform/plan.json': '{}' } };
     expect(await statusOf('Terraform is initialised in the terraform directory', filenameOnly)).toBe('fail');
     expect(await statusOf('The export contains the resource_changes field', filenameOnly)).toBe('fail');
+  });
+});
+
+describe('TF-014 structural evidence', () => {
+  it.each(['', '# dynamic "env" {}', SOURCE.replace('iterator = vol','iterator = wrong'),
+    SOURCE.replace('env.key','"env.key"'), SOURCE.replace('vol.value.name','vol.name'),
+    SOURCE.replace('var.service_env','local.service_env'), SOURCE.replace('dynamic "env"', 'env'),
+    SOURCE.replace('container {','container {\n env {}')])('rejects unrelated or incorrect HCL with a correct plan %#', async text => {
+    expect((await checksFor(world({'terraform/main.tf':text}))).some(c => c.status === 'fail')).toBe(true);
+  });
+  it('rejects expected strings hidden outside the pod', async () => {
+    const plan = JSON.parse(REFERENCE_PLAN_JSON);
+    plan.decoy = plan.planned_values.root_module.resources[0].values.spec.pop();
+    expect((await checksFor(world({'terraform/plan.json': JSON.stringify(plan)}))).some(c => c.status === 'fail')).toBe(true);
   });
 });

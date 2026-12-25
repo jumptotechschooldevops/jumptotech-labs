@@ -32,6 +32,7 @@ import {
   type Requirement,
   type WorkspacePort,
 } from '@jumptotech/lab-orchestrator';
+import { matchesPod } from './tf014.js';
 import { VerifyReader } from './reader.js';
 import {
   checkId,
@@ -198,6 +199,12 @@ export async function verifyLab(options: VerifyOptions): Promise<VerificationRes
   let checks: CheckResult[];
   try {
     checks = await verifyRequirements(lab.requirements as readonly Requirement[], readers);
+    if (lab.id === 'TF-014' && readers.sandbox && checks.every(c => c.status === 'pass')
+        && !(await matchesPod(readers.sandbox))) {
+      const target = checks.find(c => c.label === 'The export includes the requested pod address') ?? checks[0]!;
+      target.status = 'fail';
+      target.detail = 'Check the pod, both dynamic blocks, their iterators and the expanded entries in the exported plan.';
+    }
   } catch (error) {
     /*
      * An environment we cannot read is not a failed lab — it is a broken
