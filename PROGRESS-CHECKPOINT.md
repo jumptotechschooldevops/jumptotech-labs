@@ -215,3 +215,87 @@ Full inventory-level checks (Phase 1) covered all 60. A targeted quality read wa
   TF-018 test run spawning its own jtt-lab-* containers) active on this machine during this
   session — not touched, not interfered with, confirms other agents are indeed running
   concurrently as the task description warned.
+
+---
+
+# PLATFORM-INTEGRATION-010 Progress Checkpoint
+
+Session scope: due to a severe resource constraint discovered at the start (free disk 9.7GB,
+down from ~17GB across the prior 005-009 sessions, with 46.7GB of reclaimable image layers and
+21GB of build cache already accumulated by prior sessions' `e2e/stack.sh` runs), this session
+deliberately did NOT start a new real container stack (Phase 2/6/7's heaviest work). This is a
+documented, honest resource-safety decision per the task's own "stop if disk is tight" rule, not
+an oversight.
+
+## Phase 1 — Evidence integrity: DONE
+- Found and fixed the real bug: `~/Desktop/reports/CYBER-60-GRADING-MATRIX-009.csv` had its
+  header row at line 61 (the bottom), not line 1 - a real file-writing defect in the prior
+  session, now corrected in `~/Desktop/CYBER-60-GRADING-MATRIX-010.csv` (header first, 60 data
+  rows).
+- Separated "technical verification" from "instructor approval" into two distinct columns
+  (`technical_verification`, `instructor_approval_status`) instead of one ambiguous "FULLY
+  VERIFIED" status - every row now explicitly says "PENDING REVIEW (no human instructor
+  approval yet)".
+- Re-confirmed all 60 draft guides remain unapproved (see Phase 5).
+- **Real finding, not a quick fix**: grepped `labs/cybersecurity/*/lab.yaml` and
+  `apps/api/src/assignments.ts`/`assignmentEvidence.ts` for any `grading_mode`/
+  `instructor_review`/`requires_review` field - **none exists**. The "auto" vs "hybrid"
+  classification used throughout the 007-009 reports is an informal READING of each lab's prose
+  (whether the task text mentions an "interview" answer), not a structured field enforced
+  anywhere in code. There is therefore no code-level distinction for the UI/API to be
+  "consistent" or "inconsistent" with - the real gap is that this classification was never
+  implemented as data. Documented as a genuine open item, not silently glossed over; not fixed
+  this session (adding a real schema field + UI wiring is a scoped feature, not a quick
+  consistency check, and was out of reach given the time spent on the resource investigation).
+
+## Phase 2 — Real multi-user browser testing: NOT ATTEMPTED
+Reason: would require building/running a new `e2e/stack.sh` project on top of already-tight
+disk. Every scenario recorded as NOT TESTED in `~/Desktop/CLASSROOM-E2E-010.csv`, not
+fabricated as passing. Prior sessions (005, 007) already proved the core mechanism (real OIDC
+login, real CYB-001 sandbox, full submit/revise/grade cycle) works at all - this session did not
+re-prove or extend that with multiple concurrent users.
+
+## Phase 3/4 — Dashboard improvements: NOT ATTEMPTED
+No code changes made to instructor or student dashboards this session - reviewing and safely
+shipping scoped UI changes without a live stack to verify them against was judged too risky to
+attempt honestly in the time available. Left for a future session with more resource headroom.
+
+## Phase 5 — Instructor guide review workflow: DONE
+- Built `scripts/cyber-instructor-review-cli.mjs` (commit `cf79a745`), operating on an external
+  JSON index at `/Users/aisalkyn/cyber-instructor-drafts-009/_review-index.json` (owner-only,
+  outside git). Supports Pending Review / Approved / Needs Revision, reviewer identity,
+  timestamp, append-only history.
+- Confirmed via `node scripts/cyber-instructor-review-cli.mjs list`: all 60 labs "Pending
+  Review", 0 "Approved".
+- Confirmed via grep across `apps/web/src` and `apps/api/src`: nothing references the drafts
+  directory or the review index - it is unreachable from any student- or app-facing code path.
+
+## Phase 6 — Grading reliability: PARTIAL
+Did not run new container-based incomplete/incorrect-submission probes this session (same
+resource reason as Phase 2). The existing `apps/api` unit/integration suite (which already
+covers grading-rejection logic at the code level, not via a real container) was re-run as part
+of Phase 8 and passed unchanged - see Phase 8.
+
+## Phase 7 — Reliability and performance / concurrency: NOT ATTEMPTED
+Same resource reason. No concurrency numbers collected this session.
+
+## Phase 8 — QA regression baseline: DONE
+- `apps/web`: `npx vitest run` -> 358/358 passed (34/34 files), matching the established
+  baseline exactly, zero regression.
+- `apps/api`: `npx vitest run` -> 1097 passed / 208 skipped (1305 total), matching the
+  established baseline exactly, zero regression.
+- No DB-backed or container-based suites were re-run this session (same resource reason).
+
+## Not done: live demo left open in Chrome
+No new stack was started this session (resource-safety decision above), so there is nothing new
+of this session's own to leave open. Did not substitute an unrelated pre-existing demo to avoid
+misrepresenting it as this session's work.
+
+## Commits this session
+- `cf79a745` - feat(cyber): private instructor-guide review CLI (Phase 5)
+(Phase 1's CSV correction was written directly to Desktop, not into this worktree, since it is a
+deliverable file, not application code - consistent with how prior sessions handled Desktop
+report files.)
+
+Nothing pushed, merged, or deployed. No other worktree touched. No containers started or
+stopped this session (none were created, so none needed teardown).
