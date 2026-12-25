@@ -193,3 +193,25 @@ Full inventory-level checks (Phase 1) covered all 60. A targeted quality read wa
 - Deliverables written: `~/Desktop/CYBER-60-ACCEPTANCE-007.csv` (60 rows: CYB-001 PASS, CYB-002..060 PARTIAL with explicit reason), `~/Desktop/CYBER-007-EVIDENCE/` (sweep log + 3 reused CYB-001 screenshots), `~/Desktop/PLATFORM-INTEGRATION-007-RU.md`.
 - No defects found in this sweep (all 60 passed cleanly). No code changes needed, so nothing to commit except this checkpoint and the raw sweep log reference.
 - Batches 1-6 (labs 1-10, 11-20, ..., 51-60) were in practice run as a single pass (the harness itself is fast enough that per-batch checkpointing would have been artificial); this checkpoint documents the full-60 result as one unit rather than six separate checkpoint entries.
+
+---
+
+# PLATFORM-INTEGRATION-008 Checkpoint (final — this fork)
+
+- Searched for approved cybersecurity solution fixtures: this worktree's own SOLUTIONS registry
+  (apps/api/test/catalog-runtime-integration.test.ts) and cybersecurity.test.ts, plus 4 sibling
+  worktrees (jtt-cybersecurity-labs, jtt-cyber-grading-001, jtt-cyber-curriculum-003,
+  jtt-cyber-integrity-003 — all read-only, untouched) and CYBER_INSTRUCTOR_DIR (unset, no dir
+  found). Result: no approved fixture exists anywhere for 59 of 60 labs.
+- Registered CYB-001's already browser-proven solve sequence (from PLATFORM-INTEGRATION-005's
+  e2e/tests/platform-005-full-cycle.spec.ts) into SOLUTIONS. Commit d0b2fa16.
+- Ran RUN_INTEGRATION_TESTS=1 vitest -t CYB-001 --max-concurrency=1: PASS in 14.4s, real
+  container confirmed torn down via docker ps.
+- Did not re-run the other 59 labs' lifecycle checks (already verified same-day in 007's
+  real-runtime-sweep-all-60-labs.log) — avoided redundant container churn.
+- Final: 1 PASS, 0 PARTIAL, 0 FAIL, 59 BLOCKED (exact reason per row in
+  ~/Desktop/CYBER-60-ACCEPTANCE-008.csv). No defects found. No other worktree touched.
+  Noticed an unrelated, independent process (/private/tmp/tf018/candidate, a separate Terraform
+  TF-018 test run spawning its own jtt-lab-* containers) active on this machine during this
+  session — not touched, not interfered with, confirms other agents are indeed running
+  concurrently as the task description warned.
