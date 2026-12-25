@@ -351,3 +351,85 @@ Stack torn down cleanly after; back to 12 pre-existing containers.
 
 Commits this session: c8400e8b (grading_mode schema+tests),
 <next> (CSV generator script).
+
+---
+
+# PLATFORM-INTEGRATION-012 Progress Checkpoint (this fork)
+
+Addendum items (from the coordinator mid-session) prioritized over original
+Steps 2-4/7 new-feature breadth, since they were real, confirmed regressions
+and a genuine content-review task rather than speculative new UI work.
+
+## Addendum 1 — two pre-existing failures, both root-caused and fixed for real
+- cyber-assignments.test.ts (CYB-007/012 rubric pin broke): caused by
+  PLATFORM-INTEGRATION-011's defaulted `grading_mode` field changing the
+  hashed Lab object shape. Fixed: excluded from the hash in
+  assignmentEvidence.ts (commit 32b3467e). Regression-proven (failed before,
+  passes after).
+- "CYB-054 inventory title mismatch" (learning-paths.test.ts): a genuine,
+  pre-existing stale title in docs/cybersecurity-expansion/assignment-inventory.json,
+  unrelated to CYB-054/CYB-019's slug collision. Fixed (commit 4af17980).
+- host-execution-guard "instability": NOT a real failure — a call-site
+  artifact of invoking `npx vitest run <path>` from the repo root instead of
+  `npm test -w <workspace>` (documented repo-wide gotcha re: relative --root
+  breaking server.fs.allow). No code change; confirmed 100% stable via the
+  correct invocation, repeatedly.
+- A third, different isolation test (auth-security.test.ts, then separately
+  authorization.test.ts) intermittently failed only under the full-suite
+  parallel run, never in isolation — a real, pre-existing flake in this
+  category of test, not caused by this session, not fixed (would need a
+  dedicated investigation into shared state/timing across parallel workers).
+
+## Addendum 2 — grading_mode set for all 60 cybersecurity labs, content-reviewed
+Commit 70f50e48. automatic: CYB-007, CYB-012. instructor_review: CYB-005
+(explicit "NOT VERIFIED automatically"), CYB-060 (ambiguous, kept strict).
+hybrid: the remaining 56 (each lab's own text confirms the pattern).
+
+## Addendum 3 — end-to-end wiring: confirmed NOT done, documented not fabricated
+grading_mode flows manifest -> LabSummary/toLabDetail -> catalog API. It does
+NOT yet drive Task.mode defaulting in apps/api/src/assignments.ts or any
+frontend display. Scoped follow-on, not attempted this session given time
+budget and the risk of touching core grading-enforcement logic without full
+regression coverage.
+
+## Addendum 4 — dashboard improvements: not attempted this session
+Deprioritized in favor of the regression fixes and grading_mode review,
+which were higher-value and already substantial. Documented as still
+deferred from PLATFORM-INTEGRATION-010/011.
+
+## Addendum 5 — Docker image/container integrity
+Snapshotted `docker images`/`docker ps` before and after: only 4 new images
+(jtt-p012-*) added, all removed on teardown; all 12 pre-existing containers
+confirmed healthy throughout, unchanged.
+
+## Addendum 6 — orchestrator skip breakdown (296 total)
+169 need a real Docker daemon, 124 need a real kind/Kubernetes cluster, 1
+needs real Postgres (RUN_DB_TESTS=1), 1 man-pages check, 1 sandbox-binary
+check. Zero AWS-credential-gated. All 296 are therefore potentially relevant
+to a real classroom pilot (students need real Docker/K8s execution) — unlike
+a hypothetical AWS-only category, none of these can be dismissed as
+irrelevant to pilot readiness; they're simply not exercised in this
+lightweight local run.
+
+## Original Steps 1-7 — mostly "already exists", verified by code read + live tests
+Step 1 (verify before implementing) found: multiple classrooms, multiple
+instructors, group assignments, mandatory/optional, timezone handling, and
+individual submission tracking ALL already exist and work (owner_id-scoped
+`assignment_books`, `Task.groups/optional/zone`, per-student `Work[]`) —
+confirmed via code read, not assumed. Only genuinely missing: assignment
+templates (documented exact implementation path, not built this session)
+and a real student-self-serve classroom-enrollment flow (unclear if
+intentional, flagged as an open question for the owner rather than guessed).
+Live run: 9 existing Playwright specs (five-students, instructor-classroom,
+student-isolation, cybersecurity, platform-005-full-cycle,
+student-critical-path x4) all passed for real against a fresh `jtt-p012`
+stack, which was fully torn down afterward.
+
+## Regression baseline after all fixes
+apps/web: 358/358. services/lab-orchestrator: 1579/1875 (296 skipped, 0
+failed — both known issues fixed). apps/api: 1096-1097/1305 depending on
+the pre-existing parallel-load isolation-test flake described above (not
+caused by, or fixed in, this session).
+
+Commits: 32b3467e, 4af17980, 70f50e48. Nothing pushed/merged. No other
+worktree touched. All containers from this session torn down.
