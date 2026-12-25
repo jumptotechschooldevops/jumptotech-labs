@@ -175,6 +175,35 @@ describe('parseLabDefinition — validation', () => {
   });
 });
 
+describe('parseLabDefinition — grading_mode (PLATFORM-INTEGRATION-011)', () => {
+  it('defaults to automatic when the field is absent, so every lab that shipped before this field existed is unaffected', () => {
+    expect(parseLabDefinition(VALID_YAML).grading_mode).toBe('automatic');
+  });
+
+  it('accepts an explicit automatic declaration', () => {
+    const yaml = VALID_YAML.replace('difficulty: beginner', 'difficulty: beginner\ngrading_mode: automatic');
+    expect(parseLabDefinition(yaml).grading_mode).toBe('automatic');
+  });
+
+  it('accepts instructor_review', () => {
+    const yaml = VALID_YAML.replace(
+      'difficulty: beginner',
+      'difficulty: beginner\ngrading_mode: instructor_review',
+    );
+    expect(parseLabDefinition(yaml).grading_mode).toBe('instructor_review');
+  });
+
+  it('accepts hybrid', () => {
+    const yaml = VALID_YAML.replace('difficulty: beginner', 'difficulty: beginner\ngrading_mode: hybrid');
+    expect(parseLabDefinition(yaml).grading_mode).toBe('hybrid');
+  });
+
+  it('rejects an unrecognized grading_mode value rather than silently ignoring it', () => {
+    const bad = VALID_YAML.replace('difficulty: beginner', 'difficulty: beginner\ngrading_mode: lenient');
+    expect(() => parseLabDefinition(bad)).toThrow(LabDefinitionError);
+  });
+});
+
 describe('LabRegistry', () => {
   it('discovers K8S-001 from the labs directory', async () => {
     const registry = await realCatalog();

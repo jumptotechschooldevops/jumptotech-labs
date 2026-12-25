@@ -70,6 +70,7 @@ export function toLabDetail(def: LoadedLabDefinition, registry?: LabRegistry) {
     topicTitle: titleCase(def.topic),
     difficulty: def.difficulty,
     level: def.level,
+    gradingMode: def.grading_mode,
     durationMinutes: def.duration_minutes,
     environment: { provider: def.environment.provider, isolation: def.environment.isolation },
     ...(def.story ? { story: def.story } : {}),

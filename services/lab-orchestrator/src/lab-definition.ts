@@ -499,6 +499,19 @@ const labDefinitionSchema = z
     topic: z.string().regex(/^[a-z0-9][a-z0-9-]{0,31}$/, 'topic must be kebab-case'),
     difficulty: z.enum(['beginner', 'intermediate', 'advanced']),
     level: z.enum(['practice', 'challenge', 'assessment']).default('practice'),
+    /**
+     * How a completed submission reaches a final grade.
+     *
+     * `automatic` (the default) means the verifier's own pass/fail is the
+     * grade — no lab that shipped before this field existed changes
+     * behaviour. `instructor_review` means the verifier result is evidence
+     * only; a human must confirm before the assignment counts as graded.
+     * `hybrid` means the verifier gates completion (a failing submission is
+     * still rejected automatically) but a passing one still needs instructor
+     * sign-off before the grade is final — for labs where the technical
+     * check alone is not sufficient evidence of mastery.
+     */
+    grading_mode: z.enum(['automatic', 'instructor_review', 'hybrid']).default('automatic'),
     duration_minutes: z.number().int().positive().max(600),
     /** Sort position within the track. Ties fall back to lab id. */
     order: z.number().int().min(0).max(9999).default(0),

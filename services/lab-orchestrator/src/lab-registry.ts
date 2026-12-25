@@ -53,6 +53,8 @@ export interface LabSummary {
   topicTitle: string;
   difficulty: string;
   level: string;
+  /** How a completed submission reaches a final grade: 'automatic' | 'instructor_review' | 'hybrid'. */
+  gradingMode: string;
   durationMinutes: number;
   order: number;
   summary: string;
@@ -514,6 +516,7 @@ function toSummary(def: LoadedLabDefinition): LabSummary {
     topicTitle: titleCase(def.topic),
     difficulty: def.difficulty,
     level: def.level,
+    gradingMode: def.grading_mode,
     durationMinutes: def.duration_minutes,
     order: def.order,
     summary: def.task.summary,
