@@ -27,6 +27,8 @@ task:
     identifiers from the evidence.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -64,6 +66,36 @@ requirements:
     key: INTERVAL_MIN
     equals: "5"
     label: Review the interval min response
+  - type: file_content
+    path: /var/log/jumptotech/dns-queries.log
+    comparison: verbatim
+    equals: |
+      2026-11-12T08:02:11+00:00 src=10.30.4.21 query=search-engine.example
+      2026-11-12T08:04:50+00:00 src=10.30.4.22 query=cdn-assets.example
+      2026-11-12T08:07:33+00:00 src=10.30.4.21 query=software-updates.example
+      2026-11-12T08:12:05+00:00 src=10.30.4.23 query=mail.jumptotech.local
+      2026-11-12T08:19:44+00:00 src=10.30.4.22 query=news-site.example
+      2026-11-12T09:08:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:13:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:18:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:23:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:28:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:33:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:38:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:43:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:48:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:53:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:58:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T10:03:00+00:00 src=10.30.4.47 query=sync-east.example
+      2026-11-12T09:00:00+00:00 src=10.30.4.28 query=updates.example
+      2026-11-12T09:10:00+00:00 src=10.30.4.28 query=updates.example
+      2026-11-12T09:20:00+00:00 src=10.30.4.28 query=updates.example
+      2026-11-12T09:30:00+00:00 src=10.30.4.28 query=updates.example
+      2026-11-12T09:40:00+00:00 src=10.30.4.28 query=updates.example
+      2026-11-12T09:50:00+00:00 src=10.30.4.28 query=updates.example
+      2026-11-12T14:01:02+00:00 src=10.30.4.24 query=weather.example
+      2026-11-12T14:05:19+00:00 src=10.30.4.25 query=cdn-assets.example
+    label: Preserve the complete original dns-queries.log
 hints:
   - level: 1
     text: Group by client and domain.

@@ -31,6 +31,8 @@ task:
     identifiers from the evidence.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -66,6 +68,15 @@ requirements:
     label: The rogue account is correctly identified
     allowed_keys:
       - ROGUE_ACCOUNT
+  - type: file_content
+    path: /opt/audit/baseline-accounts.txt
+    comparison: verbatim
+    equals: |
+      root
+      student
+      svc-backup
+      svc-monitor
+    label: Preserve the complete original baseline-accounts.txt
 hints:
   - level: 1
     text: Compare numeric IDs before looking at names.

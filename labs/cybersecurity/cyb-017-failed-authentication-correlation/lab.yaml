@@ -28,6 +28,8 @@ task:
     identifiers from the evidence.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -75,6 +77,24 @@ requirements:
     key: VPN_FIRST
     equals: 13:22:08
     label: Review the vpn first response
+  - type: file_content
+    path: /var/log/jumptotech/webportal-auth.log
+    comparison: verbatim
+    equals: |
+      2026-11-20T13:01:02+00:00 webportal SUCCESS user=customer442 source=192.0.2.80
+      2026-11-20T13:05:10+00:00 webportal FAILED user=rpatel source=203.0.113.140 reason=bad_password
+      2026-11-20T13:05:22+00:00 webportal FAILED user=rpatel source=203.0.113.140 reason=bad_password
+      2026-11-20T13:10:00+00:00 webportal SUCCESS user=customer910 source=192.0.2.91
+    label: Preserve the complete original webportal-auth.log
+  - type: file_content
+    path: /var/log/jumptotech/vpn-auth.log
+    comparison: verbatim
+    equals: |
+      2026-11-20T13:02:45+00:00 vpn SUCCESS user=dlee source=10.5.0.14
+      2026-11-20T13:22:08+00:00 vpn FAILED user=rpatel source=203.0.113.140 reason=bad_password
+      2026-11-20T13:22:19+00:00 vpn FAILED user=rpatel source=203.0.113.140 reason=bad_password
+      2026-11-20T13:40:00+00:00 vpn SUCCESS user=tnguyen source=10.5.0.22
+    label: Preserve the complete original vpn-auth.log
 hints:
   - level: 1
     text: Group failures on each service separately.

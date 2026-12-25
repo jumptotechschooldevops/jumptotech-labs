@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { checkId } from '@jumptotech/verifier';
 import type { LabRegistry } from '@jumptotech/lab-orchestrator';
 import type { PostgresDatabase } from '@jumptotech/progress';
 
@@ -16,19 +17,43 @@ export function rubricFor(lab: Lab) {
   if (digest === expected) return digest;
 }
 
+// A technical receipt can never enable automatic mode. Only rubricFor can do that.
+// Keep the reviewed pair fail-closed if either definition changes.
+export function technicalRubric(lab: Lab) {
+  if (lab.track !== 'cybersecurity') return;
+  if (reviewed.has(lab.id)) return rubricFor(lab);
+  const { directory, sourcePath, ...definition } = lab;
+  return createHash('sha256').update('technical-only/v1/').update(JSON.stringify(definition)).digest('hex');
+}
+
+// Instructor triage only. Compare a lab-scoped citation line to the verified
+// extract without exposing the expected IDs or grading the accompanying prose.
+export function reviewEvidence(lab: Lab, notes: string) {
+  const extract = lab.requirements.find(r =>
+    r.type === 'file_content' && r.comparison === 'record_lines' && r.path.endsWith('/selection.txt'));
+  const summary = { lab: lab.id, checks: lab.requirements.length };
+  if (extract?.type !== 'file_content' || !extract.equals) return summary;
+  const ids = new Set(extract.equals.trim().split(/\r?\n/).map(row => row.split(/\s+/)[0]));
+  const lines = notes.split(/\r?\n/).map(row => row.trim()).filter(row => row.startsWith(lab.id + ':'));
+  const given = lines[0]?.slice(lab.id.length + 1).split(',').map(id => id.trim()) ?? [];
+  const match = lines.length === 1 && given.length === ids.size &&
+    new Set(given).size === ids.size && given.every(id => ids.has(id));
+  return { ...summary, citations: !lines.length ? 'missing' : match ? 'match' : 'review' };
+}
+
 export async function captureEvidence(
   db: PostgresDatabase,
   lab: Lab,
   attemptId: string,
   sessionId: string,
-  checks: readonly { status: string }[],
+  checks: readonly { id: string; status: string }[],
 ) {
-  const rubric = rubricFor(lab);
+  const rubric = technicalRubric(lab);
   if (
     !rubric ||
     !checks.length ||
     checks.length !== lab.requirements.length ||
-    !checks.every((c) => c.status === 'pass')
+    !lab.requirements.every((r, i) => checks[i]?.id === checkId(r, i) && checks[i]?.status === 'pass')
   )
     return;
   await db.query(

@@ -27,7 +27,10 @@ type Work = {
   score?: number;
   passed: string[];
   links: string[];
-  history: { kind: string; time: number; text: string; score?: number; reason?: string; passed?: string[] }[];
+  history: {
+    kind: string; time: number; text: string; score?: number; reason?: string; passed?: string[];
+    technical?: { lab: string; checks: number; citations?: 'match' | 'missing' | 'review' }[];
+  }[];
 };
 type Task = {
   optional?: boolean;
@@ -485,8 +488,25 @@ function Review({ t, w, send }: { t: Task; w: Work; send: (c: Command) => void }
             ? 'Technical evidence is missing from this submission. Request a revision.'
             : 'Technical checks passed. Review the evidence and reasoning before approval.'}
           {t.labs.includes('CYB-005') && ' Independently confirm password lock status L.'}
+          {t.labs.some(id => /^CYB-05[6-9]$/.test(id)) && ' Require a live defense and independent transfer.'}
           {t.labs.includes('CYB-060') && ' Review both shift reports and the oral defense.'}
         </p>
+      )}
+      {submitted?.technical && (
+        <details>
+          <summary>Verified at submission · {submitted.technical.reduce((sum, item) => sum + item.checks, 0)} checks passed</summary>
+          <ul>
+            {submitted.technical.map(item => (
+              <li key={item.lab}>
+                {item.lab} · {item.checks} checks
+                {item.citations === 'match' && ' · cited IDs match the verified extract'}
+                {item.citations === 'missing' && ' · check citations manually (no ID line)'}
+                {item.citations === 'review' && ' · reconcile citations with the extract'}
+              </li>
+            ))}
+          </ul>
+          <p>Record IDs do not establish reasoning. Review the analysis and any required live defense.</p>
+        </details>
       )}
       <History w={w} />
       {!t.archived && (
@@ -1010,6 +1030,10 @@ function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
             </p>
             <progress aria-label="Recorded passes" max={t.labs.length} value={w.passed.length} />{' '}
             {percent(w.passed.length, t.labs.length)} with recorded passes
+            {w.available && t.labs.some(id => id.startsWith('CYB-') && !w.passed.includes(id)) && (
+              <p>Only checks verified for this assignment count. If an older lab shows completed in Progress
+                but required here, start a new session and verify the current requirements before submitting.</p>
+            )}
             {t.labs.map((l) => (
               <p key={l}>
                 {w.passed.includes(l) ? 'Check passed' : 'Required'} · {l}{' '}
@@ -1043,6 +1067,10 @@ function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
                   >
                     <label>
                       Submission notes
+                      {t.labs.some(id => /^CYB-0[2-5]\d$/.test(id) && id !== 'CYB-020') && (
+                        <span> · For CYB-021 through CYB-059 add one line per lab with the selected record IDs
+                          (format CYB-NNN: ID1,ID2). Explain your evidence, alternative and next action separately.</span>
+                      )}
                       <textarea name="text" maxLength={4000} />
                     </label>
                     <button>{t.mode === 'Automatic' ? 'Submit for grading' : 'Submit for review'}</button>

@@ -28,6 +28,8 @@ task:
     identifiers from the evidence.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -62,6 +64,41 @@ requirements:
     key: RUNNER_UP
     equals: ALERT-005
     label: Review the runner up response
+  - type: file_content
+    path: /home/student/alerts/alert-queue.txt
+    comparison: verbatim
+    equals: |
+      ALERT-001
+      Asset: dev-sandbox-07 (criticality: low)
+      Trigger: port scan detected
+      Status: no successful connection; 1 occurrence today
+
+      ALERT-002
+      Asset: marketing-website (criticality: medium)
+      Trigger: repeated 404 responses from one IP
+      Status: suspected scraping; 340 occurrences in the last hour
+
+      ALERT-003
+      Asset: payments-database (criticality: critical)
+      Trigger: anomalous large data export by a service account
+      Status: CONFIRMED — 2.1 GB of customer records exfiltrated to an external IP; 1 occurrence today
+
+      ALERT-004
+      Asset: internal-wiki (criticality: low)
+      Trigger: multiple failed logins from one employee workstation
+      Status: suspected forgotten password; 6 occurrences in the last hour
+
+      ALERT-005
+      Asset: payments-database (criticality: critical)
+      Trigger: unusually high query volume from an approved reporting job
+      Status: suspected scheduled batch job running late; no data left the network; 1 occurrence today
+    label: Preserve the complete original alert-queue.txt
+  - type: file_content
+    path: /opt/audit/prioritization-rule.txt
+    comparison: verbatim
+    equals: |
+      Rank confirmed ongoing harm first, then confirmed historical impact, then unconfirmed activity. Break ties by asset criticality (critical, high, medium, low), then alert ID ascending. Volume alone never establishes impact.
+    label: Preserve the complete original prioritization-rule.txt
 hints:
   - level: 1
     text: Separate frequency from consequence.

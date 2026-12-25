@@ -28,6 +28,8 @@ task:
     identifiers from the evidence.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -70,6 +72,27 @@ requirements:
     key: LAST_FAILURE
     equals: 08:24:14
     label: Review the last failure response
+  - type: file_content
+    path: /var/log/jumptotech/sshd-auth.log
+    comparison: verbatim
+    equals: |
+      2026-10-01T07:58:11+00:00 bastion SUCCESS user=tnguyen source=198.51.100.9
+      2026-10-01T08:00:02+00:00 bastion SUCCESS user=asmith source=198.51.100.5
+      2026-10-01T08:10:15+00:00 bastion FAILED user=dlee source=198.51.100.5 reason=bad_password
+      2026-10-01T08:10:33+00:00 bastion FAILED user=dlee source=198.51.100.5 reason=bad_password
+      2026-10-01T08:10:51+00:00 bastion SUCCESS user=dlee source=198.51.100.5
+      2026-10-01T08:20:01+00:00 bastion FAILED user=admin source=198.51.100.200 reason=bad_password
+      2026-10-01T08:20:02+00:00 bastion FAILED user=admin source=198.51.100.200 reason=bad_password
+      2026-10-01T08:21:04+00:00 bastion FAILED user=root source=198.51.100.200 reason=bad_password
+      2026-10-01T08:21:05+00:00 bastion FAILED user=root source=198.51.100.200 reason=bad_password
+      2026-10-01T08:22:07+00:00 bastion FAILED user=backup source=198.51.100.200 reason=bad_password
+      2026-10-01T08:22:08+00:00 bastion FAILED user=backup source=198.51.100.200 reason=bad_password
+      2026-10-01T08:23:10+00:00 bastion FAILED user=deploy source=198.51.100.200 reason=bad_password
+      2026-10-01T08:23:11+00:00 bastion FAILED user=deploy source=198.51.100.200 reason=bad_password
+      2026-10-01T08:24:13+00:00 bastion FAILED user=test source=198.51.100.200 reason=bad_password
+      2026-10-01T08:24:14+00:00 bastion FAILED user=test source=198.51.100.200 reason=bad_password
+      2026-10-01T09:30:00+00:00 bastion SUCCESS user=tnguyen source=198.51.100.9
+    label: Preserve the complete original sshd-auth.log
 hints:
   - level: 1
     text: Separate retries followed by success.

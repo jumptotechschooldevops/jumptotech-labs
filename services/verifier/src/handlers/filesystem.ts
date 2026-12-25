@@ -96,7 +96,7 @@ export const fileContains: SandboxVerifierHandler<'file_contains'> = {
     // file must contain is the answer, and a decoy it must not contain is a
     // hint. The label says what the check is about.
     const content = read.content;
-    if (requirement.section_keys && !reportSections(content, requirement.contains, requirement.section_keys)) {
+    if (requirement.section_keys && !reportSections(content, requirement.contains, requirement.section_keys, requirement.section_citations)) {
       return fail('Check unknown or duplicate keys, section order and missing narrative');
     }
     switch (requirement.teaching_policy) {

@@ -36,7 +36,9 @@ task:
     section.
 
 
-    The platform checks fields, intact sources and basic section structure only. Give both reports
+    In Findings cite the successful sign-in, staging, upload and both successful cloud transfer
+    records by their exact IDs. In Pending cite the follow-up alert and its authentication record.
+    The platform checks these citations, fields, intact sources and basic section structure only. Give both reports
     to your instructor before ending the sandbox. Instructor review is required for judgment,
     reasoning and communication.
 
@@ -137,7 +139,10 @@ requirements:
     contains:
       - Findings
       - Uncertainty
-    label: Section markers present in incident.txt
+    label: Check sections and supporting record IDs in incident.txt
+    section_citations:
+      heading: Findings
+      ids: [L3, E3, E4, C3, C4]
     section_keys:
       - ALERT
       - SEVERITY
@@ -151,7 +156,10 @@ requirements:
     contains:
       - Actions
       - Pending
-    label: Section markers present in handover.txt
+    label: Check sections and supporting record IDs in handover.txt
+    section_citations:
+      heading: Pending
+      ids: [Q3, L5]
     section_keys:
       - OWNER
       - UPDATE

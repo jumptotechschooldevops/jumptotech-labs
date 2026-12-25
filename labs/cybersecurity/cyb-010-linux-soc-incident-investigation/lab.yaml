@@ -31,6 +31,8 @@ task:
     identifiers from the evidence.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -101,6 +103,20 @@ requirements:
     key: RETAINED_JOB
     equals: health-check
     label: Review the retained job response
+  - type: file_content
+    path: /var/log/jumptotech/incident-auth.log
+    comparison: verbatim
+    equals: |
+      2026-11-03T02:01:04+00:00 build-host SUCCESS user=tnguyen source=198.51.100.9
+      2026-11-03T02:11:11+00:00 build-host FAILED user=svc-deploy source=203.0.113.99 reason=bad_password
+      2026-11-03T02:12:22+00:00 build-host FAILED user=svc-deploy source=203.0.113.99 reason=bad_password
+      2026-11-03T02:13:33+00:00 build-host FAILED user=svc-deploy source=203.0.113.99 reason=bad_password
+      2026-11-03T02:14:44+00:00 build-host FAILED user=svc-deploy source=203.0.113.99 reason=bad_password
+      2026-11-03T02:15:55+00:00 build-host FAILED user=svc-deploy source=203.0.113.99 reason=bad_password
+      2026-11-03T02:16:06+00:00 build-host FAILED user=svc-deploy source=203.0.113.99 reason=bad_password
+      2026-11-03T02:17:40+00:00 build-host SUCCESS user=svc-deploy source=203.0.113.99
+      2026-11-03T06:00:00+00:00 build-host SUCCESS user=tnguyen source=198.51.100.9
+    label: Preserve the complete original incident-auth.log
 hints:
   - level: 1
     text: Order authentication events by account.

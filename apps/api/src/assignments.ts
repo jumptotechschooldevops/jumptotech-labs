@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from 'node:crypto';
-import { rubricFor } from './assignmentEvidence.js';
+import { reviewEvidence, rubricFor, technicalRubric } from './assignmentEvidence.js';
 import { authorize } from './auth/policy.js';
 import { Router } from 'express';
 import { studentIdForUser, type PostgresDatabase } from '@jumptotech/progress';
@@ -11,6 +11,7 @@ import { labStartability } from './routes/learning-paths.js';
 type Group = { id: string; name: string; members: string[]; archived: boolean };
 type Event = {
   verified?: boolean;
+  technical?: ReturnType<typeof reviewEvidence>[];
   kind: string;
   time: number;
   text: string;
@@ -289,7 +290,10 @@ export function act(
       // A low threshold must never award a missing cybersecurity control.
       const verified = t.mode === 'Automatic' && eligibleRubric && (!cyber || t.labs.every((id) => passed.includes(id)));
       valid(t.mode !== 'Automatic' || eligibleRubric, 'The grading rubric changed. Contact the instructor.');
-      const score = Math.floor((100 * passed.length) / t.labs.length);
+      // Keep partial progress visible through passed, without awarding automatic points.
+      const score = cyber && t.mode === 'Automatic' && !verified
+        ? 0
+        : Math.floor((100 * passed.length) / t.labs.length);
       w.history.push({
         kind,
         time: now,
@@ -358,15 +362,16 @@ export function assignmentRouter(
         .list()
         .filter((l) => l.id !== 'TF-014')
         .map(({ id, title, track, provider, topicTitle }) => {
-          const rubric = track === 'cybersecurity' ? rubricFor(registry.get(id)) : undefined;
-          if (rubric) {
-            rubrics.set(id, rubric);
-            automatic.add(id);
+          if (track === 'cybersecurity') {
+            const lab = registry.get(id);
+            const receipt = technicalRubric(lab);
+            if (receipt) rubrics.set(id, receipt);
+            if (rubricFor(lab)) automatic.add(id);
           }
           const grading = automatic.has(id)
             ? 'Automatic'
             : track === 'cybersecurity' &&
-                ['CYB-005', 'CYB-056', 'CYB-057', 'CYB-058', 'CYB-059', 'CYB-060'].includes(id)
+                ['CYB-005', 'CYB-060'].includes(id)
               ? 'Instructor'
               : 'Partial';
           return {
@@ -464,7 +469,7 @@ export function assignmentRouter(
           for (const r of evidence.rows) {
             if (tracks.get(r.lab_id) !== r.track) continue;
             const expected = rubrics.get(r.lab_id);
-            if (expected && (r.rubric !== expected || r.track !== 'cybersecurity')) continue;
+            if (r.track === 'cybersecurity' && (!expected || r.rubric !== expected)) continue;
             if (!progress.has(r.student_id)) progress.set(r.student_id, new Map());
             const byLab = progress.get(r.student_id)!;
             if (!byLab.has(r.lab_id)) byLab.set(r.lab_id, []);
@@ -502,6 +507,11 @@ export function assignmentRouter(
                     );
               if (write && !structural && t.id === c.id && (!staff || w.student === c.student)) {
                 act(t, w, c, staff, now, passed, eligible, automatic);
+                const latest = w.history.at(-1);
+                if (!staff && c.action === 'submit' && latest?.kind === 'submit') {
+                  const evidence = passed.filter(id => rubrics.has(id));
+                  if (evidence.length) latest.technical = evidence.map(id => reviewEvidence(registry.get(id), latest.text));
+                }
                 changed = row;
               }
               const state = summary(t, w, now);
@@ -522,7 +532,7 @@ export function assignmentRouter(
                 passed,
                 eligible,
                 links,
-                history: w.history.map(({ reason, ...e }) => (staff ? { ...e, reason } : e)),
+                history: w.history.map(({ reason, technical, ...e }) => (staff ? { ...e, reason, technical } : e)),
               });
             }
             if (staff || work.length) {

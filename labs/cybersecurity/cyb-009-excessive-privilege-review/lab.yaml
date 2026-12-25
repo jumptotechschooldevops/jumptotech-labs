@@ -25,6 +25,8 @@ task:
     not implement a live grant.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -53,6 +55,24 @@ requirements:
       - -f
       - /opt/audit/sudoers.d/webapp
     label: Staged file exists (presence only, not a syntax test)
+  - type: file_content
+    path: /opt/audit/access-review-notes.txt
+    comparison: verbatim
+    equals: |
+      JumpToTech Bank — Access Review — webapp service account
+
+      Finding: the webapp account's sudoers entry grants NOPASSWD: ALL — it can
+      run any command as any user with no password, including root shells,
+      package installation and account management. Nothing in webapp's actual job
+      requires any of that.
+
+      What webapp actually does: at the end of a deploy, it runs
+      "systemctl restart webapp.service" to pick up new code. That is the entire
+      need.
+
+      Remediation: restrict /opt/audit/sudoers.d/webapp so webapp may run, with no
+      password, only "/usr/bin/systemctl restart webapp.service" — nothing else.
+    label: Preserve the complete original access-review-notes.txt
 hints:
   - level: 1
     text: Separate the invoking identity from the target identity.

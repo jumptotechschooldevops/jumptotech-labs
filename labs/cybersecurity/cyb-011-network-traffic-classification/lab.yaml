@@ -29,6 +29,8 @@ task:
     names.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -60,6 +62,33 @@ requirements:
     key: FLOW_COUNT
     equals: "4"
     label: The number of flows on the insecure port is correct
+  - type: file_content
+    path: /var/log/jumptotech/connections.log
+    comparison: verbatim
+    equals: |
+      2026-11-10T09:01:02+00:00 src=10.20.1.11 dst=10.20.2.5 dst_port=22
+      2026-11-10T09:01:05+00:00 src=10.20.1.12 dst=10.20.2.6 dst_port=80
+      2026-11-10T09:01:09+00:00 src=10.20.1.13 dst=10.20.2.7 dst_port=443
+      2026-11-10T09:01:14+00:00 src=10.20.1.14 dst=10.20.2.8 dst_port=443
+      2026-11-10T09:01:20+00:00 src=10.20.1.15 dst=10.20.2.9 dst_port=3389
+      2026-11-10T09:01:25+00:00 src=10.20.1.16 dst=10.20.2.10 dst_port=80
+      2026-11-10T09:01:31+00:00 src=10.20.1.17 dst=10.20.2.11 dst_port=23
+      2026-11-10T09:01:40+00:00 src=10.20.1.17 dst=10.20.2.11 dst_port=23
+      2026-11-10T09:01:48+00:00 src=10.20.1.18 dst=10.20.2.12 dst_port=443
+      2026-11-10T09:02:03+00:00 src=10.20.1.19 dst=10.20.2.13 dst_port=22
+      2026-11-10T09:02:11+00:00 src=10.20.1.20 dst=10.20.2.11 dst_port=23
+      2026-11-10T09:02:22+00:00 src=10.20.1.20 dst=10.20.2.11 dst_port=23
+      2026-11-10T09:02:30+00:00 src=10.20.1.21 dst=10.20.2.14 dst_port=80
+    label: Preserve the complete original connections.log
+  - type: file_content
+    path: /home/student/analysis/services.txt
+    comparison: verbatim
+    equals: |
+      22 ssh encrypted shell
+      23 telnet cleartext terminal
+      80 http plain web
+      443 https encrypted web
+    label: Preserve the complete original services.txt
 hints:
   - level: 1
     text: Group flows by destination port.

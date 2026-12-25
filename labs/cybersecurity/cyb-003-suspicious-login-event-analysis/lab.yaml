@@ -31,6 +31,8 @@ task:
     from the evidence.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -74,6 +76,27 @@ requirements:
     key: SUCCESS_TIME
     equals: 03:19:58
     label: Review the success time response
+  - type: file_content
+    path: /var/log/jumptotech/auth-events.log
+    comparison: verbatim
+    equals: |
+      2026-09-02T08:01:03+00:00 admin-portal SUCCESS user=asmith source=198.51.100.5
+      2026-09-02T08:14:51+00:00 admin-portal SUCCESS user=tnguyen source=198.51.100.9
+      2026-09-02T09:02:17+00:00 admin-portal SUCCESS user=asmith source=198.51.100.5
+      2026-09-02T09:40:02+00:00 admin-portal FAILED user=jsmith source=198.51.100.20 reason=bad_password
+      2026-09-02T09:40:19+00:00 admin-portal FAILED user=jsmith source=198.51.100.20 reason=bad_password
+      2026-09-02T03:11:07+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:12:14+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:13:21+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:14:28+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:15:35+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:16:42+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:17:49+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:18:56+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:19:03+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:19:58+00:00 admin-portal SUCCESS user=mgarcia source=203.0.113.77
+      2026-09-02T10:05:44+00:00 admin-portal SUCCESS user=tnguyen source=198.51.100.9
+    label: Preserve the complete original auth-events.log
 hints:
   - level: 1
     text: Group records by source and user.

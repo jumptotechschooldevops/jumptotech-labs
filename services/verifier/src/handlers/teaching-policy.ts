@@ -55,7 +55,10 @@ export function outboundPolicy(text: string, required: readonly string[]): boole
 }
 
 /** Structural checks only. A reviewer must evaluate citations and reasoning. */
-export function reportSections(text: string, headings: readonly string[], keys: readonly string[]) {
+export function reportSections(
+  text: string, headings: readonly string[], keys: readonly string[],
+  citations?: { heading: string; ids: readonly string[] },
+) {
   const rows = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   let start = 0;
   const seen = new Set<string>();
@@ -74,7 +77,12 @@ export function reportSections(text: string, headings: readonly string[], keys: 
       if (/^[a-zA-Z_]+\s*=/.test(row)) return false;
       lines.push(row);
     }
-    if (lines.join(' ').length < 25) return false;
+    const narrative = lines.join(' ');
+    if (narrative.length < 25) return false;
+    if (citations?.heading === title) {
+      const tokens = new Set(narrative.split(/[^\p{L}\p{N}_]+/u));
+      if (!citations.ids.every(id => tokens.has(id))) return false;
+    }
   }
   return start === rows.length;
 }

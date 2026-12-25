@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { realCatalog } from '@jumptotech/lab-orchestrator/testing/real-catalog';
 import { expect, it, vi } from 'vitest';
 import { act, edit, gradingTypes, summary } from '../src/assignments.js';
-import { captureEvidence, rubricFor } from '../src/assignmentEvidence.js';
+import { checkId } from '@jumptotech/verifier';
+import { captureEvidence, rubricFor, reviewEvidence, technicalRubric } from '../src/assignmentEvidence.js';
 
 it('matches all 60 assignment rules and keeps 58 submissions pending until approval', async () => {
   const root = new URL('../../../', import.meta.url);
@@ -18,16 +19,21 @@ it('matches all 60 assignment rules and keeps 58 submissions pending until appro
   for (const row of inventory.labs) {
     const id = row.lab_id;
     const lab = registry.get(id);
-    const checks = lab.requirements.map(() => ({ status: 'pass' }));
+    const checks = lab.requirements.map((r, i) => ({ id: checkId(r, i), status: 'pass' }));
     const query = vi.fn();
     const capture = (definition: typeof lab, results: typeof checks) =>
       captureEvidence({ query } as unknown as Parameters<typeof captureEvidence>[0], definition, 'attempt', 'session', results);
-    await capture({ ...lab, title: lab.title + ' changed' }, checks);
+    const edited = { ...lab, title: lab.title + ' changed' };
+    expect(technicalRubric(edited)).not.toBe(technicalRubric(lab));
+    if (auto.has(id)) await capture(edited, checks);
+    await capture(lab, [{ id: 'wrong', status: 'pass' }, ...checks.slice(1)]);
     await capture(lab, checks.slice(1));
-    for (const status of ['skipped', 'fail']) await capture(lab, [{ status }, ...checks.slice(1)]);
+    for (const status of ['skipped', 'fail']) await capture(lab, [{ ...checks[0]!, status }, ...checks.slice(1)]);
     expect(query).not.toHaveBeenCalled();
     await capture(lab, checks);
-    expect(query).toHaveBeenCalledTimes(row.automatic_final_credit ? 1 : 0);
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query.mock.calls[0]![1]).toEqual(['attempt', technicalRubric(lab), id, 'session']);
+    expect(!!rubricFor(lab)).toBe(row.automatic_final_credit);
     const book: Parameters<typeof edit>[0] = { tasks: [], groups: [], revision: 0 };
     const save = (gradingType: string) => edit(book, {
       action: 'save', title: id, instructions: '', labs: [id], groups: [], students: ['student'],
@@ -52,3 +58,20 @@ it('matches all 60 assignment rules and keeps 58 submissions pending until appro
   }
   expect(pending).toBe(58);
 }, 30000);
+
+it('scopes citation comparisons to the correct verified extract without grading prose', async () => {
+  const registry = await realCatalog();
+  for (let i = 21; i <= 59; i++) {
+    const id = 'CYB-0' + i;
+    const lab = registry.get(id);
+    const selection = lab.requirements.find(r => r.type === 'file_content' && r.comparison === 'record_lines');
+    if (selection?.type !== 'file_content' || !selection.equals) throw Error(id);
+    const ids = selection.equals.trim().split('\n').map(line => line.split(' ')[0]!).reverse();
+    const line = id + ': ' + ids.join(', ');
+    const status = (note: string) => reviewEvidence(lab, note) as { citations: string };
+    expect(status('Other text\r\n' + line).citations).toBe('match');
+    expect(status('CYB-000: ' + ids.join(',')).citations).toBe('missing');
+    for (const bad of [line + ',extra', line + ',' + ids[0], line + '\n' + line, id + ': ' + ids.slice(1).join(',')])
+      expect(status(bad).citations).toBe('review');
+  }
+});

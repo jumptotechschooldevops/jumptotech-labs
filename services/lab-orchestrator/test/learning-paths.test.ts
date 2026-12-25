@@ -62,7 +62,7 @@ describe('the shipped learning paths', () => {
         automatic_final_credit: ['CYB-007', 'CYB-012'].includes(lab.id),
         instructor_review_required: !['CYB-007', 'CYB-012'].includes(lab.id),
         grading_classification: ['CYB-007', 'CYB-012'].includes(lab.id) ? 'FULLY_AUTOMATED' :
-          lab.id === 'CYB-005' || lab.id >= 'CYB-056' ? 'INSTRUCTOR_REVIEW_REQUIRED' : 'HYBRID',
+          lab.id === 'CYB-005' || lab.id === 'CYB-060' ? 'INSTRUCTOR_REVIEW_REQUIRED' : 'HYBRID',
       });
     }
   });

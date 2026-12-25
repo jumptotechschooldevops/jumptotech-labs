@@ -29,6 +29,8 @@ task:
     identifiers from the evidence.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -79,6 +81,40 @@ requirements:
     key: ALLOW_TIME
     equals: 03:22:40
     label: Review the allow time response
+  - type: file_content
+    path: /var/log/jumptotech/connection-scan.log
+    comparison: verbatim
+    equals: |
+      2026-11-18T03:10:00+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=21 result=refused
+      2026-11-18T03:10:05+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=22 result=refused
+      2026-11-18T03:10:10+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=23 result=refused
+      2026-11-18T03:10:15+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=25 result=refused
+      2026-11-18T03:10:20+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=80 result=refused
+      2026-11-18T03:10:25+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=443 result=refused
+      2026-11-18T03:10:30+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=3306 result=refused
+      2026-11-18T03:10:35+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=3389 result=refused
+      2026-11-18T03:10:40+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=5432 result=refused
+      2026-11-18T03:10:45+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=8080 result=refused
+      2026-11-18T03:10:50+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=8443 result=refused
+      2026-11-18T03:10:55+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=9200 result=refused
+    label: Preserve the complete original connection-scan.log
+  - type: file_content
+    path: /var/log/jumptotech/firewall-allow.log
+    comparison: verbatim
+    equals: |
+      2026-11-18T03:22:40+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=5432 action=ALLOW
+      2026-11-18T03:25:00+00:00 src=10.20.1.11 dst=10.40.1.9 dst_port=443 action=ALLOW
+      2026-11-18T03:28:12+00:00 src=10.20.1.12 dst=10.40.1.9 dst_port=443 action=ALLOW
+    label: Preserve the complete original firewall-allow.log
+  - type: file_content
+    path: /opt/audit/triage-rules.txt
+    comparison: verbatim
+    equals: |
+      P1 scan followed by confirmed application access. Recommend isolate_host.
+      P2 scan with permission but no service evidence. Recommend block_source_ip.
+      P3 isolated refusal. Recommend log_only.
+      Actions require incident lead approval.
+    label: Preserve the complete original triage-rules.txt
 hints:
   - level: 1
     text: Join on source and destination.

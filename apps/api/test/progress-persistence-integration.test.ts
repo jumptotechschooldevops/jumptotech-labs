@@ -137,14 +137,14 @@ if (!enabled) {
      * Everything except the database is fresh, which is the point: the second
      * one shares nothing with the first but the rows.
      */
-    function boot(): { app: Express; runtime: FakeContainerRuntime } {
+    function boot(seed = {}): { app: Express; runtime: FakeContainerRuntime } {
       const config = loadConfig({
         TERMINAL_SESSION_SECRET: SECRET,
         LABS_DIR: path.join(repoRoot, 'labs'),
         ALLOWED_ORIGINS: 'http://localhost:3000',
       } as NodeJS.ProcessEnv);
 
-      const runtime = new FakeContainerRuntime();
+      const runtime = new FakeContainerRuntime({ seed });
       const providers = new ProviderRegistry({ availabilityTtlMs: 0 });
       providers.register({ provider: new LinuxLabProvider({ runtime }) });
 
@@ -163,6 +163,7 @@ if (!enabled) {
       });
 
       const app = createApp({
+        assignmentDb: pools[0]!,
         registry,
         sessions,
         k8s: new FakeKubernetes(),
@@ -187,6 +188,39 @@ if (!enabled) {
     /** Catalog totals come from the labs on disk, never from a remembered number. */
     const catalogTotal = (): number =>
       registry.tracks().reduce((sum, track) => sum + track.labCount, 0);
+
+    it('records CYB-056 technical evidence only for a complete verified attempt and persists it across restart', async () => {
+      const folder = '/home/student/desk/';
+      const records = [
+        'A1 07:00-07:20 report payroll alerts=0', 'B1 payroll last_heartbeat=06:59',
+        'B2 mail last_heartbeat=07:19', 'Q1 payroll expected=60 received=0',
+        'Q2 mail expected=60 received=60', 'T1 approved mail maintenance',
+      ];
+      const { app, runtime } = boot({
+        [folder + 'records.txt']: { content: records.join('\n') + '\n' },
+        [folder + 'transfer.txt']: { content: 'No alerts. Delivery expected 44, received 41. Give shortfall and hold or close.\n' },
+        [folder + 'decision.txt']: { content: 'FEED=payroll\nMISSING=60\nAGE=21\nTRANSFER=3,hold' },
+        [folder + 'selection.txt']: { content: '' },
+      });
+      const started = await request(app).post('/api/labs/CYB-056/start').expect(200);
+      const { session, attempt } = started.body.data;
+      const path = '/api/sessions/' + session.sessionId;
+      const proofs = async () => (await pools[0]!.query(
+        'SELECT rubric FROM assignment_evidence WHERE attempt_id=$1', [attempt.attemptId],
+      )).rows;
+      const check = async () => (await request(app).post(path + '/check').expect(200)).body.data.passed;
+      expect(await check()).toBe(false);
+      expect(await proofs()).toHaveLength(0);
+      runtime.put(session.sandboxRef, folder + 'selection.txt', { content: [records[0], records[1], records[3]].join('\n') });
+      expect(await check()).toBe(true);
+      expect(await check()).toBe(true);
+      await request(app).delete(path);
+      const fresh = boot();
+      const result = (await request(fresh.app).get('/api/me/progress').expect(200)).body.data;
+      expect(result.tracks.find((t: { track: string }) => t.track === 'cybersecurity').labs)
+        .toContainEqual(expect.objectContaining({ labId: 'CYB-056', status: 'COMPLETED' }));
+      expect(await proofs()).toHaveLength(1);
+    });
 
     it('a student can leave, the platform can restart, and the progress is still there', async () => {
       // --- the first visit --------------------------------------------------

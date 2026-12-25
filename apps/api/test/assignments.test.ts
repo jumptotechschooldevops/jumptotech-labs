@@ -152,7 +152,8 @@ it('requires every cybersecurity control even at a low automatic pass threshold'
   const reviewed = new Set(t.labs);
   act(t, w, { action: 'start', version: 0 }, false, 20, [], true, reviewed);
   act(t, w, { action: 'submit', version: 1 }, false, 21, ['CYB-007'], true, reviewed);
-  expect(summary(t, w, 22)).toMatchObject({ complete: false, score: 50 });
+  expect(summary(t, w, 22)).toMatchObject({ complete: false, score: 0 });
+  expect(w.history.at(-1)).toMatchObject({ verified: false, passed: ['CYB-007'] });
   act(t, w, { action: 'submit', version: 2 }, false, 23, t.labs, true, reviewed);
   expect(summary(t, w, 24).complete).toBe(true);
 });

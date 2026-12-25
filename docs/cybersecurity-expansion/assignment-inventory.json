@@ -53,12 +53,12 @@
       ],
       "module": "security-fundamentals",
       "module_number": 1,
-      "grading_method": "keyed findings",
+      "grading_method": "keyed findings, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 3,
+      "automatic_check_count": 6,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -91,12 +91,12 @@
       ],
       "module": "security-fundamentals",
       "module_number": 1,
-      "grading_method": "keyed findings",
+      "grading_method": "keyed findings, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 5,
+      "automatic_check_count": 6,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -166,12 +166,12 @@
       ],
       "module": "security-fundamentals",
       "module_number": 1,
-      "grading_method": "sandbox state and report or policy checks",
+      "grading_method": "sandbox state and report or policy checks, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Observe password lock status without collecting credentials. Review containment limitations.",
-      "automatic_check_count": 3,
+      "automatic_check_count": 4,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -203,12 +203,12 @@
       ],
       "module": "linux-security",
       "module_number": 2,
-      "grading_method": "keyed findings",
+      "grading_method": "keyed findings, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 5,
+      "automatic_check_count": 6,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -314,12 +314,12 @@
       ],
       "module": "linux-security",
       "module_number": 2,
-      "grading_method": "closed sudoers grammar and staged file presence",
+      "grading_method": "closed sudoers grammar and staged file presence, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 2,
+      "automatic_check_count": 3,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -353,12 +353,12 @@
       ],
       "module": "linux-security",
       "module_number": 2,
-      "grading_method": "sandbox state and report or policy checks",
+      "grading_method": "sandbox state and report or policy checks, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 7,
+      "automatic_check_count": 8,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -397,12 +397,12 @@
       ],
       "module": "network-security",
       "module_number": 3,
-      "grading_method": "keyed findings",
+      "grading_method": "keyed findings, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 3,
+      "automatic_check_count": 5,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -471,12 +471,12 @@
       ],
       "module": "network-security",
       "module_number": 3,
-      "grading_method": "keyed findings",
+      "grading_method": "keyed findings, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 4,
+      "automatic_check_count": 5,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -508,12 +508,12 @@
       ],
       "module": "network-security",
       "module_number": 3,
-      "grading_method": "zone configuration",
+      "grading_method": "zone configuration, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 3,
+      "automatic_check_count": 4,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -546,12 +546,12 @@
       ],
       "module": "network-security",
       "module_number": 3,
-      "grading_method": "keyed findings",
+      "grading_method": "keyed findings, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 5,
+      "automatic_check_count": 8,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -591,12 +591,12 @@
       ],
       "module": "soc-operations",
       "module_number": 4,
-      "grading_method": "keyed findings",
+      "grading_method": "keyed findings, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 3,
+      "automatic_check_count": 5,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -628,12 +628,12 @@
       ],
       "module": "soc-operations",
       "module_number": 4,
-      "grading_method": "keyed findings",
+      "grading_method": "keyed findings, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 5,
+      "automatic_check_count": 7,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -702,12 +702,12 @@
       ],
       "module": "soc-operations",
       "module_number": 4,
-      "grading_method": "keyed findings",
+      "grading_method": "keyed findings, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 8,
+      "automatic_check_count": 12,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -748,12 +748,12 @@
       ],
       "module": "soc-operations",
       "module_number": 4,
-      "grading_method": "initial observation, process absence, simulated packet decisions and report",
+      "grading_method": "initial observation, process absence, simulated packet decisions and report, exact source preservation",
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
       "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
-      "automatic_check_count": 5,
+      "automatic_check_count": 7,
       "certification_mapping": [
         {
           "certification": "Security+",
@@ -2021,7 +2021,7 @@
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
-      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "instructor_review": "Require an evidence note, live defense, alternative explanation, confidence, next action, owner and independent transfer. Technical checks alone cannot earn final credit.",
       "automatic_check_count": 7,
       "certification_mapping": [
         {
@@ -2042,7 +2042,7 @@
       "objective": "Reconcile negative findings with missing telemetry",
       "definition": "labs/cybersecurity/cyb-056-soc-analyst-interview-challenge/lab.yaml",
       "availability": "review-only",
-      "grading_classification": "INSTRUCTOR_REVIEW_REQUIRED"
+      "grading_classification": "HYBRID"
     },
     {
       "lab_id": "CYB-057",
@@ -2058,7 +2058,7 @@
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
-      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "instructor_review": "Require an evidence note, live defense, alternative explanation, confidence, next action, owner and independent transfer. Technical checks alone cannot earn final credit.",
       "automatic_check_count": 7,
       "certification_mapping": [
         {
@@ -2079,7 +2079,7 @@
       "objective": "Distinguish duplicate ingestion from recurrence",
       "definition": "labs/cybersecurity/cyb-057-siem-investigation-challenge/lab.yaml",
       "availability": "review-only",
-      "grading_classification": "INSTRUCTOR_REVIEW_REQUIRED"
+      "grading_classification": "HYBRID"
     },
     {
       "lab_id": "CYB-058",
@@ -2095,7 +2095,7 @@
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
-      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "instructor_review": "Require an evidence note, live defense, alternative explanation, confidence, next action, owner and independent transfer. Technical checks alone cannot earn final credit.",
       "automatic_check_count": 7,
       "certification_mapping": [
         {
@@ -2116,7 +2116,7 @@
       "objective": "Test attribution using competing session evidence",
       "definition": "labs/cybersecurity/cyb-058-identity-incident-challenge/lab.yaml",
       "availability": "review-only",
-      "grading_classification": "INSTRUCTOR_REVIEW_REQUIRED"
+      "grading_classification": "HYBRID"
     },
     {
       "lab_id": "CYB-059",
@@ -2132,7 +2132,7 @@
       "automatic_grading_eligible": true,
       "automatic_final_credit": false,
       "instructor_review_required": true,
-      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "instructor_review": "Require an evidence note, live defense, alternative explanation, confidence, next action, owner and independent transfer. Technical checks alone cannot earn final credit.",
       "automatic_check_count": 7,
       "certification_mapping": [
         {
@@ -2153,7 +2153,7 @@
       "objective": "Distinguish stale inventory from a failed remediation",
       "definition": "labs/cybersecurity/cyb-059-cloud-security-interview-challenge/lab.yaml",
       "availability": "review-only",
-      "grading_classification": "INSTRUCTOR_REVIEW_REQUIRED"
+      "grading_classification": "HYBRID"
     },
     {
       "lab_id": "CYB-060",

@@ -33,6 +33,8 @@ task:
     identifiers from the evidence.
 
 
+    Leave the original source evidence and reference notes unchanged.
+
     Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
     facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
     your note outside the sandbox before ending it.
@@ -91,6 +93,34 @@ requirements:
     key: BLOCKED_IP
     equals: 203.0.113.212
     label: The blocked IP is recorded correctly
+  - type: file_content
+    path: /home/student/alerts/shift-queue.txt
+    comparison: verbatim
+    equals: |
+      ALERT-A
+      Asset: payments-api (criticality: critical)
+      Trigger: port scan detected, no successful connection
+      Status: unconfirmed; routine
+
+      ALERT-B
+      Asset: build-host-02 (criticality: medium)
+      Trigger: unknown process /tmp/.svc/collector running and sending data
+        outbound TCP 443 to 203.0.113.212 every 30 seconds
+      Status: CONFIRMED — process is active right now; data is actively leaving
+        the network
+
+      ALERT-C
+      Asset: internal-wiki (criticality: low)
+      Trigger: one failed login, followed by a successful login from the same
+        workstation minutes later
+      Status: unconfirmed; likely the user mistyped their own password; routine
+    label: Preserve the complete original shift-queue.txt
+  - type: file_content
+    path: /opt/audit/prioritization-rule.txt
+    comparison: verbatim
+    equals: |
+      Rank confirmed ongoing harm first, then confirmed historical impact, then unconfirmed activity. Break ties by asset criticality (critical, high, medium, low), then alert ID ascending. Volume alone never establishes impact.
+    label: Preserve the complete original prioritization-rule.txt
 hints:
   - level: 1
     text: Score observed impact before criticality.

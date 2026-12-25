@@ -171,10 +171,13 @@ it.each(Array.from({ length: 20 }, (_, i) => String(i + 1).padStart(3, '0')))(
       sandbox.put(path, { content: rows.join('\n') });
     }
     for (const r of lab.requirements) {
-      if (r.type !== 'file_content' || id !== '010') continue;
+      if (r.type !== 'file_content') continue;
+      sandbox.put(r.path, { content: r.equals?.slice(1) });
+      expect(await grade()).toBe(false);
       sandbox.remove(r.path);
       expect(await grade()).toBe(false);
-      sandbox.put(r.path, { content: r.equals });
+      const mode = lab.requirements.find(a => a.type === 'file_mode' && a.path === r.path);
+      sandbox.put(r.path, { content: r.equals, mode: mode?.type === 'file_mode' ? mode.mode : '644' });
     }
     const [file, lines] = [...byPath][0]!;
     sandbox.put(file, { content: lines.slice(1).join('\n') });
@@ -200,11 +203,11 @@ it('CYB-060 checks both reports, routing, transfer scope and deadlines', async (
   const lab = await load('060');
   const incident = [
     'ALERT=Q2', 'SEVERITY=P1', 'ACCOUNT=ren', 'HOST=pay4', 'SESSION=r4', 'REQUEST=u84',
-    'BYTES=8000', 'Findings', 'E3 E4 C3 C4 support the observed transfer.', 'Uncertainty', 'The person behind the session is unknown.',
+    'BYTES=8000', 'Findings', 'L3 E3 E4 C3 C4 support the observed transfer.', 'Uncertainty', 'The person behind the session is unknown.',
   ];
   const handover = [
     'OWNER=incident-command', 'UPDATE=18:02', 'FOLLOWUP=Q3', 'ROUTINE=Q1,Q4',
-    'Actions', 'Include privacy in incident escalation.', 'Pending', 'Route Q3 to the identity team for review.',
+    'Actions', 'Include privacy in incident escalation.', 'Pending', 'Route Q3 (L5) to the identity team for review.',
   ];
   async function grade(a: string[], b: string[], corrupt = '') {
     const sandbox = new FakeSandbox()
@@ -216,6 +219,14 @@ it('CYB-060 checks both reports, routing, transfer scope and deadlines', async (
     return (await verifyLab({ lab, sandbox, namespace: 'jtt-lab-000000000001' })).passed;
   }
   expect(await grade(incident, handover)).toBe(true);
+  const change = (rows: string[], from: string, to: string) => rows.map(row => row.replace(from, to));
+  expect(await grade(change(incident, 'C3 C4', 'C4, C3'), handover)).toBe(true);
+  for (const id of ['L3', 'E3', 'E4', 'C3', 'C4']) {
+    expect(await grade(change(incident, id, id + '0'), handover)).toBe(false);
+  }
+  expect(await grade([...change(incident, 'C3', ''), 'C3'], handover)).toBe(false);
+  expect(await grade(incident, change(handover, 'L5', 'L4'))).toBe(false);
+  expect(await grade(incident, change(handover, 'Q3 (', 'Q30 ('))).toBe(false);
   for (const r of lab.requirements) {
     if (r.type === 'file_content') expect(await grade(incident, handover, r.path)).toBe(false);
   }
@@ -344,6 +355,7 @@ it('014 accepts the edited seed and rejects unrecognized flags', async () => {
   const corrected = initial.replace('guest.isolated=false', 'guest.isolated=true');
   for (const content of [initial, corrected, corrected + '\nGuest.isolated=false']) {
     const sandbox = new FakeSandbox().put('/etc/jumptotech/network-zones.conf', { content });
+    sandbox.put('/opt/audit/segmentation-notes.txt', { content: seed.split("<<'EOF'\n")[2]!.split('\nEOF')[0] + '\n' });
     expect((await verifyLab({ lab, sandbox, namespace: 'jtt-lab-000000000001' })).passed).toBe(content === corrected);
   }
 });

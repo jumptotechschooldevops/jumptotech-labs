@@ -1665,11 +1665,18 @@ const sandboxRequirementSchemas = {
       absent: z.array(z.string().min(1).max(120)).max(10).default([]),
       // Exactly these active lines, with the final entry fixed in last place.
       exact_lines_final: z.literal(true).optional(),
+      section_citations: z.object({
+        heading: z.string().min(1).max(120),
+        ids: z.array(z.string().regex(/^[A-Z][0-9]{1,4}$/)).min(1).max(20),
+      }).strict().optional(),
       section_keys: z.array(z.string().min(1).max(128)).min(1).max(20).optional(),
       teaching_policy: z.enum(['ssh_global', 'restart_grant', 'outbound']).optional(),
       ...common,
     })
     .strict()
+    .refine((v) => !v.section_citations || (v.section_keys && v.contains.includes(v.section_citations.heading)), {
+      message: 'citations require a declared report heading and section keys',
+    })
     .refine((v) => v.contains.length > 0 || v.absent.length > 0, {
       message: 'must specify contains, absent, or both',
     }),
