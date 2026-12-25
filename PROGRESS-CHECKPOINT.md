@@ -102,3 +102,18 @@ preserved (same default path, same dashboard for DevOps students).
 Nothing pushed, merged, or deployed. Only this worktree was modified. Other
 worktrees were read via `git log`/`git show` only. Disposable Postgres
 container (`jtt-p004-pg`, port 55961) stopped and removed after use.
+
+---
+
+# PLATFORM-INTEGRATION-004 Progress Checkpoint (Phase 4-5, parent session)
+
+## Phase 4 — Live demo: DONE, with one disclosed limitation
+- Chrome extension bridge unavailable ("not connected") — no automated browser verification performed, stated honestly in PLATFORM-INTEGRATION-004.md rather than fabricated.
+- Cleared one genuinely orphaned, client-less disposable Postgres cluster blocking port 45914 (clean `pg_ctl stop`, verified no connections first); left all real active demos (`jtt-tf50-demo-*`, `career-ai-*`) untouched.
+- Launched `scripts/assignment-management/preview.sh` — confirmed live via curl (health: labsLoaded 214, postgres durable).
+- Seeded 4 additional synthetic students (student-four..seven) into the disposable DB to meet the requested roster (1 instructor, 5 cyber students, 1 devops student, 1 fresh zero-progress cyber student).
+- Opened http://127.0.0.1:45911/#/assignments in real Chrome via `open -a "Google Chrome"` for manual walkthrough. Left running as requested.
+- Disclosed: this preview profile runs with LAB_LAUNCHES_PAUSED=true and every sandbox provider disabled — real terminal / technical verification cannot be demonstrated in this profile regardless of browser access; not attempted, not faked.
+
+## Phase 5 — Final report: DONE
+PLATFORM-INTEGRATION-004.md written (not yet committed as of this checkpoint write — commit next).
