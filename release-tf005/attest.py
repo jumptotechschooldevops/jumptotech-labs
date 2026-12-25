@@ -88,6 +88,10 @@ if __name__ == '__main__':
         require(sp.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'],
                                 text=True).strip() == revision, 'wrong checkout')
         sp.run(['git','-C',str(ROOT),'diff','--quiet','HEAD','--'], check=True)
+        # git diff excludes untracked inputs, including ignored setup files.
+        require(not sp.check_output(['git', '-C', str(ROOT), 'ls-files', '--others',
+                                     '-z', '--', 'labs/terraform/']),
+                'untracked Terraform catalog input')
         verify(Path('/etc/jumptotech/tf-releases') / revision, revision, ids, TRUST, 'production')
     elif action in ('test-manifest', 'production-manifest'):
         folder, = args

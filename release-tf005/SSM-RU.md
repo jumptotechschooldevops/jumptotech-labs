@@ -1,4 +1,4 @@
-# TF-PRODUCTION-RELEASE-005 • инструкция для будущего одобренного выпуска
+# TF-PRODUCTION-RELEASE-008 • инструкция для будущего одобренного выпуска
 
 **Статус NO-GO до явного допуска владельца. Команды для production не выполнялись.** Не запускать документ целиком. Использовать блоки последовательно в Bash, с остановкой на любой ошибке. Внеплановые миграции, неизвестный предыдущий образ, неготовое восстановление или отсутствие внешнего ограничения входа запрещают переключение. Не изменять .kube и другие проекты.
 
@@ -39,7 +39,7 @@ python3 release-tf004/lifecycle.py
 export E2E_PROJECT=jtt-tf005 E2E_TF005=1 E2E_LINUX_SANDBOX_IMAGE=jumptotech/lab-linux:tf005
 npx playwright install chromium --only-shell
 bash e2e/stack.sh run terraform-release terraform-capacity --trace off
-JTT_TEST_RUN_ID=tf005-$$ bash scripts/db-restore-drill.sh
+JTT_TEST_RUN_ID=tf008$$ bash scripts/db-restore-drill.sh
 read -rp 'Clean 0503267b checkout with npm ci: ' BASE
 bash release-tf005/rollback.sh "$BASE"
 ~~~
@@ -105,7 +105,14 @@ export BACKUP_DIR=/srv/jumptotech/backups/postgres BACKUP_STATUS_DIR=/srv/jumpto
 unset TERRAFORM_SANDBOX_IMAGE TERRAFORM_TF014_SANDBOX_IMAGE LAB_LAUNCHES_PAUSED JTT_COMMIT TERRAFORM_SANDBOX_IMAGE_ID TERRAFORM_TF014_SANDBOX_IMAGE_ID
 prod() { docker compose -f docker-compose.yml -f docker-compose.runtime.yml -f docker-compose.observability.yml -f docker-compose.production.yml -f docker-compose.production-observability.yml --profile observability "$@"; }
 ops() { prod exec -T api node /app/node_modules/.bin/tsx apps/api/src/operator-cli.ts "$@"; }
-empty_sessions() { ops sessions --json | jq -e '.ok == true and (.data.sessions | type == "array" and length == 0)' >/dev/null; }
+slot_count() {
+  ops status --json | jq -ser 'select(length==1) | .[0] | select(.ok==true and .data.database.ok==true) | .data.capacity.occupying | select(type=="number" and .>=0 and floor==.)'
+}
+empty_sessions() {
+  ops status --json | jq -se --argjson paused "${1:-null}" 'length==1 and (.[0] |
+    .ok==true and .data.database.ok==true and .data.capacity.occupying==0 and
+    (.data.launchesPaused|type=="boolean") and ($paused==null or .data.launchesPaused==$paused))' >/dev/null
+}
 for tool in jq trivy unzip sha256sum python3; do command -v "$tool"; done
 git fetch origin main
 [[ $NEW =~ ^[0-9a-f]{40}$ && $TREE =~ ^[0-9a-f]{40}$ ]]
@@ -174,27 +181,30 @@ gate
 ~~~bash
 gate
 ops status
-until empty_sessions; do ops sessions; sleep 30; done
+while :; do n=$(slot_count); [[ $n == 0 ]] && break; echo "Занято $n"; sleep 30; done
 PG=$(docker inspect -f '{{.Id}}' "$(prod ps -q postgres)")
 export JTT_DB_CONTAINER=$PG
 oldtf=$(prod exec -T api printenv TERRAFORM_SANDBOX_IMAGE)
 test -n "$oldtf"
+read -rp 'Approved previous Terraform image ID: ' OLD_IMG
+[[ $OLD_IMG =~ ^sha256:[0-9a-f]{64}$ ]]
+test "$(docker image inspect -f '{{.Id}}' "$oldtf")" = "$OLD_IMG"
 save_image() {
   local ref=$1 id=$2 key=$3 keep
   keep=jumptotech/tf005-rollback:$key-$(basename "$E")
   docker image tag "$id" "$keep"
   printf '%s %s %s\n' "$ref" "$id" "$keep" >>"$E/images"
 }
-save_image "$oldtf" "$(docker image inspect -f '{{.Id}}' "$oldtf")" terraform
+save_image "$oldtf" "$OLD_IMG" terraform
 for svc in api terminal sandboxd web; do
   cid=$(prod ps -q "$svc")
   save_image "$(docker inspect -f '{{.Config.Image}}' "$cid")" "$(docker inspect -f '{{.Image}}' "$cid")" "$svc"
 done
 test "$(wc -l < "$E/images")" -eq 5
-empty_sessions
+empty_sessions false
 LAB_LAUNCHES_PAUSED=true prod up -d --no-deps --no-build --wait api
 ops status
-empty_sessions
+empty_sessions true
 ~~~
 
 Убедиться в состоянии launches paused YES, отсутствии активных сессий и запрете новых запусков. Внешнее ограничение входа должно сохраняться независимо от рестартов. Перед переключением остановить API, чтобы изменение ./labs не стало видно старому приложению.
@@ -202,7 +212,7 @@ empty_sessions
 ### 4. Свежий backup и изолированное восстановление
 
 ~~~bash
-empty_sessions
+empty_sessions true
 prod stop api
 student_snapshot() {
   docker exec -i -u postgres -e PGOPTIONS='-c default_transaction_read_only=on' "$PG" sh -ec 'psql -XqAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$E/src/scripts/db-restore-drill/fingerprint.sql" |
@@ -214,7 +224,7 @@ ARCHIVE=$(scripts/db-backup.sh --label pre-migration)
 test -f "$ARCHIVE.sha256"
 printf '%s\n' "$ARCHIVE" >"$E/archive"
 scripts/db-restore.sh --verify-only "$ARCHIVE"
-"$E/src/scripts/terraform-restore-check.sh" "$PG" "$ARCHIVE" | tee "$E/restore.txt"
+bash "$E/src/scripts/terraform-restore-check.sh" "$PG" "$ARCHIVE" | tee "$E/restore.txt"
 grep -q '^PASS:' "$E/restore.txt"
 ~~~
 
@@ -248,13 +258,14 @@ make production-preflight ARGS="--backup-dir $BACKUP_DIR --report $E/candidate.t
 prod config --format json | jq -e --arg t "$T" --arg f "$F" '.services.api.environment | .TERRAFORM_SANDBOX_IMAGE==$t and .TERRAFORM_TF014_SANDBOX_IMAGE==$f and .LAB_LAUNCHES_PAUSED=="true"' >/dev/null
 gate
 umask 022
-prod up -d --build --wait --wait-timeout 900
+prod build sandboxd api terminal web
+prod up -d --no-deps --no-build --pull never --wait --wait-timeout 900 sandboxd api terminal web
 umask 077
 test "$(docker inspect -f '{{.Id}}' "$(prod ps -q postgres)")" = "$PG"
 student_snapshot > "$E/students-after"
 diff -u "$E/students-before" "$E/students-after"
 ops status
-empty_sessions
+empty_sessions true
 prod exec -T api sh -ec 'test "$(find /app/labs/terraform -name lab.yaml | wc -l)" -eq 50'
 ~~~
 
@@ -262,12 +273,12 @@ prod exec -T api sh -ec 'test "$(find /app/labs/terraform -name lab.yaml | wc -l
 
 ~~~bash
 gate
-empty_sessions
+empty_sessions true
 sed -i 's/^LAB_LAUNCHES_PAUSED=true$/LAB_LAUNCHES_PAUSED=false/' .env
 chmod 600 .env
 prod up -d --no-deps --no-build --wait api
 make private-beta-smoke ARGS="--report-dir $E/after"
-ops status
+empty_sessions false
 ~~~
 
 В браузере пройти штатный вход тестовым студентом. Проверить 50 уникальных ID и доступность TF-001, 007, 014, 024, 035, 045 и 050. Для каждой открыть терминал, выполнить terraform version, проверить исходное состояние и решение, завершить сессию. Для TF-014 использовать предусмотренный заданием plan без apply. Во время открытой сессии сверить ID образа и ограничения контейнера.
@@ -283,7 +294,7 @@ docker inspect -f '{{.Image}} {{.Config.User}} {{.HostConfig.NetworkMode}} {{jso
 
 ### 6. Откат без миграций
 
-Использовать при неудаче после начала обслуживания. Если SSM переподключилась, вернуть рабочий каталог, функции prod, ops и empty_sessions из шага 1, переменные E и BACKUP_DIR. Не повторять подготовку. При работающем API дождаться нуля сессий, при недоступном API независимо подтвердить отсутствие активных песочниц до продолжения. Не терять новые попытки. При изменении схемы остановиться и вызвать отдельную процедуру восстановления по §7.2 B.
+Использовать при неудаче после начала обслуживания. Если SSM переподключилась, вернуть рабочий каталог, функции prod, ops, slot_count и empty_sessions из шага 1, переменные E и BACKUP_DIR. Не повторять подготовку. При работающем API дождаться нуля сессий, при недоступном API независимо подтвердить отсутствие активных песочниц до продолжения. Не терять новые попытки. При изменении схемы остановиться и вызвать отдельную процедуру восстановления по §7.2 B.
 
 ~~~bash
 set -euo pipefail
@@ -291,7 +302,8 @@ OLD=$(cat "$E/previous-commit")
 test "$OLD" = 0503267b0ea615e8ed63e2fa90dcb85280a2206f
 git diff --exit-code "$OLD" HEAD -- services/progress/migrations
 test "$(wc -l < "$E/images")" -eq 5
-if [[ -n $(prod ps --status running -q api) ]]; then empty_sessions; prod stop api; fi
+running=$(prod ps --status running -q api)
+if [[ -n $running ]]; then empty_sessions; prod stop api; fi
 umask 022
 git checkout --detach "$OLD"
 npm ci
@@ -306,7 +318,7 @@ while read -r ref id keep; do
 done <"$E/images"
 make production-config-check
 make production-preflight ARGS="--backup-dir $BACKUP_DIR --report $E/rollback.txt"
-prod up -d --no-build --pull never --wait --wait-timeout 900
+prod up -d --no-deps --no-build --pull never --wait --wait-timeout 900 sandboxd api terminal web
 make private-beta-smoke ARGS="--report-dir $E/rollback"
 ops status
 prod exec -T api sh -ec 'test "$(find /app/labs/terraform -name lab.yaml | wc -l)" -eq 13'
