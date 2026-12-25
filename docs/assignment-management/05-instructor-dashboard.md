@@ -1,0 +1,5 @@
+# Instructor overview
+
+The dashboard counts distinct students and student-assignment records across published, unarchived tasks, including upcoming assignments. Completion rate uses those records as the denominator. Average uses the current numeric scores, including provisional hybrid scores. Empty denominators display a dash. Assistance highlights overdue, denied-access and unsuccessful work awaiting student action. Lab difficulty uses counts of missing passes at submission, which may reflect written work or runtime downtime.
+
+Search by student, snapshot batch or title. Filter by status and sort by recent submission, name, deadline or score. The roster scrolls horizontally on narrow screens. Expand an individual review to inspect each submission, send feedback, request revision, approve, override, extend or create a targeted practice draft. Review the deadline and enter a passing score before approval. Use Refresh to retrieve new submissions. The instructor view avoids polling during edits.

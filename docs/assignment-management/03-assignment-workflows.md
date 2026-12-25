@@ -1,0 +1,9 @@
+# Assignment lifecycle
+
+Under Assignments → Assignments, select New assignment. Set instructions, required labs, grading, pass threshold (1–100), submission limit (0 unlimited), deadline, late and prior-credit policies. Search the catalog by track, title or ID. Select any combination of batches and individuals. Save draft and publish after review. Empty drafts still require a title, deadline and lab. Publication requires a valid audience. Duplicating opens an editable copy without deadlines, submissions or grades. Check the selected audience before saving.
+
+Chicago civil times are converted to UTC epoch milliseconds. The form rejects missing spring times and ambiguous fall times. Display includes the local abbreviation. A blank release means immediate publication. Scheduled work appears as Upcoming. Starting or submitting requires server time at or after release. The due instant is inclusive. Extensions must move the individual deadline forward into the future.
+
+My Assignments includes status filters, instructions, progress, deadlines, notes and history. Start, use the existing lab pages when available, then return and refresh to collect passes. Confirm submission before grading. Retry opens another submission when allowed. Overdue is also a flag on graded or revision work. A requested revision grants one further submission at the limit. For closed deadlines extend first. Archive closes submissions and keeps history.
+
+The in-app notice list is derived from the current student's records on refresh and every minute while visible. Assignment, deadline within 24 hours, overdue, feedback, revision and completion entries have stable keys. This is a live list without read receipts. AssignmentNotice and NotificationChannel define an extension interface. External transports and background sends are absent.

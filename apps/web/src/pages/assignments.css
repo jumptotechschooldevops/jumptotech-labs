@@ -1,0 +1,162 @@
+.assignments {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.assignments :is(section, details, form, fieldset) {
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 1rem;
+  margin: 1rem 0;
+  background: var(--surface);
+  min-width: 0;
+}
+.assignments .body {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.assignments .ag {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+}
+.assignments .ag section {
+  margin: 0;
+  border-top: 3px solid var(--accent);
+}
+.assignments :is(strong, a, legend, h2) {
+  color: var(--accent);
+}
+.assignments label:not([hidden]) {
+  display: block;
+  color: var(--text-dim);
+  margin: 0.6rem 0;
+}
+.assignments :is(input:not([type='checkbox']), textarea, select, button) {
+  color: var(--text);
+  background: var(--surface-2);
+  padding: 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font: inherit;
+  max-width: 100%;
+}
+.assignments :is(input:not([type='checkbox']), textarea, select) {
+  display: block;
+  width: 100%;
+}
+.assignments :is(button, summary) {
+  cursor: pointer;
+  font-weight: 600;
+}
+.assignments button {
+  margin: 4px;
+}
+.assignments button:is(:hover, [aria-pressed='true']) {
+  background: var(--accent);
+  color: var(--bg);
+}
+.assignments .choices {
+  max-height: 17rem;
+  overflow: auto;
+}
+.assignments .scroll {
+  overflow: auto;
+}
+.assignments :is(th, td) {
+  text-align: left;
+  padding: 0.6rem;
+}
+.assignments p {
+  white-space: pre-wrap;
+}
+.assignments progress {
+  accent-color: var(--accent);
+  max-width: 100%;
+}
+.assignments [role='alert'] {
+  color: var(--warn);
+}
+.assignments .roster {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 960px;
+  overflow-wrap: normal;
+  background: var(--surface);
+}
+.assignments .roster th {
+  color: var(--text-dim);
+  background: var(--surface-2);
+}
+.assignments .roster :is(td, th) {
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+.assignments section > strong {
+  display: inline-block;
+  border-radius: 2rem;
+  background: var(--accent-bg);
+  padding: 0.15rem 0.65rem;
+}
+.assignments :is(button, input, textarea, select, summary, .scroll):focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: 3px;
+}
+.assignments :is(button, summary) {
+  min-height: 40px;
+}
+.assignments .scroll {
+  max-width: 100%;
+}
+.assignments .body {
+  min-inline-size: 0;
+}
+.assignments .group-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 20px;
+}
+.assignments .group-shortcuts .create-task {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+}
+.assignments .assignment-status {
+  display: inline-block;
+  border-radius: 12px;
+  padding: 3px 9px;
+  white-space: nowrap;
+  color: var(--text-dim);
+  background: var(--surface-3);
+}
+.assignments .assignment-status[data-status='Completed'] {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+.assignments .assignment-status:is([data-status='In Progress'], [data-status='Submitted']) {
+  color: var(--info);
+  background: var(--info-bg);
+}
+.assignments .assignment-status[data-status='Needs Revision'] {
+  color: var(--warn);
+  background: var(--warn-bg);
+}
+.assignments .assignment-status[data-status='Overdue'] {
+  color: var(--danger);
+  background: rgba(255, 123, 123, 0.12);
+}
+.assignments .roster progress {
+  width: 100%;
+  min-width: 78px;
+  display: block;
+}
+.assignments .roster details {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 65px;
+}
+.assignments .roster th[scope='row'] {
+  min-width: 100px;
+}

@@ -1,3 +1,4 @@
+import { previewLink } from '../lib/localPreview';
 /**
  * One track: what it covers, its labs in order, and where the student stands.
  *
@@ -21,9 +22,11 @@ import { LabCard } from '../components/LabCard';
 import { EmptyState, LoadingState, PageHeader, ProgressBar } from '../components/ui';
 
 export function TrackPage({ trackId }: { trackId: string }) {
+  const certification = hrefFor({ name: 'certification' });
+  const destination = previewLink(certification);
   const [preview, setPreview] = useState(false);
   useEffect(() => {
-    if (trackId !== 'terraform' || !import.meta.env.DEV) return;
+    if (trackId !== 'terraform' || !import.meta.env.DEV || destination !== certification) return;
     let live = true;
     request<boolean>('/api/me/certification/available').then(ok => { if (live) setPreview(ok); }).catch(() => {});
     return () => { live = false; };
@@ -118,7 +121,7 @@ export function TrackPage({ trackId }: { trackId: string }) {
         </p>
       </PageHeader>
 
-      {preview && <a className="btn btn--primary" href={hrefFor({name:'certification'})}>Terraform Certification Center →</a>}
+      {trackId === 'terraform' && (preview || destination !== certification) && <a className="btn btn--primary" href={destination}>Terraform Certification Center →</a>}
       {note ? <p className="callout callout--info">{note}</p> : null}
       {track.availability?.available === false ? (
         <p className="callout callout--warning">Labs in this track cannot be started on this platform right now.</p>

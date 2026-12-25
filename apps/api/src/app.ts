@@ -1,3 +1,4 @@
+import { assignmentRouter } from './assignments.js';
 import { certificationRouter, courseEnabled, type Preview } from './certification/router.js';
 import {
   authenticate,
@@ -94,6 +95,7 @@ export interface BillingDeps {
 }
 
 export interface CreateAppDeps {
+  assignmentDb?: import('@jumptotech/progress').PostgresDatabase;
   certification?: Preview;
   registry: LabRegistry;
   sessions: SessionManager;
@@ -582,6 +584,10 @@ export function createApp(deps: CreateAppDeps): Express {
    * unchanged.
    */
   app.use('/api/me/learning-paths', browserCors, learningPathLimiter);
+  if (deps.assignmentDb && deps.config.auth.mode === 'oidc') {
+    app.use('/api/assignments', browserCors, originGuard, authenticated,
+      assignmentRouter(deps.assignmentDb, access, deps.registry, deps.sessions, !!deps.config.launchesPaused));
+  }
   if (deps.certification && courseEnabled(deps.config, deps.certification.course, process.env)) {
     app.use('/api/me/certification', browserCors, originGuard, authenticated,
       certificationRouter(deps.certification, access, deps.sessions, deps.registry, !!deps.config.launchesPaused));

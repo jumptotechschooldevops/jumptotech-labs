@@ -92,12 +92,10 @@ describe('the Authorization header', () => {
 // ------------------------------------------------- real signature checking
 
 describe('OIDC verification is verification, not decoding', () => {
-  const ISSUER_PORT = 45_931;
-  const ISSUER = `http://127.0.0.1:${ISSUER_PORT}/`;
   const AUDIENCE = 'jumptotech-api';
 
   /** A throwaway issuer serving one JWKS, so the signature is really checked. */
-  async function withIssuer<T>(jwk: JWK, run: () => Promise<T>): Promise<T> {
+  async function withIssuer<T>(jwk: JWK, run: (issuer: string) => Promise<T>): Promise<T> {
     const server: Server = createServer((req, res) => {
       if (req.url?.includes('jwks')) {
         res.writeHead(200, { 'content-type': 'application/json' });
@@ -106,9 +104,14 @@ describe('OIDC verification is verification, not decoding', () => {
       }
       res.writeHead(404).end();
     });
-    await new Promise<void>((resolve) => server.listen(ISSUER_PORT, '127.0.0.1', resolve));
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(0, '127.0.0.1', resolve);
+    });
     try {
-      return await run();
+      const address = server.address();
+      if (!address || typeof address === 'string') throw new Error('Expected a TCP issuer');
+      return await run(`http://127.0.0.1:${address.port}/`);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
@@ -118,16 +121,16 @@ describe('OIDC verification is verification, not decoding', () => {
     const { publicKey, privateKey } = await generateKeyPair('RS256');
     const jwk = { ...(await exportJWK(publicKey)), alg: 'RS256', kid: 'test-key' };
 
-    const sign = (claims: Record<string, unknown>, overrides: { iss?: string; aud?: string; exp?: string } = {}) =>
-      new SignJWT(claims)
-        .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
-        .setIssuer(overrides.iss ?? ISSUER)
-        .setAudience(overrides.aud ?? AUDIENCE)
-        .setIssuedAt()
-        .setExpirationTime(overrides.exp ?? '5m')
-        .sign(privateKey);
+    await withIssuer(jwk, async (ISSUER) => {
+      const sign = (claims: Record<string, unknown>, overrides: { iss?: string; aud?: string; exp?: string } = {}) =>
+        new SignJWT(claims)
+          .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
+          .setIssuer(overrides.iss ?? ISSUER)
+          .setAudience(overrides.aud ?? AUDIENCE)
+          .setIssuedAt()
+          .setExpirationTime(overrides.exp ?? '5m')
+          .sign(privateKey);
 
-    await withIssuer(jwk, async () => {
       const verifier = new OidcTokenVerifier({
         issuer: ISSUER,
         audience: AUDIENCE,
@@ -183,7 +186,7 @@ describe('OIDC verification is verification, not decoding', () => {
     const { publicKey, privateKey } = await generateKeyPair('RS256');
     const jwk = { ...(await exportJWK(publicKey)), alg: 'RS256', kid: 'k' };
 
-    await withIssuer(jwk, async () => {
+    await withIssuer(jwk, async (ISSUER) => {
       const verifier = new OidcTokenVerifier({
         issuer: ISSUER,
         audience: AUDIENCE,

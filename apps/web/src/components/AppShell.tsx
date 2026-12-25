@@ -1,3 +1,4 @@
+import { previewLink } from '../lib/localPreview';
 /**
  * The frame around every signed-in page.
  *
@@ -7,7 +8,7 @@
  *     and every page sets the document title.
  *   - **Is a lab running?** — an indicator, from the API's own list of this
  *     student's sessions, that links straight back into it.
- *   - **How do I get back?** — six plain links, the same on every page.
+ *   - **How do I get back?** — section links, the same on every page.
  *
  * The navigation is deliberately short. Every item is a page with real content;
  * there is nothing here for appearance.
@@ -90,7 +91,16 @@ export function AppShell({
 }) {
   const auth = useAuth();
   const role = auth.identity?.role;
-  const nav = role === 'INSTRUCTOR' || role === 'ADMIN' ? [...NAV, STAFF_NAV] : NAV;
+  const staff = role === 'INSTRUCTOR' || role === 'ADMIN';
+  const nav = [...NAV];
+  if (auth.mode === 'oidc') {
+    nav.splice(staff ? 1 : nav.length, 0, {
+      label: staff ? 'Instructor Dashboard' : 'My Assignments',
+      route: { name: 'assignments' },
+      matches: ['assignments'],
+    });
+  }
+  if (staff) nav.push(STAFF_NAV);
   const mainRef = useRef<HTMLElement | null>(null);
   const firstRender = useRef(true);
 
@@ -132,7 +142,7 @@ export function AppShell({
             {nav.map((item) => (
               <li key={item.label}>
                 <a
-                  href={hrefFor(item.route)}
+                  href={previewLink(hrefFor(item.route))}
                   className="appbar__link"
                   aria-current={item.matches.includes(route.name) ? 'page' : undefined}
                 >

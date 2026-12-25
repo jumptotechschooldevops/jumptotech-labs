@@ -156,7 +156,7 @@ function loginPage(requestId) {
 <form method="post" action="${BROWSER_BASE}/login">
 <input type="hidden" name="request" value="${requestId}">
 <label for="username">Username</label>
-<input id="username" name="username" autocomplete="off" required pattern="[a-z0-9][a-z0-9-]{1,31}">
+<input id="username" name="username" autocomplete="off" required pattern="[a-z0-9](?:[a-z0-9]|-){1,31}">
 <button type="submit">Sign in</button>
 </form>
 </main>

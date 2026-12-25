@@ -50,3 +50,11 @@ it('keeps the track route and supports deep links to a certification lesson', ()
     name: 'certification',
   });
 });
+
+import { previewLink } from '../src/lib/localPreview';
+it('routes only known local preview links across ports', () => {
+  expect(previewLink('#/assignments', 'http://127.0.0.1:45871')).toBe('http://127.0.0.1:45911/#/assignments');
+  expect(previewLink('#/tracks/terraform/certification', 'http://127.0.0.1:45911')).toBe('http://127.0.0.1:45871/#/tracks/terraform/certification');
+  expect(previewLink('#/assignments', 'https://example.test')).toBe('#/assignments');
+  expect(previewLink('#/labs', 'http://127.0.0.1:45871')).toBe('#/labs');
+});

@@ -37,6 +37,7 @@ import { TracksPage } from './pages/TracksPage';
  * The workspace carries the terminal emulator, which is most of the bundle.
  * Loaded on demand, so the dashboard and catalog do not download xterm.js.
  */
+const Assignments = lazy(() => import('./pages/Assignments'));
 const CertificationCenter = lazy(() => import('./certification/Center'));
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage').then((module) => ({ default: module.WorkspacePage })));
 
@@ -90,6 +91,8 @@ function Page({ route, navigation }: { route: Route; navigation: number }) {
           <WorkspacePage key={route.labId} labId={route.labId} />
         </Suspense>
       );
+    case 'assignments':
+      return <Suspense fallback={<LoadingState label="Loading assignments…" />}><Assignments /></Suspense>;
     case 'certification':
       return <Suspense fallback={<LoadingState label="Loading Certification Center…" />}><CertificationCenter /></Suspense>;
     case 'tracks':

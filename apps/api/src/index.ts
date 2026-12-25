@@ -533,7 +533,7 @@ async function main(): Promise<void> {
   attemptSweeper.start();
 
   const course = learning.database && configuredCourse(config, process.env);
-  const preview = course?.mode === 'preview';
+  const preview = course?.mode === 'preview' || process.env.API_LOOPBACK_ONLY === '1';
   const certification = course && learning.database ? {
     course,
     db: learning.database,
@@ -541,6 +541,7 @@ async function main(): Promise<void> {
     issuer: config.auth.oidc!.issuer,
   } : undefined;
   const app = createApp({
+    assignmentDb: learning.database ?? undefined,
     certification,
     registry,
     sessions,

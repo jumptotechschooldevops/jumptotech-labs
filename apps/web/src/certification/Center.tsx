@@ -1,3 +1,4 @@
+import { previewLink } from '../lib/localPreview';
 import { useEffect, useRef, useState } from 'react';
 import { request, ApiRequestError } from '../lib/api';
 import { usePageTitle } from '../lib/router';
@@ -29,8 +30,14 @@ export default function Center() {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
   const saving = useRef(false);
+  const hash = '#/tracks/terraform/certification';
+  const destination = previewLink(hash);
   const { reloadProgress } = useCatalog();
   useEffect(() => {
+    if (destination !== hash) {
+      location.replace(destination);
+      return;
+    }
     let live = true;
     reloadProgress();
     Promise.all([request<Catalog>(endpoint + '/catalog'), request<Snapshot>(endpoint + '/state')])
@@ -40,8 +47,17 @@ export default function Center() {
           setSnap(s);
         }
       })
-      .catch(() => {
-        if (live) setError('The preview is unavailable. Check your local sign-in and connection.');
+      .catch((e: unknown) => {
+        if (!live) return;
+        if (e instanceof ApiRequestError && e.status === 403) {
+          setError(import.meta.env.DEV && location.origin === 'http://127.0.0.1:45871'
+            ? 'This account cannot access the local Certification Center. Sign out and sign in with the authorized student-one or student-two test account.'
+            : 'This account does not have Certification Center access.');
+        } else if (e instanceof ApiRequestError && e.status === 404) {
+          setError('The Certification Center is not enabled on this server.');
+        } else {
+          setError('Unable to load your learning record. Check the server connection and retry.');
+        }
       });
     return () => {
       live = false;
@@ -72,6 +88,8 @@ export default function Center() {
   const alert = error && (
     <div role="alert" className="callout callout--warning">
       {error}{' '}
+      {previewLink('#/assignments') !== '#/assignments' &&
+        <a className="btn btn--secondary" href={previewLink('#/assignments')}>Open Assignments</a>}
       <button className="btn btn--secondary" onClick={() => location.reload()}>
         Reload
       </button>

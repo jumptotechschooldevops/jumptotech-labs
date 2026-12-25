@@ -38,6 +38,7 @@ export type Action =
   | 'session:start'
   | 'progress:read'
   | 'admin:users'
+  | 'assignments:manage'
   /**
    * The classroom view (docs/runbooks/instructor-guide.md): every student's
    * live lab, its state and what happened to it — identifiers, states, codes
@@ -93,6 +94,7 @@ const SELF_ACTIONS: readonly Action[] = ['session:start', 'progress:read'];
 
 const ROLE_ONLY_ACTIONS: Record<Action, readonly Role[] | undefined> = {
   'admin:users': ['ADMIN'],
+  'assignments:manage': ['INSTRUCTOR', 'ADMIN'],
   'classroom:read': ['INSTRUCTOR', 'ADMIN'],
   'classroom:operator-detail': ['ADMIN'],
   'session:read': undefined,

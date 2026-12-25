@@ -27,7 +27,7 @@ const nav = () => within(screen.getByRole('navigation', { name: 'Main' }));
 const current = () => nav().getAllByRole('link').filter((link) => link.getAttribute('aria-current') === 'page').map((l) => l.textContent);
 
 describe('navigation', () => {
-  it('offers the same six sections everywhere, and marks the current one', async () => {
+  it('offers the same seven sections everywhere, and marks the current one', async () => {
     renderApp('#/');
     await screen.findByRole('heading', { level: 1, name: /Welcome/ });
 
@@ -38,6 +38,7 @@ describe('navigation', () => {
       'Tracks',
       'Progress',
       'Help',
+      'My Assignments',
     ]);
     expect(current()).toEqual(['Dashboard']);
     // The title is set by the page's effect, which React may run in a later task

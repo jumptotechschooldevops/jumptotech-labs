@@ -1,0 +1,457 @@
+import { randomUUID, createHash } from 'node:crypto';
+import { authorize } from './auth/policy.js';
+import { Router } from 'express';
+import { studentIdForUser, type PostgresDatabase } from '@jumptotech/progress';
+import type { LabRegistry, SessionManager } from '@jumptotech/lab-orchestrator';
+import type { AccessControl } from './access/entitlements.js';
+import { asyncRoute, sendError, sendOk } from './http.js';
+import { labStartability } from './routes/learning-paths.js';
+
+type Group = { id: string; name: string; members: string[]; archived: boolean };
+type Event = { kind: string; time: number; text: string; score?: number; passed?: string[]; reason?: string };
+type Work = {
+  student: string;
+  batches?: string[];
+  started?: number;
+  extension?: number;
+  history: Event[];
+  version: number;
+};
+type Task = {
+  optional?: boolean;
+  zone?: string;
+  id: string;
+  title: string;
+  instructions: string;
+  labs: string[];
+  mode: string;
+  pass: number;
+  limit: number;
+  late: boolean;
+  prior: boolean;
+  due: number;
+  opens: number;
+  groups: string[];
+  students: string[];
+  published: boolean;
+  archived: boolean;
+  work: Work[];
+};
+type Book = { groups: Group[]; tasks: Task[]; revision: number };
+type Directory = { id: string; name: string; active: boolean };
+type Input = Record<string, unknown>;
+function valid(ok: unknown, message = 'Check the supplied values.'): asserts ok {
+  if (!ok) throw new Invalid(message);
+}
+class Invalid extends Error {}
+function line(value: unknown, max = 140, min = 1) {
+  valid(
+    typeof value === 'string' && value.trim().length >= min && value.length <= max && !value.includes('\0'),
+  );
+  return value.trim();
+}
+function numberIn(n: unknown, min: number, max = Number.MAX_SAFE_INTEGER) {
+  valid(typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max);
+  return n;
+}
+function list(v: unknown, allowed: string[]) {
+  valid(Array.isArray(v) && v.length <= 500 && v.every((x) => allowed.includes(x)));
+  return [...new Set<string>(v)];
+}
+const key = (id: string) =>
+  createHash('sha256')
+    .update('assignment:' + id)
+    .digest('hex');
+// Expand only after verifying that PASS covers the complete exercise.
+const trusted = new Set(['LINUX-001', 'LINUX-002', 'LINUX-003']);
+export function summary(t: Task, w: Work, now: number) {
+  const due = w.extension ?? t.due;
+  const attempts = w.history.filter((e) => e.kind === 'submit');
+  const last = attempts.at(-1);
+  const grade = w.history.findLast((e) => ['approve', 'override', 'revision', 'submit'].includes(e.kind));
+  const score = grade?.kind === 'submit' && t.mode === 'Instructor' ? undefined : grade?.score;
+  const complete =
+    grade?.kind === 'approve' ||
+    ((grade?.kind === 'override' ||
+      (grade?.kind === 'submit' && t.mode === 'Automatic' && t.labs.every((l) => trusted.has(l)))) &&
+      (score ?? 0) >= t.pass);
+  const pending = grade?.kind === 'submit' && t.mode !== 'Automatic';
+  const overdue = now > due && !complete && !pending && !t.optional;
+  const status = complete
+    ? 'Completed'
+    : pending
+      ? 'Submitted'
+      : grade?.kind === 'revision'
+        ? 'Needs Revision'
+        : grade
+          ? 'Graded'
+          : now < t.opens
+            ? 'Upcoming'
+            : overdue
+              ? 'Overdue'
+              : w.started
+                ? 'In Progress'
+                : 'Assigned';
+  const retryGranted = grade?.kind === 'revision';
+  const available =
+    !t.archived &&
+    now >= t.opens &&
+    !complete &&
+    !pending &&
+    (now <= due || t.late) &&
+    (retryGranted || !t.limit || attempts.length < t.limit);
+  return {
+    due,
+    attempts: attempts.length,
+    submitted: last?.time,
+    score,
+    complete,
+    pending,
+    overdue,
+    status,
+    available,
+  };
+}
+export function edit(book: Book, c: Input, students: string[], catalog: string[], now: number) {
+  const { action, id } = c;
+  if (action === 'group' || action === 'archiveGroup') {
+    const g = book.groups.find((x) => x.id === id);
+    valid((id === undefined || g) && !g?.archived);
+    if (action === 'archiveGroup') {
+      valid(g);
+      g.archived = true;
+      return;
+    }
+    const value = {
+      id: g?.id ?? randomUUID(),
+      name: line(c.name),
+      members: list(c.members, students),
+      archived: false,
+    };
+    if (g) Object.assign(g, value);
+    else book.groups.push(value);
+    return;
+  }
+  const t = book.tasks.find((x) => x.id === id);
+  if (action === 'save') {
+    valid(id === undefined || (t && !t.published && !t.archived));
+    const labs = list(c.labs, catalog);
+    const mode = line(c.mode);
+    valid(labs.length && ['Automatic', 'Hybrid', 'Instructor'].includes(mode));
+    valid(
+      mode !== 'Automatic' || labs.every((l) => trusted.has(l)),
+      'Select Hybrid or Instructor for review-only labs.',
+    );
+    const zone = c.zone ?? 'America/Chicago';
+    valid(
+      typeof zone === 'string' &&
+        ['America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/New_York', 'UTC'].includes(
+          zone,
+        ),
+    );
+    valid(c.optional === undefined || typeof c.optional === 'boolean');
+    const draft: Task = {
+      zone,
+      optional: c.optional === true,
+      id: t?.id ?? randomUUID(),
+      title: line(c.title),
+      instructions: line(c.instructions, 4000, 0),
+      labs,
+      mode,
+      pass: numberIn(c.pass, 1, 100),
+      limit: numberIn(c.limit, 0, 1000),
+      late: c.late === true,
+      prior: c.prior === true,
+      due: numberIn(c.due, 1, 8640000000000000),
+      opens: numberIn(c.opens, 0, 8640000000000000),
+      groups: list(
+        c.groups,
+        book.groups.filter((g) => !g.archived).map((g) => g.id),
+      ),
+      students: list(c.students, students),
+      published: false,
+      archived: false,
+      work: [],
+    };
+    valid(draft.due > draft.opens, 'Deadline must follow release.');
+    if (t) Object.assign(t, draft);
+    else book.tasks.push(draft);
+    return;
+  }
+  valid(t && !t.archived);
+  if (action === 'archive') {
+    t.archived = true;
+    return;
+  }
+  valid(action === 'publish' && !t.published && t.labs.every((l) => catalog.includes(l)));
+  t.opens = Math.max(now, t.opens);
+  valid(t.due > t.opens, 'Update the deadline before publishing.');
+  const audience = new Set(t.students);
+  for (const id of t.groups) {
+    const group = book.groups.find((g) => g.id === id && !g.archived);
+    valid(group, 'Update the selected batches.');
+    group.members.forEach((s) => audience.add(s));
+  }
+  valid(
+    audience.size && [...audience].every((s) => students.includes(s)),
+    'Select at least one current student.',
+  );
+  t.work = [...audience].map((student) => ({
+    student,
+    batches: book.groups
+      .filter((g) => t.groups.includes(g.id) && g.members.includes(student))
+      .map((g) => g.name),
+    version: 0,
+    history: [],
+  }));
+  t.published = true;
+}
+export function act(
+  t: Task,
+  w: Work,
+  c: Input,
+  staff: boolean,
+  now: number,
+  passed: string[],
+  eligible: boolean,
+) {
+  const s = summary(t, w, now);
+  valid(!t.archived && t.published && c.version === w.version, 'This record changed. Refresh to continue.');
+  const kind = line(c.action);
+  if (staff) {
+    if (kind === 'extend') w.extension = numberIn(c.due, Math.max(now, s.due) + 1, 8640000000000000);
+    else {
+      valid(s.attempts && ['revision', 'feedback', 'approve', 'override'].includes(kind));
+      const text = line(c.text, 2000, kind === 'feedback' || kind === 'revision' ? 1 : 0);
+      const event: Event = { kind, time: now, text };
+      if (kind === 'revision')
+        valid(now <= s.due || t.late, 'Extend the deadline before requesting a revision.');
+      if (kind === 'override') {
+        valid(eligible, 'Lab access required.');
+        event.reason = line(c.reason, 500);
+        event.score = numberIn(c.score, 0, 100);
+      }
+      if (kind === 'approve') {
+        valid(s.pending && eligible, 'Approval requires a pending submission and lab access.');
+        event.score = numberIn(c.score, t.pass, 100);
+      }
+      w.history.push(event);
+    }
+  } else {
+    valid(s.available && eligible, 'Check your lab access, deadline and submission limit.');
+    if (kind === 'start') {
+      valid(!w.started);
+      w.started = now;
+    } else {
+      valid(kind === 'submit' && w.started && c.score === undefined);
+      const score = Math.floor((100 * passed.length) / t.labs.length);
+      w.history.push({
+        kind,
+        time: now,
+        text: line(c.text ?? '', 4000, 0),
+        passed,
+        score: t.mode === 'Instructor' ? undefined : score,
+      });
+    }
+  }
+  w.version++;
+}
+
+export function assignmentRouter(
+  db: PostgresDatabase,
+  access: AccessControl,
+  registry: LabRegistry,
+  sessions: SessionManager,
+  paused: boolean,
+) {
+  const router = Router();
+  const handler = asyncRoute(async (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    const user = req.user;
+    if (!user || user.source !== 'oidc' || !['ADMIN', 'INSTRUCTOR', 'STUDENT'].includes(user.role))
+      return sendError(res, 403, { code: 'DENIED', message: 'Sign in with your school account.' });
+    const staff = authorize(user, 'assignments:manage').allowed,
+      self = key(user.userId);
+    const write = req.method === 'POST';
+    try {
+      const c: Input = write ? req.body : {};
+      valid(!write || (req.is('application/json') && c && typeof c === 'object' && !Array.isArray(c)));
+      if (write) {
+        valid(typeof c.action === 'string');
+        if (c.id !== undefined) line(c.id, 64);
+        if (c.student !== undefined) line(c.student, 64);
+        if (!staff)
+          valid(['start', 'submit'].includes(c.action) && c.student === undefined && c.score === undefined);
+      }
+      const labs = registry
+        .list()
+        .filter((l) => l.id !== 'TF-014')
+        .map(({ id, title, track, provider }) => ({ id, title, track, provider, auto: trusted.has(id) }));
+      const ready = staff || paused ? () => false : await labStartability(sessions).catch(() => () => false);
+      const result = await db.transaction(async (tx) => {
+        const people = staff
+          ? (
+              await tx.query<{ id: string; name: string; active: boolean }>(
+                "SELECT user_id::text id, display_name name, updated_at >= now()-interval '30 days' active FROM users WHERE role='STUDENT' AND issuer=$1",
+                [user.issuer],
+              )
+            ).rows
+          : [{ id: user.userId, name: 'Me', active: true }];
+        const ids = new Map(people.map((p) => [key(p.id), p.id]));
+        const students: Directory[] = people.map((p) => ({
+          id: key(p.id),
+          name: p.name || 'Learner ' + key(p.id).slice(0, 6),
+          active: p.active,
+        }));
+        if (staff && write)
+          await tx.query(
+            'INSERT INTO assignment_books(owner_id,book) VALUES($1,\'{"tasks":[],"groups":[],"revision":0}\') ON CONFLICT DO NOTHING',
+            [user.userId],
+          );
+        const books = (
+          await tx.query<{ owner_id: string; book: Book }>(
+            'SELECT owner_id,book FROM assignment_books WHERE ' +
+              (staff ? 'owner_id=$1' : 'recipients @> ARRAY[$1::text]') +
+              ' ORDER BY owner_id' +
+              (write ? ' FOR UPDATE' : ''),
+            [staff ? user.userId : self],
+          )
+        ).rows;
+        const now = Date.now();
+        const own = books[0]?.book;
+        const structural =
+          staff &&
+          write &&
+          ['group', 'archiveGroup', 'save', 'archive', 'publish'].includes(String(c.action));
+        let changed: (typeof books)[number] | undefined;
+        if (structural) {
+          valid(own && c.revision === own.revision, 'Refresh before editing this class.');
+          edit(
+            own,
+            c,
+            [...ids.keys()],
+            labs.map((l) => l.id),
+            now,
+          );
+          own.revision++;
+          changed = books[0];
+        }
+        const tasks = [];
+        const permitted = new Map<string, Promise<boolean>>();
+        function canOpen(uid: string, id: string) {
+          const token = uid + ':' + id;
+          if (!permitted.has(token))
+            permitted.set(
+              token,
+              access.decide(uid, { labId: id }).then((d) => d.allowed),
+            );
+          return permitted.get(token)!;
+        }
+        const progress = new Map<string, Map<string, number[]>>();
+        const audienceIds = new Set(
+          books
+            .flatMap((r) => r.book.tasks.flatMap((t) => t.work.map((w) => ids.get(w.student))))
+            .filter((uid): uid is string => !!uid),
+        );
+        if (audienceIds.size) {
+          const evidence = await tx.query<{ student_id: string; lab_id: string; completed: Date }>(
+            "SELECT student_id,lab_id,completed_at completed FROM lab_attempts WHERE student_id=ANY($1::text[]) AND status='PASSED' AND check_count>0 AND session_id IS NOT NULL AND completed_at <= $2",
+            [[...audienceIds].map(studentIdForUser), new Date(now)],
+          );
+          for (const r of evidence.rows) {
+            if (!progress.has(r.student_id)) progress.set(r.student_id, new Map());
+            const byLab = progress.get(r.student_id)!;
+            if (!byLab.has(r.lab_id)) byLab.set(r.lab_id, []);
+            byLab.get(r.lab_id)!.push(r.completed.getTime());
+          }
+        }
+        const used = new Set<string>();
+        for (const row of books)
+          for (const t of row.book.tasks) {
+            const work = [];
+            for (const w of t.work) {
+              if (!staff && w.student !== self) continue;
+              if (!staff && t.archived && !w.history.length) continue;
+              const uid = ids.get(w.student);
+              const selected = t.labs.map((id) => labs.find((l) => l.id === id));
+              const allowed = await Promise.all(
+                selected.map(async (l) => !!uid && !!l && canOpen(uid, l.id)),
+              );
+              const eligible = allowed.every(Boolean);
+              const records = uid ? progress.get(studentIdForUser(uid)) : undefined;
+              const passed =
+                now < t.opens
+                  ? []
+                  : t.labs.filter(
+                      (id, i) =>
+                        allowed[i] &&
+                        records
+                          ?.get(id)
+                          ?.some(
+                            (time) =>
+                              (t.prior || time > t.opens) && (t.late || time <= (w.extension ?? t.due)),
+                          ),
+                    );
+              if (write && !structural && t.id === c.id && (!staff || w.student === c.student)) {
+                act(t, w, c, staff, now, passed, eligible);
+                changed = row;
+              }
+              const state = summary(t, w, now);
+              const links = t.labs.filter(
+                (id, i) => allowed[i] && selected[i] && ready(selected[i]!.provider),
+              );
+              work.push({
+                ...w,
+                batches: staff ? w.batches : undefined,
+                ...state,
+                passed,
+                eligible,
+                links,
+                history: w.history.map(({ reason, ...e }) => (staff ? { ...e, reason } : e)),
+              });
+            }
+            if (staff || work.length) {
+              t.labs.forEach((id) => used.add(id));
+              tasks.push({ ...t, groups: staff ? t.groups : [], students: staff ? t.students : [], work });
+            }
+          }
+        if (write) {
+          valid(changed, 'Assignment unavailable.');
+          const audience = [...new Set(changed.book.tasks.flatMap((t) => t.work.map((w) => w.student)))];
+          await tx.query('UPDATE assignment_books SET book=$2,recipients=$3 WHERE owner_id=$1', [
+            changed.owner_id,
+            JSON.stringify(changed.book),
+            audience,
+          ]);
+          await tx.query('INSERT INTO assignment_audit(actor,command) VALUES($1,$2)', [
+            user.userId,
+            JSON.stringify({
+              action: c.action,
+              id: c.id ?? (c.action === 'group' ? own?.groups : own?.tasks)?.at(-1)?.id,
+              student: staff ? c.student : self,
+              score: ['override', 'approve'].includes(String(c.action)) ? c.score : undefined,
+              reason: c.action === 'override' ? c.reason : undefined,
+              due: ['save', 'extend'].includes(String(c.action)) ? c.due : undefined,
+              revision: changed.book.revision,
+            }),
+          ]);
+        }
+        return {
+          staff,
+          students: staff ? students : [],
+          groups: staff ? (own?.groups ?? []) : [],
+          revision: staff ? (own?.revision ?? 0) : 0,
+          tasks,
+          labs: staff ? labs : labs.filter((l) => used.has(l.id)),
+          now,
+        };
+      });
+      sendOk(res, result);
+    } catch (e) {
+      if (e instanceof Invalid)
+        return sendError(res, 400, { code: 'INVALID_ASSIGNMENT', message: e.message });
+      throw e;
+    }
+  });
+  return router.get('/', handler).post('/', handler);
+}

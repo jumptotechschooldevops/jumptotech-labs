@@ -261,7 +261,7 @@ describe('the rollback guidance in the runbooks', () => {
   // Older code runs on these (DATABASE_ALLOW_NEWER_SCHEMA=true is a choice)...
   const ADDITIVE_THROUGH = '009';
   // ...and not on these: rolling back across one means restoring the pre-migration archive.
-  const ADDITIVE_AFTER_BILLING = ['011'];
+  const ADDITIVE_AFTER_BILLING = ['011', '012'];
   const OLDER_CODE_CANNOT_RUN = ['010'];
 
   const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
