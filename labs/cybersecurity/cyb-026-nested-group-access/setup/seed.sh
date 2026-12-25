@@ -18,3 +18,12 @@ REPORT
 chmod 0444 /home/student/case/events.txt
 chown student:student /home/student/case/report.txt /home/student/case/selection.txt
 chmod 0644 /home/student/case/report.txt /home/student/case/selection.txt
+
+cat > /home/student/case/transfer.txt <<'DATA'
+a member=g1; g1 member=g2; g2 grant=view. Give membership edge count and the granting group.
+DATA
+chmod 0644 /home/student/case/transfer.txt
+
+cat >> /home/student/case/report.txt <<'FIELDS'
+TRANSFER=
+FIELDS

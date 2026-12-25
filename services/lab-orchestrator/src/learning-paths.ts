@@ -115,7 +115,7 @@ const stageSchema = z
     prerequisites: z.array(prerequisiteSchema).max(6).default([]),
     skills: z.array(skillId).min(1).max(20),
     /** In recommended order. Empty for a stage the curriculum does not cover yet. */
-    labs: z.array(labAssignmentSchema).max(40).default([]),
+    labs: z.array(labAssignmentSchema).max(60).default([]),
     /** An honest note about what is missing, shown where the gap is. */
     coming_soon: z.string().min(1).max(400).optional(),
   })

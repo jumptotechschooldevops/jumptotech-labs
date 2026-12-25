@@ -17,3 +17,12 @@ REPORT
 chmod 0444 /home/student/case/events.txt
 chown student:student /home/student/case/report.txt /home/student/case/selection.txt
 chmod 0644 /home/student/case/report.txt /home/student/case/selection.txt
+
+cat > /home/student/case/transfer.txt <<'DATA'
+T9 user=leo admins through 15:00; D7 leo added to admins 15:01. Give change ID and authorized or expired.
+DATA
+chmod 0644 /home/student/case/transfer.txt
+
+cat >> /home/student/case/report.txt <<'FIELDS'
+TRANSFER=
+FIELDS

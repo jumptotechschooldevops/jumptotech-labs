@@ -17,3 +17,12 @@ REPORT
 chmod 0444 /home/student/case/events.txt
 chown student:student /home/student/case/report.txt /home/student/case/selection.txt
 chmod 0644 /home/student/case/report.txt /home/student/case/selection.txt
+
+cat > /home/student/case/transfer.txt <<'DATA'
+No owners. k enabled idle=90, l enabled idle=91, m disabled idle=110. Give the qualifying name and idle days.
+DATA
+chmod 0644 /home/student/case/transfer.txt
+
+cat >> /home/student/case/report.txt <<'FIELDS'
+TRANSFER=
+FIELDS

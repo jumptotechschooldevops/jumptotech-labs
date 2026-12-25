@@ -40,6 +40,18 @@ install -d -o student -g student -m 0755 /home/student/findings
 cat > /home/student/findings/incident-report.txt <<'EOF'
 INITIAL_ACCESS_IP=
 COMPROMISED_ACCOUNT=
+LOGIN_TIME=
+RETAINED_JOB=
 EOF
 chown student:student /home/student/findings/incident-report.txt
 chmod 0644 /home/student/findings/incident-report.txt
+
+cat > /opt/audit/health-check <<'DATA'
+0 6 * * * root /opt/fictional/health-check
+DATA
+chmod 0644 /opt/audit/health-check
+
+# Fail provisioning before student access if the initial target is missing.
+test -s /opt/audit/jumptotech-backdoor
+printf '%s\n' 'observed /opt/audit/jumptotech-backdoor' > /opt/cyb-observed
+chmod 0444 /opt/cyb-observed

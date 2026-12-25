@@ -26,9 +26,11 @@ chmod 0644 "$vpn"
 
 install -d -o student -g student -m 0755 /home/student/analysis
 cat > /home/student/analysis/correlation-report.txt <<'EOF'
-SHARED_ATTACKER_IP=
+SHARED_SOURCE_IP=
 SHARED_ACCOUNT=
 AFFECTED_SYSTEMS=
+WEB_FIRST=
+VPN_FIRST=
 EOF
 chown student:student /home/student/analysis/correlation-report.txt
 chmod 0644 /home/student/analysis/correlation-report.txt

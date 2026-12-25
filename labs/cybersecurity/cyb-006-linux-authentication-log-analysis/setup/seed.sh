@@ -35,9 +35,11 @@ chmod 0644 "$log"
 
 install -d -o student -g student -m 0755 /home/student/analysis
 cat > /home/student/analysis/spray-report.txt <<'EOF'
-ATTACKER_IP=
+SOURCE_IP=
 FAILED_ATTEMPTS=
 ACCOUNTS_TARGETED=
+FIRST_FAILURE=
+LAST_FAILURE=
 EOF
 chown student:student /home/student/analysis/spray-report.txt
 chmod 0644 /home/student/analysis/spray-report.txt

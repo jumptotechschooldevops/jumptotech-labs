@@ -1055,7 +1055,7 @@ stages:
         why: Replaces a blanket sudo rule with one that grants exactly two commands, and checks it by what it denies.
 
   # ---------------------------------------------------------------------------
-  # The Cybersecurity track (CYB-001..040) is a defensive-security specialism
+  # The Cybersecurity track (CYB-001..060) is a defensive-security specialism
   # built on top of Linux and Networking, not a required DevOps skill — every
   # lab here is `optional: true` except CYB-001, the one core lab a stage with
   # labs must have. It is placed in this path only because the flagship path
@@ -1093,86 +1093,90 @@ stages:
       - security.directory-access
       - security.siem-analysis
       - security.incident-response
+      - security.identity-governance
+      - security.cloud-audit
+      - security.response-decisions
+      - security.soc-practicum
     labs:
       - lab: CYB-001
         skills: [security.fundamentals]
-        why: Finds and fixes three planted permission risks on a synthetic host — the entry point for every later finding in this stage. The one non-optional lab in this stage, so a student sampling the track has one concrete thing to complete.
+        why: Repair exposure without destroying original evidence.
       - lab: CYB-002
         optional: true
         skills: [security.fundamentals]
-        why: Classifies three real incident narratives against the CIA triad, the vocabulary the rest of the stage assumes.
+        why: Classify CIA impact and discuss a mixed incident.
       - lab: CYB-003
         optional: true
         skills: [security.fundamentals]
-        why: Finds a brute-force compromise in an authentication log by source IP, attempt count and compromised account.
+        why: Investigate login failures followed by success and explain the confidence limit.
       - lab: CYB-004
         optional: true
         skills: [security.fundamentals]
-        why: Searches a realistic directory tree for the one world-writable file among many normal ones.
+        why: Compare file permissions with intended service access.
       - lab: CYB-005
         optional: true
         skills: [security.fundamentals]
-        why: Compares a live account list against a trusted baseline and contains a rogue UID-0 backdoor account.
+        why: Review privileged identities and verify password state separately.
       - lab: CYB-006
         optional: true
         skills: [security.linux-hardening]
-        why: Distinguishes a credential-spraying pattern from a single-account brute force in an SSH log.
+        why: Analyze a possible spray pattern and compare benign explanations.
       - lab: CYB-007
         optional: true
         skills: [security.linux-hardening]
-        why: Hardens a real sshd_config against four findings from a penetration test report.
+        why: Evaluate global SSH controls in a limited configuration grammar.
       - lab: CYB-008
         optional: true
         skills: [security.linux-hardening]
-        why: Finds and terminates an unexpected process hiding in a dot-directory before documenting it.
+        why: Document and stop a synthetic process.
       - lab: CYB-009
         optional: true
         skills: [security.linux-hardening]
-        why: Restricts an overly broad sudoers grant to exactly the one command a service account needs.
+        why: Restrict a staged grant and independently validate its syntax.
       - lab: CYB-010
         optional: true
         skills: [security.linux-hardening]
-        why: Module 2 capstone — traces initial access through two persistence mechanisms and removes both.
+        why: Preserve approved jobs and keys while removing unauthorized changes.
       - lab: CYB-011
         optional: true
         skills: [security.network-defense]
-        why: Classifies a connection log by service and flags the one insecure legacy protocol present.
+        why: Infer likely services from a flow inventory.
       - lab: CYB-012
         optional: true
         skills: [security.network-defense]
-        why: Rewrites a firewall policy to deny by default after finding an overly broad allow-all rule.
+        why: Trace permitted and denied traffic through ordered rules.
       - lab: CYB-013
         optional: true
         skills: [security.network-defense]
-        why: Recognises a DNS beaconing pattern by its regularity and counts the exact indicator.
+        why: Compare two periodic query patterns against the approved feed.
       - lab: CYB-014
         optional: true
         skills: [security.network-defense]
-        why: Applies least-access reasoning to isolate one network zone without breaking a legitimate cross-zone path.
+        why: Evaluate allowed paths in both directions.
       - lab: CYB-015
         optional: true
         skills: [security.network-defense]
-        why: Module 3 capstone — correlates a port scan with a successful breach across two logs and applies a stated triage rule.
+        why: Correlate scan and filter decisions without claiming a completed session.
       - lab: CYB-016
         optional: true
         skills: [security.soc-operations]
-        why: Prioritizes five alerts by a stated rule instead of by volume or instinct.
+        why: Compare observed impact across candidates.
       - lab: CYB-017
         optional: true
         skills: [security.soc-operations]
-        why: Correlates two individually minor authentication logs by a shared indicator into one credential-stuffing incident.
+        why: Correlate failures and evaluate a shared-gateway alternative.
       - lab: CYB-018
         optional: true
         skills: [security.soc-operations]
-        why: Reads raw email headers to unmask a spoofed sender and disguised link, then quarantines the message.
+        why: Assess display name and address evidence and preserve the entire message.
       - lab: CYB-019
         optional: true
         skills: [security.soc-operations]
-        why: Merges four evidence sources by timestamp into one correctly ordered attack timeline.
+        why: Bind each stage to an observed timestamp and source.
       - lab: CYB-020
         optional: true
         skills: [security.soc-operations]
-        why: First shift capstone — triages a live alert queue, stops an active malicious process, blocks its source and files the report.
+        why: Justify priority and evaluate destination-specific outbound policy behavior.
 
       - lab: CYB-021
         skills:
@@ -1273,6 +1277,107 @@ stages:
         skills:
           - security.incident-response
         why: Build a recovery decision from patch, telemetry and approval records.
+        optional: true
+
+      - lab: CYB-041
+        skills:
+          - security.identity-governance
+        why: Reconcile role changes with temporary exceptions.
+        optional: true
+      - lab: CYB-042
+        skills:
+          - security.identity-governance
+        why: Find segregation-of-duties conflicts across two systems.
+        optional: true
+      - lab: CYB-043
+        skills:
+          - security.identity-governance
+        why: Link a disputed enrollment to subsequent session use.
+        optional: true
+      - lab: CYB-044
+        skills:
+          - security.identity-governance
+        why: Prioritize an ownerless credential without breaking dependencies.
+        optional: true
+      - lab: CYB-045
+        skills:
+          - security.identity-governance
+        why: Identify residual access after termination.
+        optional: true
+      - lab: CYB-046
+        skills:
+          - security.cloud-audit
+        why: Trace a simulated role session to its initiating identity.
+        optional: true
+      - lab: CYB-047
+        skills:
+          - security.cloud-audit
+        why: Evaluate public access controls with access logs.
+        optional: true
+      - lab: CYB-048
+        skills:
+          - security.cloud-audit
+        why: Evaluate the union of attached network permissions.
+        optional: true
+      - lab: CYB-049
+        skills:
+          - security.cloud-audit
+        why: Determine effective rights under a simplified explicit-deny policy.
+        optional: true
+      - lab: CYB-050
+        skills:
+          - security.cloud-audit
+        why: Correlate an unapproved read with transfer telemetry.
+        optional: true
+      - lab: CYB-051
+        skills:
+          - security.response-decisions
+        why: Use business impact and duration to assign severity.
+        optional: true
+      - lab: CYB-052
+        skills:
+          - security.response-decisions
+        why: Scope mailbox delivery and user interaction without opening links.
+        optional: true
+      - lab: CYB-053
+        skills:
+          - security.response-decisions
+        why: Follow process ancestry and compare deployment scope.
+        optional: true
+      - lab: CYB-054
+        skills:
+          - security.response-decisions
+        why: Normalize timestamps and deduplicate event IDs.
+        optional: true
+      - lab: CYB-055
+        skills:
+          - security.response-decisions
+        why: Calculate escalation deadlines and route unacknowledged cases.
+        optional: true
+      - lab: CYB-056
+        skills:
+          - security.soc-practicum
+        why: Reconcile negative findings with missing telemetry.
+        optional: true
+      - lab: CYB-057
+        skills:
+          - security.soc-practicum
+        why: Distinguish duplicate ingestion from recurrence.
+        optional: true
+      - lab: CYB-058
+        skills:
+          - security.soc-practicum
+        why: Test attribution using competing session evidence.
+        optional: true
+      - lab: CYB-059
+        skills:
+          - security.soc-practicum
+        why: Distinguish stale inventory from a failed remediation.
+        optional: true
+      - lab: CYB-060
+        skills:
+          - security.soc-practicum
+        why: Prioritize a mixed queue and defend an evidence-based escalation.
         optional: true
 
   - id: production-engineer

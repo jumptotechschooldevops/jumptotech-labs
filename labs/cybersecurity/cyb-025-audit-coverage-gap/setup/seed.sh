@@ -16,3 +16,12 @@ REPORT
 chmod 0444 /home/student/case/events.txt
 chown student:student /home/student/case/report.txt /home/student/case/selection.txt
 chmod 0644 /home/student/case/report.txt /home/student/case/selection.txt
+
+cat > /home/student/case/transfer.txt <<'DATA'
+F1 audit enabled; F2 event generated; F3 collector received=0 after closure. Give the last confirmed step ID and missing step (configuration, generation or reception).
+DATA
+chmod 0644 /home/student/case/transfer.txt
+
+cat >> /home/student/case/report.txt <<'FIELDS'
+TRANSFER=
+FIELDS

@@ -40,6 +40,13 @@ export const pathAbsent: SandboxVerifierHandler<'path_absent'> = {
   type: 'path_absent',
   label: (r) => `Nothing remains at ${r.path}`,
   async run(requirement, reader) {
+    if (requirement.baseline) {
+      const receipt = await reader.path(requirement.baseline);
+      if (receipt?.type !== 'file' || receipt.truncated || receipt.owner !== 'root' ||
+          receipt.content !== 'observed ' + requirement.path + '\n') {
+        return fail('Initial state unconfirmed. Reset the sandbox or report a setup failure.');
+      }
+    }
     const read = await reader.path(requirement.path);
     if (!read) return pass();
     return fail(`'${requirement.path}' is still present`);
@@ -117,6 +124,13 @@ export const processNotRunning: SandboxVerifierHandler<'process_not_running'> = 
   type: 'process_not_running',
   label: (r) => `No process matching '${r.pattern}' is running`,
   async run(requirement, reader) {
+    if (requirement.baseline) {
+      const receipt = await reader.path(requirement.baseline);
+      if (receipt?.type !== 'file' || receipt.truncated || receipt.owner !== 'root' ||
+          receipt.content !== 'observed ' + requirement.pattern + '\n') {
+        return fail('Initial state unconfirmed. Reset the sandbox or report a setup failure.');
+      }
+    }
     const matches = await matchingProcesses(reader, requirement.pattern);
     if (matches.length === 0) return pass();
     // Report the count, never the pids: a troubleshooting lab must not hand
@@ -416,6 +430,14 @@ export const commandOutput: SandboxVerifierHandler<'command_output'> = {
     if (result.timedOut) return fail(`'${requirement.command}' did not finish in time`);
     if (result.exitCode !== 0) {
       return fail(`'${requirement.command}' exited with ${result.exitCode}`);
+    }
+    if (requirement.passwd_shell) {
+      const row = result.stdout.replace(/\r?\n$/, '');
+      const fields = row.split(':');
+      return requirement.command === 'getent' && requirement.args[0] === 'passwd' &&
+        !/[\r\n]/.test(row) && fields.length === 7 && fields[0] === requirement.args[1] &&
+        fields[2] === '0' && fields[6] === requirement.contains
+        ? pass() : fail('Check the original privileged account and its exact login shell');
     }
     return contains(result.stdout, requirement.contains, false)
       ? pass()

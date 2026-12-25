@@ -1,8 +1,3 @@
-# ---------------------------------------------------------------------------
-# JumpToTech Labs — lab definition
-# Module 4 — SOC Operations. Four synthetic evidence sources from one
-# fictional multi-stage incident.
-# ---------------------------------------------------------------------------
 id: CYB-019
 slug: cyb-019-incident-timeline-reconstruction
 title: Incident Timeline Reconstruction
@@ -11,49 +6,31 @@ topic: soc-operations
 difficulty: advanced
 level: challenge
 duration_minutes: 35
-
 environment:
   provider: linux
-
 prerequisites:
   - CYB-017
-
-story: >
-  A post-incident review needs one thing from you: the order events
-  actually happened in, across four different evidence sources that each
-  only show part of the story. Incident responders call these four stages
-  initial access, privilege escalation, persistence and exfiltration — and a
-  report that gets the order wrong points the next investigation at the
-  wrong root cause.
-
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
 objectives:
-  - Read timestamps across multiple unrelated evidence sources and merge them into one timeline
-  - "Map raw events onto the four incident stages: access, escalation, persistence, exfiltration"
-  - Distinguish the stage an event represents from what the event merely mentions
-  - Produce a timeline ordered by actual time, not by the order files were handed to you
-
+  - Reconstruct a timeline with timestamps and source references
+  - Check supporting evidence and explain the limits of the result
 task:
-  summary: Read four evidence files, merge their timestamps, and record which stage occurred at each of the four points.
-  description: >
-    Four files are provided, each true but incomplete on its own:
-    `/home/student/evidence/auth-log-excerpt.txt`,
-    `/home/student/evidence/process-log-excerpt.txt`,
-    `/home/student/evidence/file-integrity-excerpt.txt`, and
-    `/home/student/evidence/network-transfer-excerpt.txt`.
+  summary: Reconstruct a timeline with timestamps and source references.
+  description: >-
+    Read all four files under ~/evidence. Order observations by UTC timestamp. Use each label once from
+    persistence, exfiltration, initial_access and privilege_escalation. For every STAGE_n field supply
+    its label and for the matching EVIDENCE_n give HH:MM:SS@filename. Explain why the labels are working
+    hypotheses rather than proof of intent.
 
-    Read all four. Each contains exactly one timestamped event that maps to
-    one of the four stages: initial access, privilege escalation,
-    persistence, and exfiltration. The files are not given to you in
-    time order — you must sort by the timestamps inside them, not by
-    filename.
 
-    Write the reconstructed order to
-    `/home/student/analysis/incident-timeline.txt` (already exists, blank).
-    `STAGE_1` through `STAGE_4` must each hold exactly one of
-    `initial_access`, `privilege_escalation`, `persistence`, or
-    `exfiltration` (lowercase, underscore-separated) — in the order they
-    actually happened, earliest first.
+    Complete /home/student/analysis/incident-timeline.txt in place, one KEY=value per line. Use exact
+    identifiers from the evidence.
 
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
+    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
+    your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -70,63 +47,71 @@ setup:
     - type: file_exists
       path: /home/student/evidence/network-transfer-excerpt.txt
       label: The network-transfer evidence is present
-
 requirements:
   - type: file_key_value
     path: /home/student/analysis/incident-timeline.txt
     key: STAGE_1
-    equals: "initial_access"
+    equals: initial_access
     label: Stage 1 is correct
+    allowed_keys:
+      - STAGE_1
+      - STAGE_2
+      - STAGE_3
+      - STAGE_4
+      - EVIDENCE_1
+      - EVIDENCE_2
+      - EVIDENCE_3
+      - EVIDENCE_4
   - type: file_key_value
     path: /home/student/analysis/incident-timeline.txt
     key: STAGE_2
-    equals: "privilege_escalation"
+    equals: privilege_escalation
     label: Stage 2 is correct
   - type: file_key_value
     path: /home/student/analysis/incident-timeline.txt
     key: STAGE_3
-    equals: "persistence"
+    equals: persistence
     label: Stage 3 is correct
   - type: file_key_value
     path: /home/student/analysis/incident-timeline.txt
     key: STAGE_4
-    equals: "exfiltration"
+    equals: exfiltration
     label: Stage 4 is correct
-
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: EVIDENCE_1
+    equals: 14:02:17@auth-log-excerpt.txt
+    label: Review the evidence 1 response
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: EVIDENCE_2
+    equals: 14:09:44@process-log-excerpt.txt
+    label: Review the evidence 2 response
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: EVIDENCE_3
+    equals: 14:21:02@file-integrity-excerpt.txt
+    label: Review the evidence 3 response
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: EVIDENCE_4
+    equals: 15:47:30@network-transfer-excerpt.txt
+    label: Review the evidence 4 response
 hints:
   - level: 1
-    text: >
-      Read all four files first and write down just the timestamp and a
-      one-word label for each event before trying to order anything. Sorting
-      four numbers is easy; the hard part is correctly labelling each event
-      by which of the four stages it actually represents.
+    text: Make a time and filename index.
   - level: 2
-    text: >
-      A successful login from an unfamiliar source is initial access. A
-      normal user suddenly running commands as root is privilege escalation.
-      A new scheduled job or added credential that survives a reboot is
-      persistence. A large outbound data transfer is exfiltration. Match
-      each file's event to exactly one of those, then sort by timestamp.
+    text: Map each observed action to one stage.
   - level: 3
-    text: >
-      In timestamp order: the authentication evidence (login from an
-      external IP) happened first — `initial_access`. The process evidence
-      (a standard account invoking `sudo -i` minutes later) is
-      `privilege_escalation`. The file-integrity evidence that comes next
-      chronologically shows a new cron file being created —
-      `persistence`. The large outbound transfer recorded last is
-      `exfiltration`.
-
+    text: Keep the filename and time attached when sorting.
 references:
-  - title: "NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide"
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
     url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
-  - title: "MITRE ATT&CK Matrix for Enterprise"
+  - title: MITRE ATT&CK Matrix for Enterprise
     url: https://attack.mitre.org/matrices/enterprise/
-
 skills:
   - security.incident.timeline
   - security.incident.investigate
-
 certification:
   - certification: Security+
     relevant: true

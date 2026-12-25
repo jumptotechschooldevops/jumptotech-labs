@@ -1,8 +1,3 @@
-# ---------------------------------------------------------------------------
-# JumpToTech Labs — lab definition
-# Module 3 — Network Security. Synthetic firewall rule file; no real firewall
-# is applied by this lab.
-# ---------------------------------------------------------------------------
 id: CYB-012
 slug: cyb-012-firewall-policy-review
 title: Firewall Policy Review
@@ -11,44 +6,27 @@ topic: network-security
 difficulty: intermediate
 level: practice
 duration_minutes: 30
-
 environment:
   provider: linux
-
 prerequisites:
   - CYB-011
-
-story: >
-  A firewall rule file for JumpToTech Bank's payments segment was written in
-  a hurry during an incident and never cleaned up afterwards. It still
-  technically works — but only because an overly broad "allow everything"
-  rule sits ahead of the specific rules that were supposed to be doing the
-  real work. Firewall rules are evaluated in order, and the first match
-  wins, so that broad rule quietly makes every rule after it pointless.
-
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
 objectives:
-  - Read a firewall rule file and recognise first-match-wins evaluation order
-  - Identify a rule that is too broad for what it is meant to allow
-  - Rewrite a rule set to deny by default and allow only named, necessary traffic
-  - Verify a policy's final rule is a default deny
-
+  - Predict and repair first-match decisions
+  - Check supporting evidence and explain the limits of the result
 task:
-  summary: Rewrite the firewall policy so it denies by default and allows only the three ports the payments segment actually needs.
-  description: >
-    The rule file is `/etc/jumptotech/firewall-rules.txt`. Rules are listed
-    one per line, in the order they are evaluated, each as
-    `ACTION PROTOCOL PORT` (for example `ALLOW tcp 443`). The first matching
-    rule applies; nothing after a match is consulted for that connection.
+  summary: Predict and repair first-match decisions.
+  description: >-
+    Before editing /etc/jumptotech/firewall-rules.txt predict first-match results for TCP 443, UDP 25 and
+    TCP 5432 when a catch-all denial precedes the specific rules. Then permit only HTTPS on TCP 443,
+    database TCP 5432 and DNS UDP 53. End with a single default denial. Format each active row as ACTION
+    PROTOCOL PORT using ALLOW or DENY and all for a wildcard. Explain the effect of the original broad
+    allow.
 
-    This segment is supposed to allow only three things: HTTPS (`tcp 443`),
-    the internal database port (`tcp 5432`), and DNS (`udp 53`). Everything
-    else must be denied.
 
-    Rewrite the file so that:
-    - The three allow rules above appear, each on its own line, before any deny rule.
-    - There is no rule that allows "any" port or protocol.
-    - The final line is `DENY all all` — an explicit default deny, so nothing not named above is reachable.
-
+    The automatic grade covers only the stated local configuration. Explain the decision separately for
+    interview feedback.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -58,47 +36,34 @@ setup:
       label: The firewall rule file is present
     - type: file_contains
       path: /etc/jumptotech/firewall-rules.txt
-      contains: ["ALLOW all all"]
+      contains:
+        - ALLOW all all
       label: The rule file starts with an overly broad allow-all rule (baseline)
-
 requirements:
   - type: file_contains
     path: /etc/jumptotech/firewall-rules.txt
-    contains: ["ALLOW tcp 443", "ALLOW tcp 5432", "ALLOW udp 53", "DENY all all"]
+    contains:
+      - ALLOW tcp 443
+      - ALLOW tcp 5432
+      - ALLOW udp 53
+      - DENY all all
     exact_lines_final: true
     label: The policy allows only the three required ports and denies everything else
-
 hints:
   - level: 1
-    text: >
-      The problem is not that a needed rule is missing — all three correct
-      allow rules may already be in the file somewhere. The problem is what
-      comes *before* them. Read the file from the top down, the same order
-      the firewall evaluates it in.
+    text: Trace each sample from the first rule.
   - level: 2
-    text: >
-      Delete any rule that allows "all" or "any" protocol/port outright —
-      there is no legitimate reason for one here. Make sure the three
-      specific allow rules come first, and that the file ends with a single
-      `DENY all all` line and nothing after it.
+    text: Look for earlier rules that shadow a later match.
   - level: 3
-    text: >
-      The finished file, in order, should read exactly:
-      `ALLOW tcp 443`, `ALLOW tcp 5432`, `ALLOW udp 53`, `DENY all all`.
-      Any earlier broad `ALLOW all all` or `ALLOW any any` line must be
-      removed entirely, not just moved further down — order matters, but an
-      allow-all rule is wrong at any position.
-
+    text: Test a permitted and an unrelated port against the final policy.
 references:
-  - title: "NIST SP 800-41 Rev. 1 — Guidelines on Firewalls and Firewall Policy"
+  - title: NIST SP 800-41 Rev. 1 — Guidelines on Firewalls and Firewall Policy
     url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
   - title: "CIS Critical Security Controls — Control 4: Secure Configuration"
     url: https://www.cisecurity.org/controls/secure-configuration-of-enterprise-assets-and-software
-
 skills:
   - security.network.firewall-policy
   - security.network.default-deny
-
 certification:
   - certification: Security+
     relevant: true

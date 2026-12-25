@@ -11,8 +11,8 @@ environment:
 prerequisites:
   - CYB-038
 story: Simulation at fictional North Quay. Scope impact, preserve evidence and plan containment and
-  recovery. This Linux sandbox contains synthetic text exports only. No live Windows, Active Directory, SIEM or
-  KQL service is connected.
+  recovery. This Linux sandbox contains synthetic text exports only. No live Windows, Active Directory,
+  SIEM or KQL service is connected.
 objectives:
   - Choose a reversible response under a service continuity constraint
   - Preserve source records supporting the decision
@@ -23,18 +23,29 @@ task:
     Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
     otherwise.
 
-    Extract the incident, dependency, readiness record and chosen plan. Policy requires isolation
-    without an outage and permits failover only to a ready replica. Record plan letter, failover
-    destination and host to isolate. Make no system changes.
+    Extract the incident, dependency, readiness record and chosen plan. Policy requires isolation without
+    an outage and permits failover only to a ready replica. Record plan letter, failover destination and
+    host to isolate. Make no system changes.
 
 
     Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
-    numbers. Fill `report.txt` using the existing keys (PLAN, DESTINATION, ISOLATE) with exact
-    spelling from the export and bare numbers for counts. Edit the existing files in place.
+    numbers. Fill `report.txt` using the original fields (PLAN, DESTINATION, ISOLATE) with exact spelling
+    from the export and bare numbers for counts. Edit the existing files in place.
 
 
-    Interview practice (self-review) — Who should confirm the service is healthy after containment?
+    Interview practice (instructor review) — Who should confirm the service is healthy after containment?
     Cite one row and state one assumption.
+
+
+    Isolating a primary without first switching to a healthy replica interrupts service. State when to
+    stop. Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
+    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
+    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
+    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
+    your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -55,13 +66,19 @@ requirements:
       J1 endpoint db1 confirmed active
       J2 asset db1 role=primary replica=db2
       J3 health db2 state=ready
-      J5 plan B failover_then_isolate outage=no
+      J5 plan B failover_then_isolate
     label: The extract contains the supporting records in source order
+    comparison: record_lines
   - type: file_key_value
     path: /home/student/case/report.txt
     key: PLAN
     equals: B
     label: Verify the report field for plan
+    allowed_keys:
+      - PLAN
+      - DESTINATION
+      - ISOLATE
+      - TRANSFER
   - type: file_key_value
     path: /home/student/case/report.txt
     key: DESTINATION
@@ -72,14 +89,37 @@ requirements:
     key: ISOLATE
     equals: db1
     label: Verify the report field for isolate
+  - type: file_content
+    path: /home/student/case/events.txt
+    equals: |
+      J1 endpoint db1 confirmed active
+      J2 asset db1 role=primary replica=db2
+      J3 health db2 state=ready
+      J4 plan A isolate_primary
+      J5 plan B failover_then_isolate
+      J6 plan C observe_only
+    comparison: verbatim
+    label: Original source records retained
+  - type: file_content
+    path: /home/student/case/transfer.txt
+    equals: >
+      Primary active. Replica not ready. Outage forbidden. Give go or stop, then owner for escalation
+      (service or marketing).
+    comparison: verbatim
+    label: Independent case retained
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: TRANSFER
+    equals: stop,service
+    label: Review the transfer response
 hints:
   - level: 1
-    text: Eliminate plans that leave the active host connected.
+    text: Identify the entities and time or policy boundary for this case.
   - level: 2
-    text: Verify the replica before selecting a plan that depends on it.
+    text: Eliminate plans that leave the active host connected.
   - level: 3
-    text: >-
-      Keep the three operational facts and one plan. Failover must precede isolation to satisfy both constraints.
+    text: Check each included and excluded record against the rule. Recompute the independent case from its
+      own data, then verify field spelling and source order.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

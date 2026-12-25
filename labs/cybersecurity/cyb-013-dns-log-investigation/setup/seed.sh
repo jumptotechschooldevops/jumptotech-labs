@@ -21,7 +21,10 @@ for i in $(seq 0 11); do
   minute=$(( 8 + i * 5 ))
   hour=$(( 9 + minute / 60 ))
   min=$(( minute % 60 ))
-  printf '2026-11-12T%02d:%02d:00+00:00 src=10.30.4.47 query=beacon-c2.evil-tunnel.example\n' "$hour" "$min" >> "$log"
+  printf '2026-11-12T%02d:%02d:00+00:00 src=10.30.4.47 query=sync-east.example\n' "$hour" "$min" >> "$log"
+done
+for m in 00 10 20 30 40 50; do
+  add "2026-11-12T09:${m}:00+00:00" 10.30.4.28 updates.example
 done
 
 add 2026-11-12T14:01:02+00:00 10.30.4.24 weather.example
@@ -33,6 +36,8 @@ install -d -o student -g student -m 0755 /home/student/analysis
 cat > /home/student/analysis/dns-investigation.txt <<'EOF'
 SUSPICIOUS_DOMAIN=
 QUERY_COUNT=
+CLIENT=
+INTERVAL_MIN=
 EOF
 chown student:student /home/student/analysis/dns-investigation.txt
 chmod 0644 /home/student/analysis/dns-investigation.txt

@@ -18,3 +18,12 @@ REPORT
 chmod 0444 /home/student/case/events.txt
 chown student:student /home/student/case/report.txt /home/student/case/selection.txt
 chmod 0644 /home/student/case/report.txt /home/student/case/selection.txt
+
+cat > /home/student/case/transfer.txt <<'DATA'
+Review on May 8. Admin exceptions A through May 7 and B through May 8. Give valid ID and expired ID, in that order.
+DATA
+chmod 0644 /home/student/case/transfer.txt
+
+cat >> /home/student/case/report.txt <<'FIELDS'
+TRANSFER=
+FIELDS

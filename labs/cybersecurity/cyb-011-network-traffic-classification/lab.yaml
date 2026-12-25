@@ -1,7 +1,3 @@
-# ---------------------------------------------------------------------------
-# JumpToTech Labs — lab definition
-# Module 3 — Network Security. Synthetic connection log only.
-# ---------------------------------------------------------------------------
 id: CYB-011
 slug: cyb-011-network-traffic-classification
 title: Network Traffic Classification
@@ -10,42 +6,32 @@ topic: network-security
 difficulty: beginner
 level: practice
 duration_minutes: 25
-
 environment:
   provider: linux
-
 prerequisites:
   - CYB-002
-
-story: >
-  JumpToTech Bank's network team captured one hour of connection summaries
-  from a branch office switch and asked you to classify the traffic by
-  service, using nothing but the destination port. One of the protocols in
-  the capture should not be on this network at all.
-
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
 objectives:
-  - Map common port numbers to the services that conventionally use them
-  - Recognise an unencrypted legacy protocol as a standing risk
-  - Count how many flows used a specific insecure protocol
-  - Report a finding with the evidence that supports it
-
+  - Classify likely service risk from a traffic inventory
+  - Check supporting evidence and explain the limits of the result
 task:
-  summary: Classify the connection log by service, then identify the insecure protocol present and how many flows used it.
-  description: >
-    The connection log is `/var/log/jumptotech/connections.log`,
-    world-readable. Each line names a source address, a destination address,
-    and a destination port. The ports used are `22`, `80`, `443`, `3389` and
-    `23`.
+  summary: Classify likely service risk from a traffic inventory.
+  description: >-
+    Review /var/log/jumptotech/connections.log. Identify the conventional unencrypted interactive
+    terminal service, its destination port and number of matching flows. Use a local services reference.
+    Explain why a port alone does not identify application contents. On a second sample with ports 22, 80
+    and 23, distinguish encrypted remote administration from web traffic.
 
-    Four of those five ports belong to services that are a normal part of
-    daily operations here. One of them — Telnet — transmits everything,
-    including any credential typed over it, in plain text, and should not
-    appear on this network at all.
 
-    Write your findings to `/home/student/analysis/traffic-classification.txt`
-    (already exists, blank): the insecure protocol's name, the port number it
-    uses, and how many flows in the log used that port.
+    Complete /home/student/analysis/traffic-classification.txt in place, one KEY=value per line. Use
+    exact identifiers from the evidence. Use ~/analysis/services.txt as your reference. Use lowercase
+    names.
 
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
+    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
+    your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -53,14 +39,17 @@ setup:
     - type: file_exists
       path: /var/log/jumptotech/connections.log
       label: The connection log is present
-
 requirements:
   - type: file_key_value
     path: /home/student/analysis/traffic-classification.txt
     key: INSECURE_PROTOCOL_NAME
-    equals: "telnet"
+    equals: telnet
     ignore_case: true
     label: The insecure protocol is identified correctly
+    allowed_keys:
+      - INSECURE_PROTOCOL_NAME
+      - INSECURE_PROTOCOL_PORT
+      - FLOW_COUNT
   - type: file_key_value
     path: /home/student/analysis/traffic-classification.txt
     key: INSECURE_PROTOCOL_PORT
@@ -71,35 +60,21 @@ requirements:
     key: FLOW_COUNT
     equals: "4"
     label: The number of flows on the insecure port is correct
-
 hints:
   - level: 1
-    text: >
-      You only need to know five port numbers for this lab: 22, 80, 443,
-      3389 and 23. Four of them are services you would expect on any modern
-      network. One of them predates encryption entirely.
+    text: Group flows by destination port.
   - level: 2
-    text: >
-      `grep -c ':23 ' /var/log/jumptotech/connections.log` (adjust the
-      pattern to however the port is written in the log) counts matching
-      lines directly rather than counting by hand. Port 22 is SSH, 80 is
-      HTTP, 443 is HTTPS, 3389 is RDP — all expected. Port 23 is Telnet.
+    text: Compare terminal protocols with web services.
   - level: 3
-    text: >
-      `grep -c 'dst_port=23' /var/log/jumptotech/connections.log` returns
-      `4`. Write `INSECURE_PROTOCOL_NAME=telnet`,
-      `INSECURE_PROTOCOL_PORT=23`, and `FLOW_COUNT=4` into the worksheet.
-
+    text: Count matching records across all clients.
 references:
-  - title: "IANA Service Name and Transport Protocol Port Number Registry"
+  - title: IANA Service Name and Transport Protocol Port Number Registry
     url: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
   - title: "CWE-319: Cleartext Transmission of Sensitive Information"
     url: https://cwe.mitre.org/data/definitions/319.html
-
 skills:
   - security.network.traffic-classification
   - networking.ports.services
-
 certification:
   - certification: Security+
     relevant: true

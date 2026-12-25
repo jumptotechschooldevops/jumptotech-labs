@@ -35,3 +35,10 @@ FLOW_COUNT=
 EOF
 chown student:student /home/student/analysis/traffic-classification.txt
 chmod 0644 /home/student/analysis/traffic-classification.txt
+
+cat > /home/student/analysis/services.txt <<'DATA'
+22 ssh encrypted shell
+23 telnet cleartext terminal
+80 http plain web
+443 https encrypted web
+DATA

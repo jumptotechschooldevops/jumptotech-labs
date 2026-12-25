@@ -1,10 +1,3 @@
-# ---------------------------------------------------------------------------
-# JumpToTech Labs — lab definition
-#
-# Module 1 — Security Fundamentals. All evidence below is synthetic, created
-# by setup/seed.sh inside this session's own disposable sandbox. No live
-# target, no real credential, no production system.
-# ---------------------------------------------------------------------------
 id: CYB-001
 slug: cyb-001-identify-security-risks
 title: Identify Security Risks
@@ -13,56 +6,32 @@ topic: security-fundamentals
 difficulty: beginner
 level: practice
 duration_minutes: 25
-
 environment:
   provider: linux
-
 prerequisites:
   - LINUX-002
-
-story: >
-  JumpToTech Bank's `finance-app` release host failed its quarterly security
-  review. The reviewer's notes are short on detail — "permissions are a mess,
-  check it yourself" — and it is now your job to find exactly what is wrong
-  before the next audit.
-
-  Three things are usually wrong on a host like this: a file anyone can
-  modify, a program that runs with more privilege than it should, and a
-  secret sitting in a place more people can read than need to. You will find
-  one of each.
-
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
 objectives:
-  - Recognise a world-writable file as a risk, not just an odd permission
-  - Recognise an unnecessary SUID bit on a script as a privilege-escalation risk
-  - Recognise a plaintext credential in an over-permissive file as an exposure risk
-  - Remediate each finding with the minimum correct permission
-  - Record findings in a short, factual risk report
-
+  - Repair unsafe access while preserving the original objects
+  - Check supporting evidence and explain the limits of the result
 task:
-  summary: Find and fix three permission-based risks on the finance-app host, then record what you found.
-  description: >
-    Everything lives under `/opt/finance-app`, which already exists. You have
-    passwordless `sudo` in this sandbox, which permission remediation needs.
+  summary: Repair unsafe access while preserving the original objects.
+  description: >-
+    Inspect /opt/finance-app recursively. Record the relative basenames of the world-writable file,
+    setuid script and exposed configuration. Preserve each original file, its student ownership and
+    content. Restrict the two private files to owner read/write. Remove special bits on the script and
+    grant owner read/write/execute, group read/execute and others no access (750). Linux ignores setuid
+    on interpreted scripts. The stray bit is a policy defect, not proof of elevated execution.
 
-    Find the file that anyone on the system can write to, and fix it so only
-    the owner can read or write it and no one else can touch it at all
-    (`640` is not strict enough here — this file is never read by a group;
-    set it to `600`).
 
-    Find the script that runs with the permissions of its owner rather than
-    the person running it (look for the SUID bit) and remove that bit, while
-    leaving the file otherwise executable by its owner and group and
-    readable by everyone (`750`).
+    Complete /home/student/findings/risk-report.txt in place, one KEY=value per line. Use exact
+    identifiers from the evidence.
 
-    Find the file that holds a plaintext credential and is readable by every
-    account on the host. Restrict it so only the owner can read or write it
-    (`600`).
 
-    Finally, write your findings to `/home/student/findings/risk-report.txt`.
-    It already exists as an empty worksheet with three blank answer lines.
-    Fill in the **filename** (not the full path) you fixed for each risk,
-    exactly as the lines are labelled.
-
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
+    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
+    your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -80,12 +49,12 @@ setup:
       path: /opt/finance-app/release-notes.txt
       mode: "666"
       label: release-notes.txt starts world-writable (baseline)
-
 requirements:
   - type: file_mode
     path: /opt/finance-app/release-notes.txt
     mode: "600"
     label: The world-writable file's permission is corrected
+    special_bits: exact
   - type: file_mode
     path: /opt/finance-app/scripts/backup.sh
     mode: "750"
@@ -95,45 +64,83 @@ requirements:
     path: /opt/finance-app/config/app.env
     mode: "600"
     label: The exposed credential file is no longer world-readable
+    special_bits: exact
   - type: file_key_value
     path: /home/student/findings/risk-report.txt
     key: WORLD_WRITABLE_FILE
-    equals: "release-notes.txt"
+    equals: release-notes.txt
     label: The world-writable file is identified correctly
+    allowed_keys:
+      - WORLD_WRITABLE_FILE
+      - SUID_SCRIPT
+      - EXPOSED_CREDENTIAL_FILE
   - type: file_key_value
     path: /home/student/findings/risk-report.txt
     key: SUID_SCRIPT
-    equals: "backup.sh"
+    equals: backup.sh
     label: The unexpected SUID script is identified correctly
   - type: file_key_value
     path: /home/student/findings/risk-report.txt
     key: EXPOSED_CREDENTIAL_FILE
-    equals: "app.env"
+    equals: app.env
     label: The exposed credential file is identified correctly
+  - type: file_content
+    path: /opt/finance-app/release-notes.txt
+    equals: |
+      JumpToTech finance-app — release notes
 
+      v2.4.0 — fixed a rounding error in the settlement report.
+      v2.4.1 — rotated the database connection pool size.
+    comparison: verbatim
+    label: Original regular file and full contents retained
+  - type: file_owner
+    path: /opt/finance-app/release-notes.txt
+    owner: student
+    label: Original lab custodian retained
+  - type: file_group
+    path: /opt/finance-app/release-notes.txt
+    group: student
+    label: Original lab group retained
+  - type: file_content
+    path: /opt/finance-app/scripts/backup.sh
+    equals: |
+      #!/bin/bash
+      # Nightly backup of the finance-app database dump directory.
+      tar -czf /var/backups/finance-app-$(date +%F).tar.gz /opt/finance-app/data 2>/dev/null || true
+    comparison: verbatim
+    label: Original regular file and full contents retained
+  - type: file_owner
+    path: /opt/finance-app/scripts/backup.sh
+    owner: student
+    label: Original lab custodian retained
+  - type: file_group
+    path: /opt/finance-app/scripts/backup.sh
+    group: student
+    label: Original lab group retained
+  - type: file_content
+    path: /opt/finance-app/config/app.env
+    equals: |
+      DATABASE_HOST=db-internal.jumptotech.local
+      DATABASE_USER=finance_app
+      DATABASE_PASSWORD=Spr1ng2026!
+      API_SIGNING_KEY=sk_live_9f2c7a1b4e6d8c3a
+    comparison: verbatim
+    label: Original regular file and full contents retained
+  - type: file_owner
+    path: /opt/finance-app/config/app.env
+    owner: student
+    label: Original lab custodian retained
+  - type: file_group
+    path: /opt/finance-app/config/app.env
+    group: student
+    label: Original lab group retained
 hints:
   - level: 1
-    text: >
-      You are looking for three separate things: a permission that is too
-      open for writing, a permission bit that grants extra privilege when a
-      program runs, and a permission that is too open for reading. `ls -l`
-      shows all three at once if you look in the right directories.
+    text: Inspect all three permission classes.
   - level: 2
-    text: >
-      `ls -lR /opt/finance-app` lists everything recursively with its mode.
-      The SUID bit shows as an `s` in the owner's execute position instead of
-      `x`. A mode of `666` or `777` on a regular file is almost never
-      intentional. `cat` the files you find suspicious — a file with a
-      credential in it will say so in plain text.
+    text: Separate special bits from ordinary execute permission.
   - level: 3
-    text: >
-      `chmod 600 /opt/finance-app/release-notes.txt`,
-      `chmod 750 /opt/finance-app/scripts/backup.sh` (this alone clears the
-      SUID bit because the new mode has no setuid component), and
-      `chmod 600 /opt/finance-app/config/app.env`. Then open
-      `/home/student/findings/risk-report.txt` with an editor and fill in the
-      three `KEY=value` lines with the bare filenames.
-
+    text: Recheck the original basenames, modes and contents after editing.
 references:
   - title: chmod(1) — Linux manual page
     url: https://man7.org/linux/man-pages/man1/chmod.1.html
@@ -141,12 +148,10 @@ references:
     url: https://cwe.mitre.org/data/definitions/732.html
   - title: "CWE-798: Use of Hard-coded Credentials"
     url: https://cwe.mitre.org/data/definitions/798.html
-
 skills:
   - security.risk.identify
   - security.permissions.harden
   - linux.files.permissions
-
 certification:
   - certification: Security+
     relevant: true

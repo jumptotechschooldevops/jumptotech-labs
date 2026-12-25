@@ -10,8 +10,8 @@ environment:
   provider: linux
 prerequisites:
   - CYB-029
-story: Simulation at fictional North Quay. Trace nested groups, audit role changes and review
-  identity controls. This Linux sandbox contains synthetic text exports only. No live Windows, Active Directory,
+story: Simulation at fictional North Quay. Trace nested groups, audit role changes and review identity
+  controls. This Linux sandbox contains synthetic text exports only. No live Windows, Active Directory,
   SIEM or KQL service is connected.
 objectives:
   - Evaluate a simplified MFA rule and its exception register
@@ -23,18 +23,28 @@ task:
     Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
     otherwise.
 
-    On 2026-05-03, admins require MFA unless their exception remains valid through that date.
-    Extract the noncompliant sign-in and its exception entry. Report user, exception ID and expiry
-    date.
+    On 2026-05-03, admins require MFA unless their exception remains valid through that date. Extract the
+    noncompliant sign-in and its exception entry. Report user, exception ID and expiry date.
 
 
     Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
-    numbers. Fill `report.txt` using the existing keys (USER, EXCEPTION, EXPIRES) with exact
-    spelling from the export and bare numbers for counts. Edit the existing files in place.
+    numbers. Fill `report.txt` using the original fields (USER, EXCEPTION, EXPIRES) with exact spelling
+    from the export and bare numbers for counts. Edit the existing files in place.
 
 
-    Interview practice (self-review) — What controls would you require while an exception is active?
-    Cite one row and state one assumption.
+    Interview practice (instructor review) — What controls would you require while an exception is
+    active? Cite one row and state one assumption.
+
+
+    An exception remains valid on its final day. Read transfer.txt for a separate case. Put its requested
+    values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record
+    extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the
+    provided case-sensitive keys.
+
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
+    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
+    your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -55,11 +65,17 @@ requirements:
       M2 tom admin mfa=no exception=E8
       E8 expires=2026-05-02
     label: The extract contains the supporting records in source order
+    comparison: record_lines
   - type: file_key_value
     path: /home/student/case/report.txt
     key: USER
     equals: tom
     label: Verify the report field for user
+    allowed_keys:
+      - USER
+      - EXCEPTION
+      - EXPIRES
+      - TRANSFER
   - type: file_key_value
     path: /home/student/case/report.txt
     key: EXCEPTION
@@ -70,14 +86,37 @@ requirements:
     key: EXPIRES
     equals: 2026-05-02
     label: Verify the report field for expires
+  - type: file_content
+    path: /home/student/case/events.txt
+    equals: |
+      M1 joy admin mfa=no exception=E7
+      M2 tom admin mfa=no exception=E8
+      M3 ash reader mfa=no exception=none
+      M4 sui admin mfa=yes exception=none
+      E7 expires=2026-05-04
+      E8 expires=2026-05-02
+    comparison: verbatim
+    label: Original source records retained
+  - type: file_content
+    path: /home/student/case/transfer.txt
+    equals: >
+      Review on May 8. Admin exceptions A through May 7 and B through May 8. Give valid ID and expired
+      ID, in that order.
+    comparison: verbatim
+    label: Independent case retained
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: TRANSFER
+    equals: B,A
+    label: Review the transfer response
 hints:
   - level: 1
-    text: Start with administrators who lack MFA.
+    text: Identify the entities and time or policy boundary for this case.
   - level: 2
-    text: Join each exception ID to its expiry date before deciding.
+    text: Start with administrators who lack MFA.
   - level: 3
-    text: >-
-      Use the exception whose expiry is one day before the review. Include its sign-in first.
+    text: Check each included and excluded record against the rule. Recompute the independent case from its
+      own data, then verify field spelling and source order.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

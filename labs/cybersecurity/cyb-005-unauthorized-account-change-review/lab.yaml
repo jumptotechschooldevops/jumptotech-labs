@@ -1,7 +1,3 @@
-# ---------------------------------------------------------------------------
-# JumpToTech Labs — lab definition
-# Module 1 — Security Fundamentals. Synthetic account baseline and host state.
-# ---------------------------------------------------------------------------
 id: CYB-005
 slug: cyb-005-unauthorized-account-change-review
 title: Unauthorized Account Change Review
@@ -10,45 +6,34 @@ topic: security-fundamentals
 difficulty: beginner
 level: practice
 duration_minutes: 30
-
 environment:
   provider: linux
-
 prerequisites:
   - LINUX-003
   - CYB-001
-
-story: >
-  JumpToTech Bank keeps a signed-off baseline of every account that is
-  supposed to exist on each production host. This host's live account list
-  no longer matches its baseline — someone, or something, created an account
-  that was never approved, and gave it root-equivalent privilege. You have
-  passwordless `sudo` in this sandbox, which containing the problem needs.
-
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
 objectives:
-  - Compare a live account list against a trusted baseline
-  - Recognise a privilege-escalation backdoor from its UID alone
-  - Contain a suspicious account without destroying evidence
-  - Record the finding before taking action, not after
-
+  - Review a privileged exception and document the limits of shell checks
+  - Check supporting evidence and explain the limits of the result
 task:
-  summary: Compare the baseline to the live accounts, identify the rogue account, record it, then disable its interactive shell.
-  description: >
-    The approved baseline is at `/opt/audit/baseline-accounts.txt` — one
-    account name per line. Compare it against the accounts that actually
-    exist on this host right now.
+  summary: Review a privileged exception and document the limits of shell checks.
+  description: >-
+    Compare /opt/audit/baseline-accounts.txt to the live accounts. The list covers the local lab
+    identities and every permitted UID-zero account, not all OS services. Find an unapproved UID-zero
+    account. Preserve it, lock its password and switch its shell to /usr/sbin/nologin. The technical
+    check covers the account, shell and report only. PASSWORD LOCK NOT VERIFIED automatically. Show sudo
+    passwd -S for that name to the instructor and confirm L. Do not read password data. Discuss remaining
+    sessions and other entry paths.
 
-    One account exists on the host that is **not** in the baseline, and it
-    was created with UID `0` — the same privilege level as `root`. That is
-    the rogue account.
 
-    Write its name into `/home/student/findings/account-review.txt` on the
-    `ROGUE_ACCOUNT` line (the worksheet already exists, blank).
+    Complete /home/student/findings/account-review.txt in place, one KEY=value per line. Use exact
+    identifiers from the evidence.
 
-    Preserve the account. Lock its password and set its shell to
-    /usr/sbin/nologin. Verify the password lock yourself with sudo passwd -S.
-    Grading checks the shell and report. Neither proves all access has ended.
 
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
+    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
+    your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -58,45 +43,36 @@ setup:
       label: The approved account baseline is present
     - type: file_contains
       path: /etc/passwd
-      contains: ["sync-agent:x:0:"]
+      contains:
+        - "sync-agent:x:0:"
       label: The rogue account exists on the host with UID 0 (baseline state)
-
 requirements:
   - type: user_exists
     name: sync-agent
     label: The rogue account still exists (preserved for review)
   - type: command_output
     command: getent
-    args: ["passwd", "sync-agent"]
-    contains: ":/usr/sbin/nologin"
-    label: The identified account has a noninteractive login shell
+    args:
+      - passwd
+      - sync-agent
+    passwd_shell: true
+    contains: /usr/sbin/nologin
+    label: Noninteractive shell only. Password lock is unverified and needs instructor review.
   - type: file_key_value
     path: /home/student/findings/account-review.txt
     key: ROGUE_ACCOUNT
-    equals: "sync-agent"
+    equals: sync-agent
     ignore_case: true
     label: The rogue account is correctly identified
-
+    allowed_keys:
+      - ROGUE_ACCOUNT
 hints:
   - level: 1
-    text: >
-      You are comparing two lists: who is supposed to exist, and who
-      actually does. `getent passwd` or reading `/etc/passwd` directly shows
-      every account that currently exists, including its UID — the second
-      field after the account name in `/etc/passwd`'s colon-separated format.
+    text: Compare numeric IDs before looking at names.
   - level: 2
-    text: >
-      `cat /opt/audit/baseline-accounts.txt` shows the approved list. `cut
-      -d: -f1 /etc/passwd` lists every account that actually exists. One name
-      is in the second list but not the first. Checking that account's line
-      in `/etc/passwd` shows its UID is `0` — the same as root's.
+    text: Restrict the comparison to the stated account population.
   - level: 3
-    text: >
-      The rogue account is `sync-agent`. Write `ROGUE_ACCOUNT=sync-agent`
-      into the worksheet, then run `sudo usermod -L -s /usr/sbin/nologin sync-agent`. Confirm with
-      `sudo grep sync-agent /etc/shadow` — the password field should now
-      start with `!`, which is what a locked account looks like.
-
+    text: Verify shell and password state independently.
 references:
   - title: "CIS Critical Security Controls — Control 5: Account Management"
     url: https://www.cisecurity.org/controls/account-management
@@ -104,11 +80,9 @@ references:
     url: https://man7.org/linux/man-pages/man8/usermod.8.html
   - title: "CWE-250: Execution with Unnecessary Privileges"
     url: https://cwe.mitre.org/data/definitions/250.html
-
 skills:
   - security.accounts.audit
   - security.incident.contain
-
 certification:
   - certification: Security+
     relevant: true

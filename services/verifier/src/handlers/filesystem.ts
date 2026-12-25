@@ -1,3 +1,4 @@
+import { reportSections, outboundPolicy, restartGrant, sshSettings } from './teaching-policy.js';
 /**
  * Filesystem requirement handlers.
  *
@@ -95,6 +96,20 @@ export const fileContains: SandboxVerifierHandler<'file_contains'> = {
     // file must contain is the answer, and a decoy it must not contain is a
     // hint. The label says what the check is about.
     const content = read.content;
+    if (requirement.section_keys && !reportSections(content, requirement.contains, requirement.section_keys)) {
+      return fail('Check unknown or duplicate keys, section order and missing narrative');
+    }
+    switch (requirement.teaching_policy) {
+      case 'ssh_global':
+        if (!sshSettings(content, requirement.contains)) return fail('Check active global values, duplicates and scope');
+        break;
+      case 'restart_grant':
+        if (!restartGrant(content)) return fail('Check syntax, run-as identity and the single approved command');
+        break;
+      case 'outbound':
+        if (!outboundPolicy(content, requirement.contains)) return fail('Check destination scope, first-match decisions and default denial');
+        break;
+    }
     if (requirement.exact_lines_final) {
       const normalize = (line: string) => line.trim().replace(/[ \t]+/g, ' ');
       const lines = content.split('\n').map(normalize).filter(line => line && !line.startsWith('#'));
@@ -108,7 +123,7 @@ export const fileContains: SandboxVerifierHandler<'file_contains'> = {
         return fail('Check for missing, duplicate or unexpected rules');
       }
     }
-    const missing = requirement.exact_lines_final ? [] : requirement.contains.filter((fragment) => !content.includes(fragment));
+    const missing = requirement.exact_lines_final || requirement.teaching_policy ? [] : requirement.contains.filter((fragment) => !content.includes(fragment));
     if (missing.length > 0) {
       return fail(
         `'${requirement.path}' is missing ${missing.length} of the ${requirement.contains.length} things this check looks for`,
@@ -187,7 +202,13 @@ export const fileContent: SandboxVerifierHandler<'file_content'> = {
     }
 
     const actual = read.content;
-    if (requirement.equals !== undefined) {
+    if (requirement.equals !== undefined && requirement.comparison) {
+      const normalize = (s: string) => requirement.comparison === 'record_lines'
+        ? s.replace(/\r\n/g, '\n').replace(/\n$/, '') : s;
+      if (normalize(actual) !== normalize(requirement.equals)) {
+        return fail('The evidence does not match the required records or order');
+      }
+    } else if (requirement.equals !== undefined) {
       // Trailing whitespace is an editor artefact, not a mistake worth failing.
       // `trimEnd`, not `/\s+$/`: the regex is quadratic on a long whitespace
       // run that does not end the file, and this runs in the api process — a
@@ -226,6 +247,20 @@ export const fileKeyValue: SandboxVerifierHandler<'file_key_value'> = {
     // A truncated read cannot prove the key is answered only once.
     if (read.truncated) return fail(`'${requirement.path}' is larger than this check can read`);
 
+    if (requirement.allowed_keys) {
+      const seen = new Set<string>();
+      for (const raw of read.content.split('\n')) {
+        const line = raw.trim();
+        if (!line || line.startsWith('#')) continue;
+        const at = line.indexOf(requirement.separator);
+        const key = line.slice(0, at).trim();
+        if (at < 1 || !requirement.allowed_keys.includes(key)) {
+          return fail('Unknown worksheet key or malformed row. Check spelling and case.');
+        }
+        if (seen.has(key)) return fail('Duplicate worksheet key. Give one answer per field.');
+        seen.add(key);
+      }
+    }
     const answers = keyValues(read.content, requirement.key, requirement.separator);
     if (answers.length === 0) {
       return fail(`'${requirement.path}' has no answer for ${requirement.key}`);

@@ -29,6 +29,7 @@ db_host=db-internal.jumptotech.local
 db_user=webapp
 db_password=changeme-2026
 EOF
+chown student:student /srv/webapp/config/database-credentials.conf
 chmod 666 /srv/webapp/config/database-credentials.conf
 
 install -d -o student -g student -m 0755 /home/student/analysis

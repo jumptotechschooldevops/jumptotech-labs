@@ -1,7 +1,3 @@
-# ---------------------------------------------------------------------------
-# JumpToTech Labs — lab definition
-# Module 2 — Linux Security. Synthetic SSH authentication log only.
-# ---------------------------------------------------------------------------
 id: CYB-006
 slug: cyb-006-linux-authentication-log-analysis
 title: Linux Authentication Log Analysis
@@ -10,44 +6,31 @@ topic: linux-security
 difficulty: intermediate
 level: practice
 duration_minutes: 35
-
 environment:
   provider: linux
-
 prerequisites:
   - CYB-003
-
-story: >
-  JumpToTech Bank's bastion host logs every SSH authentication attempt.
-  Someone has been probing it, but this one is not a single brute force
-  against one account — the attacker is trying several account names from
-  one address, hoping any one of them works. This pattern is called
-  credential spraying, and it looks different in a log than the brute force
-  you saw before.
-
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
 objectives:
-  - Recognise credential spraying as distinct from a single-account brute force
-  - Identify the single most active source IP across the whole log
-  - Count distinct usernames one source tried, not just total attempts
-  - Avoid flagging a legitimate user's forgotten-password retries as an attack
-
+  - Investigate multi-account login failures without inferring password reuse
+  - Check supporting evidence and explain the limits of the result
 task:
-  summary: Find the IP address spraying multiple accounts, and report its attempt count and how many distinct accounts it targeted.
-  description: >
-    The log is `/var/log/jumptotech/sshd-auth.log`, world-readable. It
-    contains ordinary successful logins, one legitimate user who mistyped
-    their password twice before succeeding, and one source IP that tried
-    several different account names, none of which ever succeeded.
+  summary: Investigate multi-account login failures without inferring password reuse.
+  description: >-
+    Review /var/log/jumptotech/sshd-auth.log. Identify the address with a multi-account pattern. Record
+    failure count, distinct account count and UTC times of its first and last failures (HH:MM:SS).
+    Discuss spraying as one hypothesis and give an alternative such as stale automation. Logs cannot
+    establish whether passwords were shared.
 
-    Write your findings to `/home/student/analysis/spray-report.txt`, which
-    already exists with three blank answer lines: the attacker's IP address,
-    the total number of failed attempts from that IP, and the number of
-    distinct account names it tried.
 
-    The legitimate user's two failed attempts are not the incident — a real
-    attack here is not about one account failing twice, it is about one
-    source trying many accounts.
+    Complete /home/student/analysis/spray-report.txt in place, one KEY=value per line. Use exact
+    identifiers from the evidence.
 
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
+    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
+    your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -55,56 +38,53 @@ setup:
     - type: file_exists
       path: /var/log/jumptotech/sshd-auth.log
       label: The SSH authentication log is present
-
 requirements:
   - type: file_key_value
     path: /home/student/analysis/spray-report.txt
-    key: ATTACKER_IP
-    equals: "198.51.100.200"
-    label: The spraying source IP is correct
+    key: SOURCE_IP
+    equals: 198.51.100.200
+    label: Review source ip
+    allowed_keys:
+      - SOURCE_IP
+      - FAILED_ATTEMPTS
+      - ACCOUNTS_TARGETED
+      - FIRST_FAILURE
+      - LAST_FAILURE
   - type: file_key_value
     path: /home/student/analysis/spray-report.txt
     key: FAILED_ATTEMPTS
     equals: "10"
-    label: The total failed attempt count from that IP is correct
+    label: Review failed attempts
   - type: file_key_value
     path: /home/student/analysis/spray-report.txt
     key: ACCOUNTS_TARGETED
     equals: "5"
-    label: The number of distinct accounts targeted is correct
-
+    label: Review accounts targeted
+  - type: file_key_value
+    path: /home/student/analysis/spray-report.txt
+    key: FIRST_FAILURE
+    equals: 08:20:01
+    label: Review the first failure response
+  - type: file_key_value
+    path: /home/student/analysis/spray-report.txt
+    key: LAST_FAILURE
+    equals: 08:24:14
+    label: Review the last failure response
 hints:
   - level: 1
-    text: >
-      Grep for `FAILED` and look at which account name appears on each line.
-      A brute force repeats one account from one IP; a spray repeats one IP
-      against *different* accounts. Count IPs first, then count the distinct
-      accounts next to the one IP that stands out.
+    text: Separate retries followed by success.
   - level: 2
-    text: >
-      `grep FAILED /var/log/jumptotech/sshd-auth.log | grep -c 198.51.100.200`
-      gives the total attempts from that address. Piping the same lines
-      through `awk`, `cut` and `sort -u` to isolate the account field and
-      remove duplicates gives the distinct account count, which `wc -l` can
-      then total.
+    text: Count events and unique accounts separately.
   - level: 3
-    text: >
-      `grep 198.51.100.200 /var/log/jumptotech/sshd-auth.log | grep -c
-      FAILED` returns `10`. The same lines, with the `user=` field extracted
-      and de-duplicated, show 5 distinct names: `admin`, `root`, `backup`,
-      `deploy`, `test`. None of them ever succeeded — that absence of a
-      matching SUCCESS line is itself part of the evidence.
-
+    text: Check the time range and one benign alternative.
 references:
   - title: "MITRE ATT&CK — T1110.003: Password Spraying"
     url: https://attack.mitre.org/techniques/T1110/003/
-  - title: "NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide"
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
     url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
-
 skills:
   - security.logs.authentication
   - security.incident.pattern-recognition
-
 certification:
   - certification: Security+
     relevant: true

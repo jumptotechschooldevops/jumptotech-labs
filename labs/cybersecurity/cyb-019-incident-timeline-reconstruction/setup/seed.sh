@@ -49,6 +49,10 @@ STAGE_1=
 STAGE_2=
 STAGE_3=
 STAGE_4=
+EVIDENCE_1=
+EVIDENCE_2=
+EVIDENCE_3=
+EVIDENCE_4=
 EOF
 chown student:student /home/student/analysis/incident-timeline.txt
 chmod 0644 /home/student/analysis/incident-timeline.txt

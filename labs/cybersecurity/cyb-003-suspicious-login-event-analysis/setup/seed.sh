@@ -35,9 +35,11 @@ chmod 0644 "$log"
 
 install -d -o student -g student -m 0755 /home/student/analysis
 cat > /home/student/analysis/incident.txt <<'EOF'
-ATTACKER_IP=
+SOURCE_IP=
 FAILED_ATTEMPTS=
-COMPROMISED_ACCOUNT=
+OBSERVED_ACCOUNT=
+FIRST_FAILURE=
+SUCCESS_TIME=
 EOF
 chown student:student /home/student/analysis/incident.txt
 chmod 644 /home/student/analysis/incident.txt

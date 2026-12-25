@@ -37,6 +37,12 @@ chmod 0644 /home/student/inbox/reported-email.txt
 cat > /home/student/analysis/phishing-analysis.txt <<'EOF'
 SENDER_DOMAIN=
 LINK_DESTINATION_DOMAIN=
+MAILBOXES=
 EOF
 chown student:student /home/student/analysis/phishing-analysis.txt
 chmod 0644 /home/student/analysis/phishing-analysis.txt
+
+# Fail provisioning before student access if the initial target is missing.
+test -s /home/student/inbox/reported-email.txt
+printf '%s\n' 'observed /home/student/inbox/reported-email.txt' > /opt/cyb-observed
+chmod 0444 /opt/cyb-observed

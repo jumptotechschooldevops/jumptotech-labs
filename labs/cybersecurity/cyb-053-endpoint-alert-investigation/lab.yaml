@@ -1,0 +1,133 @@
+id: CYB-053
+slug: cyb-053-endpoint-alert-investigation
+title: Endpoint Alert Investigation
+track: cybersecurity
+topic: response-decisions
+difficulty: advanced
+level: practice
+duration_minutes: 35
+environment:
+  provider: linux
+prerequisites:
+  - CYB-052
+story: Simulation at fictional North Quay Cooperative. A software rollout coincides with endpoint
+  alerts on two workstations. All evidence is synthetic and local to a Linux sandbox. No live cloud,
+  directory or SIEM is connected.
+objectives:
+  - Follow process ancestry and compare deployment scope
+  - Select supporting records without altering their contents
+  - Explain one alternative interpretation and how to test it
+task:
+  summary: Simulation — Follow process ancestry and compare deployment scope.
+  description: >-
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. Extract the unapproved updater,
+    its parent and its file activity. Record host, parent name and file event ID. The ticket is
+    context only.
+
+
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
+    in place using HOST, PARENT, EVENT as the report keys. Use exact labels from the export, one
+    KEY=value per line and bare numeric counts. Both files are automatically checked.
+
+
+    Interview practice (instructor discussion) — What information would help determine whether
+    isolation is justified?
+
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
+    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
+    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times,
+    observed facts, inference, a plausible alternative, confidence, authorized next action and
+    owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/desk/records.txt
+      label: Case workspace includes records.txt
+    - type: file_exists
+      path: /home/student/desk/selection.txt
+      label: Case workspace includes selection.txt
+    - type: file_exists
+      path: /home/student/desk/decision.txt
+      label: Case workspace includes decision.txt
+requirements:
+  - type: file_content
+    path: /home/student/desk/selection.txt
+    equals: |-
+      P3 w2 pid=21 name=editor
+      P4 w2 pid=42 ppid=21 name=updater
+      F2 w2 pid=42 write=restricted
+    label: Supporting records are complete and in source order
+    comparison: record_lines
+  - type: file_key_value
+    path: /home/student/desk/decision.txt
+    key: HOST
+    equals: w2
+    label: Review the host field
+    allowed_keys:
+      - HOST
+      - PARENT
+      - EVENT
+      - TRANSFER
+  - type: file_key_value
+    path: /home/student/desk/decision.txt
+    key: PARENT
+    equals: editor
+    label: Review the parent field
+  - type: file_key_value
+    path: /home/student/desk/decision.txt
+    key: EVENT
+    equals: F2
+    label: Review the event field
+  - type: file_content
+    path: /home/student/desk/records.txt
+    equals: |
+      T1 approved updater host=w1 parent=agent
+      P1 w1 pid=21 name=agent
+      P2 w1 pid=42 ppid=21 name=updater
+      P3 w2 pid=21 name=editor
+      P4 w2 pid=42 ppid=21 name=updater
+      F1 w1 pid=42 write=cache
+      F2 w2 pid=42 write=restricted
+    comparison: verbatim
+    label: Original source records retained
+  - type: file_content
+    path: /home/student/desk/transfer.txt
+    equals: >
+      On host a PID 3 starts 4. On b PID 3 starts 5. The alert concerns b PID 5. Give host and
+      parent PID.
+    comparison: verbatim
+    label: Independent case retained
+  - type: file_key_value
+    path: /home/student/desk/decision.txt
+    key: TRANSFER
+    equals: b,3
+    label: Review the transfer response
+hints:
+  - level: 1
+    text: Compare both host and parent to the ticket.
+  - level: 2
+    text: Join child ppid to parent pid on the same workstation.
+  - level: 3
+    text: Use composite keys to link process activity. Verify the parent relationship and authorization
+      independently.
+references:
+  - title: NIST Cybersecurity Framework 2.0
+    url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final
+skills:
+  - security.response-decisions
+  - security.response-decisions.endpoint-alert-investigation
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - security-operations

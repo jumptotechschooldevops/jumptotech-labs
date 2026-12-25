@@ -1,9 +1,3 @@
-# ---------------------------------------------------------------------------
-# JumpToTech Labs — lab definition
-# Module 4 — SOC Operations (final capstone of the first 20 labs). Combines
-# triage, log correlation, and hands-on remediation from earlier modules.
-# All evidence synthetic; no live target, no real credential.
-# ---------------------------------------------------------------------------
 id: CYB-020
 slug: cyb-020-soc-analyst-first-shift-challenge
 title: SOC Analyst First Shift Challenge
@@ -12,49 +6,36 @@ topic: soc-operations
 difficulty: advanced
 level: challenge
 duration_minutes: 50
-
 environment:
   provider: linux
-
 prerequisites:
   - CYB-016
   - CYB-018
   - CYB-019
-
-story: >
-  Your first shift alone on the JumpToTech Bank SOC floor. Three alerts are
-  sitting in the queue when you sit down. Two are routine. One is real, and
-  it is still in progress — which means your job is not only to find it, but
-  to actually stop it before you write anything up.
-
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
 objectives:
-  - Triage a queue of mixed real and routine alerts using a stated rule
-  - Identify an in-progress malicious process from host evidence
-  - Terminate an active threat rather than merely documenting it
-  - Block further access from a confirmed malicious source
-  - Produce a short, accurate incident report a Tier 2 analyst could act on
-
+  - Prioritize impact and test a simulated outbound containment policy
+  - Check supporting evidence and explain the limits of the result
 task:
-  summary: Triage the alert queue, stop the active malicious process, block its source, and file the incident report.
-  description: >
-    Read `/home/student/alerts/shift-queue.txt` — three alerts — and
-    `/opt/audit/prioritization-rule.txt` for the rule that decides which one
-    is real. Only one of the three has confirmed, ongoing impact.
+  summary: Prioritize impact and test a simulated outbound containment policy.
+  description: >-
+    Read ~/alerts/shift-queue.txt and /opt/audit/prioritization-rule.txt. As Tier 1 you are authorized
+    only to stop the confirmed synthetic process and edit the staged outbound policy in
+    /etc/jumptotech/firewall-rules.txt. Escalate any real isolation decision. Preserve legitimate
+    services, but deny TCP 443 to the observed destination before overlapping grants. Rows mean ACTION
+    PROTOCOL DESTINATION PORT. Use * for address or port wildcard, all for any protocol. First match
+    wins. Retain default denial. Report alert ID, exact process path and blocked destination. Explain who
+    to page, confidence and residual risk. No actual packets are transmitted.
 
-    That one points you to a still-running process on this host. Find it
-    with `ps aux`, confirm it matches the alert's description, and terminate
-    it.
 
-    The same alert names the external IP address responsible. Block it by
-    adding a line to `/etc/jumptotech/firewall-rules.txt`: `DENY tcp
-    <that IP's address>` must appear **before** the file's existing `DENY
-    all all` line (first-match-wins, the same rule you applied in the
-    firewall lab).
+    Complete /home/student/findings/shift-report.txt in place, one KEY=value per line. Use exact
+    identifiers from the evidence.
 
-    Finally, write `/home/student/findings/shift-report.txt` (already
-    exists, blank): the id of the real alert, the malicious process's full
-    executable path, and the blocked IP address.
 
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
+    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
+    your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -66,72 +47,68 @@ setup:
       path: /opt/audit/prioritization-rule.txt
       label: The prioritization rule is present
     - type: process_running
-      pattern: "/tmp/.svc/collector"
+      pattern: /tmp/.svc/collector
       label: The malicious process is running (baseline)
     - type: file_contains
       path: /etc/jumptotech/firewall-rules.txt
-      contains: ["DENY all all"]
+      contains:
+        - DENY all * *
       label: The firewall policy ends with a default deny (baseline)
-
+    - type: file_exists
+      path: /opt/cyb-observed
+      label: Seed observation recorded
 requirements:
   - type: process_not_running
-    pattern: "/tmp/.svc/collector"
+    pattern: /tmp/.svc/collector
     label: The malicious process has been terminated
+    baseline: /opt/cyb-observed
   - type: file_contains
     path: /etc/jumptotech/firewall-rules.txt
-    contains: ["ALLOW tcp 443", "ALLOW tcp 22", "ALLOW udp 53", "DENY tcp 203.0.113.212", "DENY all all"]
-    exact_lines_final: true
-    label: The malicious source IP is explicitly blocked
+    contains:
+      - ALLOW tcp * 443
+      - ALLOW tcp * 22
+      - ALLOW udp * 53
+      - DENY tcp 203.0.113.212 443
+      - DENY all * *
+    label: First-match outbound decisions preserve required services and isolate the destination
+    teaching_policy: outbound
   - type: file_key_value
     path: /home/student/findings/shift-report.txt
     key: REAL_ALERT_ID
-    equals: "ALERT-B"
+    equals: ALERT-B
     label: The real alert is identified correctly
+    allowed_keys:
+      - REAL_ALERT_ID
+      - MALICIOUS_PROCESS_PATH
+      - BLOCKED_IP
   - type: file_key_value
     path: /home/student/findings/shift-report.txt
     key: MALICIOUS_PROCESS_PATH
-    equals: "/tmp/.svc/collector"
+    equals: /tmp/.svc/collector
     label: The malicious process path is recorded correctly
   - type: file_key_value
     path: /home/student/findings/shift-report.txt
     key: BLOCKED_IP
-    equals: "203.0.113.212"
+    equals: 203.0.113.212
     label: The blocked IP is recorded correctly
-
 hints:
   - level: 1
-    text: >
-      Start with the rule, not your gut: it tells you exactly how to
-      recognise the one real alert among the three. Everything else in this
-      lab — the process, the IP, the report — comes from that one alert's
-      own description.
+    text: Score observed impact before criticality.
   - level: 2
-    text: >
-      `ps aux | grep collector` finds the running process. `pgrep -f
-      collector` gives you its PID directly if you'd rather skip grepping
-      the full listing. The IP to block is named in the alert text itself —
-      you do not need to find it anywhere else.
+    text: Connect the process arguments to the outbound description.
   - level: 3
-    text: >
-      `ALERT-B` is the only one with confirmed, ongoing impact. Its process
-      is `/tmp/.svc/collector` — find its PID and `kill -9` it. Add `DENY
-      tcp 203.0.113.212` above the existing `DENY all all` line in
-      `/etc/jumptotech/firewall-rules.txt`. Then write all three answers into
-      the shift report.
-
+    text: Trace the same service to two destinations and then an unrelated port.
 references:
-  - title: "NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide"
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
     url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
-  - title: "MITRE ATT&CK Matrix for Enterprise"
+  - title: MITRE ATT&CK Matrix for Enterprise
     url: https://attack.mitre.org/matrices/enterprise/
   - title: ps(1) — Linux manual page
     url: https://man7.org/linux/man-pages/man1/ps.1.html
-
 skills:
   - security.soc.alert-triage
   - security.incident.contain
   - security.process.investigate
-
 certification:
   - certification: Security+
     relevant: true

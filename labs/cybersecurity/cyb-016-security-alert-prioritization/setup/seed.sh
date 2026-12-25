@@ -36,20 +36,7 @@ chmod 0644 /home/student/alerts/alert-queue.txt
 
 install -d -o root -g root -m 0755 /opt/audit
 cat > /opt/audit/prioritization-rule.txt <<'EOF'
-JumpToTech Bank — SOC Tier 1 Alert Prioritization Rule
-
-Rank alerts by two factors, in this order:
-1. Asset criticality (critical > medium > low).
-2. Among alerts on assets of equal criticality, confirmed impact outranks
-   suspected or unconfirmed activity.
-
-Alert volume (how many times something fired) does not by itself change
-priority — a single confirmed critical-asset incident outranks hundreds of
-unconfirmed low-asset alerts.
-
-When a confirmed-impact alert exists on a critical asset, it is always
-worked first. The stated reason for ranking it first is always
-"confirmed_impact_on_critical_asset".
+Rank confirmed ongoing harm first, then confirmed historical impact, then unconfirmed activity. Break ties by asset criticality (critical, high, medium, low), then alert ID ascending. Volume alone never establishes impact.
 EOF
 chmod 0644 /opt/audit/prioritization-rule.txt
 
@@ -57,6 +44,7 @@ install -d -o student -g student -m 0755 /home/student/analysis
 cat > /home/student/analysis/priority-decision.txt <<'EOF'
 TOP_PRIORITY_ALERT=
 REASON=
+RUNNER_UP=
 EOF
 chown student:student /home/student/analysis/priority-decision.txt
 chmod 0644 /home/student/analysis/priority-decision.txt

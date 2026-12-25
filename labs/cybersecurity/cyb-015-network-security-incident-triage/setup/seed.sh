@@ -28,16 +28,10 @@ chmod 0644 "$allow"
 
 install -d -o root -g root -m 0755 /opt/audit
 cat > /opt/audit/triage-rules.txt <<'EOF'
-JumpToTech Bank — SOC Tier 1 Triage Rules (literal, apply as written)
-
-P1 — a port scan against a host, followed by any successful (allowed)
-     connection from the same source address. Required action: isolate_host.
-
-P2 — a port scan against a host with no successful connection afterwards.
-     Required action: block_source_ip.
-
-P3 — a single refused connection attempt with no scan pattern and no
-     successful connection. Required action: log_only.
+P1 scan followed by confirmed application access. Recommend isolate_host.
+P2 scan with permission but no service evidence. Recommend block_source_ip.
+P3 isolated refusal. Recommend log_only.
+Actions require incident lead approval.
 EOF
 chmod 0644 /opt/audit/triage-rules.txt
 
@@ -47,6 +41,7 @@ SOURCE_IP=
 ALLOWED_PORT=
 SEVERITY=
 RECOMMENDED_ACTION=
+ALLOW_TIME=
 EOF
 chown student:student /home/student/analysis/triage-report.txt
 chmod 0644 /home/student/analysis/triage-report.txt

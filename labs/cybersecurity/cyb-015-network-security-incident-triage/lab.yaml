@@ -1,7 +1,3 @@
-# ---------------------------------------------------------------------------
-# JumpToTech Labs — lab definition
-# Module 3 — Network Security (capstone). Synthetic combined evidence only.
-# ---------------------------------------------------------------------------
 id: CYB-015
 slug: cyb-015-network-security-incident-triage
 title: Network Security Incident Triage
@@ -10,46 +6,32 @@ topic: network-security
 difficulty: advanced
 level: challenge
 duration_minutes: 40
-
 environment:
   provider: linux
-
 prerequisites:
   - CYB-012
   - CYB-013
-
-story: >
-  This is the Module 3 capstone. Two logs landed on your desk at the same
-  time: a connection log showing a single external address probing many
-  ports on one internal host, and a firewall log showing that same address
-  getting through on exactly one of them a few minutes later. Your job is
-  to triage this the way a Tier 1 SOC analyst would — identify the source,
-  the targeted port, and assign the right severity.
-
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
 objectives:
-  - Recognise a port scan pattern (one source, many ports, one host) in a connection log
-  - Correlate a scan with a subsequent successful connection in a separate log
-  - Assign a severity level using a stated triage rule rather than instinct
-  - Recommend the specific action the severity level calls for
-
+  - Distinguish a permitted flow from an established session
+  - Check supporting evidence and explain the limits of the result
 task:
-  summary: Correlate the scan and the breach across two logs, then triage the incident using the stated severity rule.
-  description: >
-    Two files are provided: `/var/log/jumptotech/connection-scan.log` (every
-    port one external address touched on one internal host) and
-    `/var/log/jumptotech/firewall-allow.log` (every connection the firewall
-    actually let through on that host afterwards).
+  summary: Distinguish a permitted flow from an established session.
+  description: >-
+    Correlate /var/log/jumptotech/connection-scan.log and firewall-allow.log in the same directory. Use
+    /opt/audit/triage-rules.txt to recommend a response without performing it. Record source, permitted
+    port, severity, recommended action and the matching allow time in HH:MM:SS UTC. ALLOW is a filter
+    decision. What service log could establish whether a session actually started?
 
-    Read `/opt/audit/triage-rules.txt` for the severity rule JumpToTech's SOC
-    uses. It is short and literal — apply it exactly as written, using the
-    evidence in the two logs, rather than guessing a severity that "feels
-    right."
 
-    Write your triage to `/home/student/analysis/triage-report.txt` (already
-    exists, blank): the scanning source's IP address, the port it was
-    allowed through on, the severity level the rule assigns, and the
-    recommended action the rule states for that severity.
+    Complete /home/student/analysis/triage-report.txt in place, one KEY=value per line. Use exact
+    identifiers from the evidence.
 
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
+    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
+    your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -63,13 +45,18 @@ setup:
     - type: file_exists
       path: /opt/audit/triage-rules.txt
       label: The SOC triage rules are present
-
 requirements:
   - type: file_key_value
     path: /home/student/analysis/triage-report.txt
     key: SOURCE_IP
-    equals: "198.51.100.230"
+    equals: 198.51.100.230
     label: The scanning source IP is identified correctly
+    allowed_keys:
+      - SOURCE_IP
+      - ALLOWED_PORT
+      - SEVERITY
+      - RECOMMENDED_ACTION
+      - ALLOW_TIME
   - type: file_key_value
     path: /home/student/analysis/triage-report.txt
     key: ALLOWED_PORT
@@ -78,53 +65,35 @@ requirements:
   - type: file_key_value
     path: /home/student/analysis/triage-report.txt
     key: SEVERITY
-    equals: "P1"
+    equals: P2
     ignore_case: true
     label: The severity assigned matches the stated rule
   - type: file_key_value
     path: /home/student/analysis/triage-report.txt
     key: RECOMMENDED_ACTION
-    equals: "isolate_host"
+    equals: block_source_ip
     ignore_case: true
     label: The recommended action matches the stated rule for this severity
-
+  - type: file_key_value
+    path: /home/student/analysis/triage-report.txt
+    key: ALLOW_TIME
+    equals: 03:22:40
+    label: Review the allow time response
 hints:
   - level: 1
-    text: >
-      Work the two logs in order: first find who scanned and how many ports
-      they touched, then find which one of those exact ports shows up in the
-      firewall's allow log for that same source. The triage rule tells you
-      what severity a scan-then-breach combination earns — read it before
-      you guess.
+    text: Join on source and destination.
   - level: 2
-    text: >
-      `grep -c . /var/log/jumptotech/connection-scan.log` (or just counting
-      lines) shows how many ports one source touched. `grep
-      198.51.100.230 /var/log/jumptotech/firewall-allow.log` shows the one
-      port the firewall actually let through for that address. The rules
-      file states the severity for "a scanned host where the scanner was
-      then allowed through on any port" directly — it is not a judgement
-      call.
+    text: Look for a later policy decision.
   - level: 3
-    text: >
-      `grep 198.51.100.230 /var/log/jumptotech/firewall-allow.log` shows
-      exactly one allowed connection, on port `5432` (the internal database
-      port — the connection log shows the same address scanned a dozen other
-      ports first). `/opt/audit/triage-rules.txt` states that a port scan
-      followed by any successful connection from the same source is `P1`,
-      with the required action `isolate_host`. Write all four answers
-      exactly as the rule states them.
-
+    text: Apply the local rating rule without assuming successful authentication.
 references:
-  - title: "NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide"
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
     url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
   - title: "MITRE ATT&CK — T1046: Network Service Discovery"
     url: https://attack.mitre.org/techniques/T1046/
-
 skills:
   - security.incident.triage
   - security.incident.correlate
-
 certification:
   - certification: Security+
     relevant: true

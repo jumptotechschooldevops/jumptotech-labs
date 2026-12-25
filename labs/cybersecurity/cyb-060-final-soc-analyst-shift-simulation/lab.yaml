@@ -1,0 +1,252 @@
+id: CYB-060
+slug: cyb-060-final-soc-analyst-shift-simulation
+title: Final SOC Analyst Shift Simulation
+track: cybersecurity
+topic: soc-practicum
+difficulty: advanced
+level: challenge
+duration_minutes: 55
+environment:
+  provider: linux
+prerequisites:
+  - CYB-059
+story: Simulation at fictional North Quay Cooperative, which processes payroll for ferry operators.
+  Take the outgoing shift and brief the incoming analyst before payday. All evidence is synthetic
+  and local to a Linux sandbox. No live cloud, directory or SIEM is connected.
+objectives:
+  - Prioritize a mixed queue and defend an evidence-based escalation
+  - Correlate authentication, endpoint and cloud events
+  - Communicate impact, uncertainty and pending work to the next shift
+task:
+  summary: Simulation — Prioritize a mixed queue and defend an evidence-based escalation.
+  description: >-
+    Work in /home/student/desk. Times are UTC. Read brief.txt and the five evidence streams. Decide
+    the disposition of every alert. Complete incident.txt and handover.txt before ending the
+    session. Write a concise factual narrative and a separate actionable handover in your own words.
+    Cite evidence IDs, explain uncertainty, assign work and give a UTC deadline. No actions are
+    executed.
+
+
+    Automatic checks cover the primary ALERT ID, SEVERITY, ACCOUNT, HOST, SESSION, REQUEST, total
+    successful BYTES, escalation OWNER, next UPDATE (HH:MM), FOLLOWUP alert requiring identity
+    review and ROUTINE alert IDs (approved changes only, comma-separated in queue order). Use exact
+    source labels. Put each heading on its own line, followed by at least one sentence of 25
+    characters or more. Begin the incident narrative with Findings and include a separate
+    Uncertainty section. Begin the handover narrative with Actions and include a separate Pending
+    section.
+
+
+    The platform checks fields, intact sources and basic section structure only. Give both reports
+    to your instructor before ending the sandbox. Instructor review is required for judgment,
+    reasoning and communication.
+
+
+    Interview practice (instructor discussion) — Give a two-minute handover. What changes if the
+    recipient is later confirmed to be approved?
+
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times,
+    observed facts, inference, a plausible alternative, confidence, authorized next action and
+    owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/desk/brief.txt
+      label: Case workspace includes brief.txt
+    - type: file_exists
+      path: /home/student/desk/alerts.log
+      label: Case workspace includes alerts.log
+    - type: file_exists
+      path: /home/student/desk/auth.log
+      label: Case workspace includes auth.log
+    - type: file_exists
+      path: /home/student/desk/endpoint.log
+      label: Case workspace includes endpoint.log
+    - type: file_exists
+      path: /home/student/desk/cloud.log
+      label: Case workspace includes cloud.log
+    - type: file_exists
+      path: /home/student/desk/changes.log
+      label: Case workspace includes changes.log
+    - type: file_exists
+      path: /home/student/desk/incident.txt
+      label: Case workspace includes incident.txt
+    - type: file_exists
+      path: /home/student/desk/handover.txt
+      label: Case workspace includes handover.txt
+requirements:
+  - type: file_key_value
+    path: /home/student/desk/incident.txt
+    key: ALERT
+    equals: Q2
+    label: Review the alert field
+  - type: file_key_value
+    path: /home/student/desk/incident.txt
+    key: SEVERITY
+    equals: P1
+    label: Review the severity field
+  - type: file_key_value
+    path: /home/student/desk/incident.txt
+    key: ACCOUNT
+    equals: ren
+    label: Review the account field
+  - type: file_key_value
+    path: /home/student/desk/incident.txt
+    key: HOST
+    equals: pay4
+    label: Review the host field
+  - type: file_key_value
+    path: /home/student/desk/incident.txt
+    key: SESSION
+    equals: r4
+    label: Review the session field
+  - type: file_key_value
+    path: /home/student/desk/incident.txt
+    key: REQUEST
+    equals: u84
+    label: Review the request field
+  - type: file_key_value
+    path: /home/student/desk/incident.txt
+    key: BYTES
+    equals: "8000"
+    label: Review the bytes field
+  - type: file_key_value
+    path: /home/student/desk/handover.txt
+    key: OWNER
+    equals: incident-command
+    label: Review the owner field
+  - type: file_key_value
+    path: /home/student/desk/handover.txt
+    key: UPDATE
+    equals: 18:02
+    label: Review the update field
+  - type: file_key_value
+    path: /home/student/desk/handover.txt
+    key: FOLLOWUP
+    equals: Q3
+    label: Review the followup field
+  - type: file_key_value
+    path: /home/student/desk/handover.txt
+    key: ROUTINE
+    equals: Q1,Q4
+    label: Review the routine field
+  - type: file_contains
+    path: /home/student/desk/incident.txt
+    contains:
+      - Findings
+      - Uncertainty
+    label: Section markers present in incident.txt
+    section_keys:
+      - ALERT
+      - SEVERITY
+      - ACCOUNT
+      - HOST
+      - SESSION
+      - REQUEST
+      - BYTES
+  - type: file_contains
+    path: /home/student/desk/handover.txt
+    contains:
+      - Actions
+      - Pending
+    label: Section markers present in handover.txt
+    section_keys:
+      - OWNER
+      - UPDATE
+      - FOLLOWUP
+      - ROUTINE
+  - type: file_content
+    path: /home/student/desk/brief.txt
+    equals: >
+      North Quay Cooperative runs payroll for regional ferries. You are the outgoing Tier 1 analyst
+      at 18:00 UTC. Payday is tomorrow. Payroll exports contain restricted employee records. Devices
+      can be shared. All times are UTC on the same day.
+
+      A confirmed unauthorized restricted export is P1. Page incident-command immediately and
+      include privacy. A credible unconfirmed lead is P2 for identity-ops. Routine authorized
+      activity can close with a matching scope and time. A blocked request alone cannot establish
+      access.
+
+      Never contact external parties. Propose actions to authorized owners. For P1 schedule the next
+      update 15 minutes after the first confirmed transfer. Unresolved work must have an owner.
+      Preserve exact record identifiers.
+    comparison: verbatim
+    label: Original brief.txt retained
+  - type: file_content
+    path: /home/student/desk/alerts.log
+    equals: |
+      Q1 17:43 high volume object reads on backup01
+      Q2 17:46 suspicious payroll export on pay4
+      Q3 17:48 repeated failed logins for lin
+      Q4 17:51 bulk training messages from education
+      Q5 17:54 blocked public read on payroll
+    comparison: verbatim
+    label: Original alerts.log retained
+  - type: file_content
+    path: /home/student/desk/auth.log
+    equals: |
+      L1 17:39 backup01 account=batch session=b7 success
+      L2 17:40 pay4 account=ian session=i9 success
+      L3 17:42 pay4 account=ren session=r4 success
+      L4 17:44 pay4 account=ian session=i9 locked
+      L5 17:45 desk2 account=lin failure count=9
+      L6 17:54 pay4 account=ren session=r4 active
+    comparison: verbatim
+    label: Original auth.log retained
+  - type: file_content
+    path: /home/student/desk/endpoint.log
+    equals: |
+      E1 17:43 backup01 session=b7 job=archive pid=51
+      E2 17:43 pay4 session=i9 action=view file=roster
+      E3 17:45 pay4 session=r4 action=stage file=wages.csv pid=51
+      E4 17:46 pay4 pid=51 action=upload request=u84
+      E5 17:47 desk2 action=screen-lock
+    comparison: verbatim
+    label: Original endpoint.log retained
+  - type: file_content
+    path: /home/student/desk/cloud.log
+    equals: |
+      C1 17:44 request=b90 host=backup01 target=vault object=archive status=success bytes=99000
+      C2 17:46 request=u84 target=outside object=wages.csv status=denied bytes=0
+      C3 17:47 request=u84 target=outside object=wages.csv status=success bytes=6400
+      C4 17:49 request=u84 target=outside object=wages.csv status=success bytes=1600
+      C5 17:54 request=z12 target=payroll principal=public status=denied bytes=0
+      Each successful event is a distinct transfer chunk.
+    comparison: verbatim
+    label: Original cloud.log retained
+  - type: file_content
+    path: /home/student/desk/changes.log
+    equals: |
+      T1 17:30-18:00 backup01 archive to vault approved
+      T2 17:50-17:55 education bulk training approved
+      T3 17:30-17:59 pay4 roster views only approved
+      T4 17:00-17:30 payroll export to internal only approved
+      No other changes approved. No device or session containment recorded by 18:00.
+    comparison: verbatim
+    label: Original changes.log retained
+hints:
+  - level: 1
+    text: Compare the business risk of each alert with its supporting evidence.
+  - level: 2
+    text: Separate approved work from unusual activity. Correlate the interactive session, device
+      process and request.
+  - level: 3
+    text: Challenge the leading hypothesis with conflicting records. Have the next analyst verify the
+      impact calculation and time budget.
+references:
+  - title: NIST Cybersecurity Framework 2.0
+    url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final
+skills:
+  - security.soc-practicum
+  - security.soc-practicum.final-soc-analyst-shift-simulation
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - security-operations
