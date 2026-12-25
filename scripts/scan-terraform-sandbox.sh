@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Usage: bash scripts/scan-terraform-sandbox.sh LOCAL_IMAGE NEW_REPORT_DIR
+# Usage: bash scripts/scan-terraform-sandbox.sh LOCAL_IMAGE NEW_REPORT_DIR [standard|tf014|combined]
 # Scan the final filesystem and the Go binaries inside the offline provider
 # archives. Keep all severities and unfixed findings in the JSON evidence.
 set -euo pipefail
 umask 077
 image=${1:?local image required}
 out=${2:?new report directory required}
+case "${3:-standard}" in
+  standard) providers=(local random) ;;
+  tf014) providers=(kubernetes) ;;
+  combined) providers=(local random kubernetes) ;;
+  *) echo "Unknown Terraform mirror profile" >&2; exit 2 ;;
+esac
 mkdir "$out"
 work=$(mktemp -d)
 container=''
@@ -25,10 +31,12 @@ trivy --version >"$out/trivy-version.txt"
 # into a disposable directory, with an explicit destination for each file.
 container=$(docker create --pull=never --platform "$platform" --network none \
   --cap-drop ALL --security-opt no-new-privileges "$id")
-docker cp "$container:/opt/terraform/mirror/registry.terraform.io/hashicorp" "$work/mirror"
+docker cp "$container:/opt/terraform/mirror/." "$work/mirror"
 mkdir "$work/bin"
-for provider in local random kubernetes; do
-  archives=("$work/mirror/$provider"/*.zip)
+# Reject unexpected packages instead of silently leaving them out of the scan.
+[[ $(find "$work/mirror" -name '*.zip' | wc -l) -eq ${#providers[@]} ]]
+for provider in "${providers[@]}"; do
+  archives=("$work/mirror/registry.terraform.io/hashicorp/$provider"/*.zip)
   [[ ${#archives[@]} == 1 && -f "${archives[0]}" ]]
   unzip -p "${archives[0]}" "terraform-provider-${provider}_v*" >"$work/bin/terraform-provider-$provider"
   # Trivy identifies Go executables by their mode. Never invoke them.
@@ -38,8 +46,9 @@ done
 trivy rootfs --skip-db-update --scanners vuln --format json \
   --output "$out/providers.json" "$work/bin"
 jq -e 'any(.Results[]; .Class == "os-pkgs") and any(.Results[]; .Target == "usr/local/bin/terraform")' "$out/image.json" >/dev/null
-jq -e '[.Results[] | select(.Type == "gobinary") | .Target] | sort ==
-  ["terraform-provider-kubernetes","terraform-provider-local","terraform-provider-random"]' "$out/providers.json" >/dev/null
+expected=$(printf 'terraform-provider-%s\n' "${providers[@]}" | jq -R . | jq -s 'sort')
+jq -e --argjson expected "$expected" \
+  '([.Results[] | select(.Type == "gobinary") | .Target] | sort) == $expected' "$out/providers.json" >/dev/null
 printf 'Component\tCritical\tHigh\n'
 jq -r '.Results[] | [.Target, ([.Vulnerabilities[]? | select(.Severity=="CRITICAL")]|length),
   ([.Vulnerabilities[]? | select(.Severity=="HIGH")]|length)] | @tsv' "$out/image.json" "$out/providers.json"

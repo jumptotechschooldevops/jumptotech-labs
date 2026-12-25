@@ -186,6 +186,7 @@ services:
       # passes only the Linux one, so without these a pinned tag in .env reached
       # `make sandbox-build` and the preflight but never this service, which went
       # on starting its built-in `:latest` — docs/runbooks/private-beta-deployment.md §7.
+      TERRAFORM_TF014_SANDBOX_IMAGE: ${TERRAFORM_TF014_SANDBOX_IMAGE:-}
       TERRAFORM_SANDBOX_IMAGE: ${TERRAFORM_SANDBOX_IMAGE:-jumptotech/lab-terraform:latest}
       ANSIBLE_SANDBOX_IMAGE: ${ANSIBLE_SANDBOX_IMAGE:-jumptotech/lab-ansible:latest}
       CICD_SANDBOX_IMAGE: ${CICD_SANDBOX_IMAGE:-jumptotech/lab-cicd:latest}

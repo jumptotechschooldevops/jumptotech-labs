@@ -502,7 +502,8 @@ describe.runIf(process.env.RUN_INTEGRATION_TESTS === '1')('real Terraform sandbo
       test ! -w /usr/local/bin/terraform
       grep -q filesystem_mirror "$TF_CLI_CONFIG_FILE"
       if grep -Eq '^[[:space:]]*(direct|network_mirror)[[:space:]]*[{]' "$TF_CLI_CONFIG_FILE"; then exit 1; fi
-      for provider in local random kubernetes; do
+      test ! -e /opt/terraform/mirror/registry.terraform.io/hashicorp/kubernetes
+      for provider in local random; do
         dir="/opt/terraform/mirror/registry.terraform.io/hashicorp/$provider"
         test ! -w "$dir"
         set -- "$dir"/*.zip
