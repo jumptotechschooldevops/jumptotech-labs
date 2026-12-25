@@ -1,3 +1,4 @@
+import type { AccessSqlExecutor } from './postgres-store.js';
 /**
  * Lab access — who may *use* labs, as opposed to who has signed in.
  *
@@ -677,6 +678,8 @@ export interface AccessStore {
   get(userId: string): Promise<Entitlement | null>;
   /** Every row the account has, one per source. */
   grants(userId: string): Promise<Entitlement[]>;
+  /** Bulk read on a caller-owned transaction. Never acquires another pool slot. */
+  grantsWithin?(tx: AccessSqlExecutor, ids: readonly string[]): Promise<Map<string, Entitlement[]>>;
   mutate(input: MutationInput, now: () => Date): Promise<MutationResult>;
   events(userId: string, limit: number): Promise<AccessEvent[]>;
   /** Every account, with its entitlement if any. Bounded by `limit`. */
@@ -894,7 +897,24 @@ export class AccessControl {
     if (this.policy === 'open') {
       return { allowed: true, via: 'open', plan: null, sessionLimit: this.#deploymentSessionLimit };
     }
-    const evaluation = evaluateAccount(await this.store.grants(userId), this.now().getTime());
+    return this.evaluate(await this.store.grants(userId), lab, this.now().getTime());
+  }
+
+  /** One request-local snapshot for a single track. Never cache across requests. */
+  async allowedWithin(tx: AccessSqlExecutor, ids: ReadonlySet<string>, track: string): Promise<Set<string>> {
+    if (!ids.size || this.policy === 'open') return new Set(ids);
+    if (!this.store.grantsWithin) throw new Error('Transactional entitlement store required');
+    const grants = await this.store.grantsWithin(tx, [...ids]);
+    const now = this.now().getTime();
+    const allowed = new Set<string>();
+    for (const id of ids) {
+      if (this.evaluate(grants.get(id) ?? [], { track }, now).allowed) allowed.add(id);
+    }
+    return allowed;
+  }
+
+  private evaluate(grants: Entitlement[], lab: LabContext, now: number): AccessDecision {
+    const evaluation = evaluateAccount(grants, now);
     if (!evaluation.active) return { allowed: false, state: evaluation.state as Exclude<AccessState, 'ACTIVE'> };
     const entitlement = evaluation.effective;
 

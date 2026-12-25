@@ -177,6 +177,23 @@ export class PostgresAccessStore implements AccessStore {
     return (await this.grants(userId)).find((grant) => grant.grantedVia === 'operator') ?? null;
   }
 
+  async grantsWithin(tx: AccessSqlExecutor, ids: readonly string[]): Promise<Map<string, Entitlement[]>> {
+    const accounts = new Map<string, Entitlement[]>();
+    const valid = ids.filter(id => UUID.test(id));
+    if (!valid.length) return accounts;
+    const { rows } = await tx.query<EntitlementRow>(
+      `SELECT ${ENTITLEMENT_COLUMNS} FROM access_entitlements
+       WHERE user_id = ANY($1::uuid[]) AND scope = 'platform' ORDER BY user_id, granted_via`,
+      [valid],
+    );
+    for (const row of rows) {
+      const grants = accounts.get(row.user_id) ?? [];
+      grants.push(toEntitlement(row));
+      accounts.set(row.user_id, grants);
+    }
+    return accounts;
+  }
+
   async grants(userId: string): Promise<Entitlement[]> {
     if (!UUID.test(userId)) return [];
     const { rows } = await this.db.query<EntitlementRow>(

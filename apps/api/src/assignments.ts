@@ -440,22 +440,15 @@ export function assignmentRouter(
           changed = books[0];
         }
         const tasks = [];
-        const permitted = new Map<string, Promise<boolean>>();
-        function canOpen(uid: string, id: string) {
-          const token = uid + ':' + id;
-          if (!permitted.has(token))
-            permitted.set(
-              token,
-              access.decide(uid, { labId: id }).then((d) => d.allowed),
-            );
-          return permitted.get(token)!;
-        }
         const progress = new Map<string, Map<string, number[]>>();
         const audienceIds = new Set(
           books
             .flatMap((r) => r.book.tasks.flatMap((t) => t.work.map((w) => ids.get(w.student))))
             .filter((uid): uid is string => !!uid),
         );
+        // Access is track-scoped. Use the same connection as the book lock,
+        // including when the entire pool is occupied by concurrent readers.
+        const permitted = await access.allowedWithin(tx, audienceIds, 'cybersecurity');
         if (audienceIds.size) {
           const evidence = await tx.query<{
             student_id: string;
@@ -464,8 +457,8 @@ export function assignmentRouter(
             rubric: string | null;
             completed: Date;
           }>(
-            "SELECT student_id,lab_id,track,rubric,completed_at completed FROM lab_attempts LEFT JOIN assignment_evidence USING(attempt_id) WHERE student_id=ANY($1::text[]) AND status='PASSED' AND check_count>0 AND session_id IS NOT NULL AND completed_at <= $2",
-            [[...audienceIds].map(studentIdForUser), new Date(now)],
+            "SELECT student_id,lab_id,track,rubric,completed_at completed FROM lab_attempts LEFT JOIN assignment_evidence USING(attempt_id) WHERE student_id=ANY($1::text[]) AND status='PASSED' AND check_count>0 AND session_id IS NOT NULL AND completed_at <= $2 AND track='cybersecurity' AND lab_id=ANY($3::text[])",
+            [[...audienceIds].map(studentIdForUser), new Date(now), [...tracks.keys()]],
           );
           for (const r of evidence.rows) {
             if (tracks.get(r.lab_id) !== r.track) continue;
@@ -488,9 +481,7 @@ export function assignmentRouter(
               if (!staff && t.archived && !w.history.length) continue;
               const uid = ids.get(w.student);
               const selected = t.labs.map((id) => labs.find((l) => l.id === id));
-              const allowed = await Promise.all(
-                selected.map(async (l) => !!uid && !!l && canOpen(uid, l.id)),
-              );
+              const allowed = selected.map(l => !!uid && l?.track === 'cybersecurity' && permitted.has(uid));
               const eligible = allowed.every(Boolean);
               const records = uid ? progress.get(studentIdForUser(uid)) : undefined;
               const passed =

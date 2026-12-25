@@ -1098,7 +1098,12 @@ export default function Assignments() {
     if (data) document.title = (data.staff ? 'Instructor Dashboard' : 'My Assignments') + ' · JumpToTech';
   }, [data]);
   const seq = useRef(0);
+  const loading = useRef(false);
   async function load(c?: Command) {
+    // A focus event, timer or repeated mount must not duplicate a pending
+    // read or replace the result of an in-flight grade change.
+    if (!c && loading.current) return;
+    loading.current = true;
     const id = ++seq.current;
     wait(true);
     fail('');
@@ -1115,9 +1120,12 @@ export default function Assignments() {
         notice('Changes saved.');
       }
     } catch (e) {
-      fail(e instanceof Error ? e.message : 'Unable to load assignments.');
+      if (seq.current === id) fail(e instanceof Error ? e.message : 'Unable to load assignments.');
     } finally {
-      if (seq.current === id) wait(false);
+      if (seq.current === id) {
+        loading.current = false;
+        wait(false);
+      }
     }
   }
   useEffect(() => {

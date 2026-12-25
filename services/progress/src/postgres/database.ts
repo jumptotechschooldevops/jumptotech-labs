@@ -39,8 +39,20 @@ export class PostgresDatabase implements SqlExecutor {
     this.#description = description;
     // An idle client erroring (server restart, network blip) must not take the
     // process down; the pool discards it and the next query gets a fresh one.
-    this.#pool.on('error', (error: Error) => {
+    // pg-pool removes its idle error listener while a client is checked out.
+    // A server restart can reject the query AND emit a separate socket error.
+    // Keep one listener for the client's lifetime, including late errors during
+    // rollback. The driver marks failed sockets unusable and discards them on
+    // release. Never replay a transaction whose commit outcome is unknown.
+    const reported = new WeakSet<Error>();
+    const report = (error: Error) => {
+      if (reported.has(error)) return;
+      reported.add(error);
       this.#onPoolError(error.message);
+    };
+    this.#pool.on('error', report);
+    this.#pool.on('connect', client => {
+      client.on('error', report);
     });
   }
 
