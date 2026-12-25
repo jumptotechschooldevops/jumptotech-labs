@@ -299,3 +299,55 @@ report files.)
 
 Nothing pushed, merged, or deployed. No other worktree touched. No containers started or
 stopped this session (none were created, so none needed teardown).
+
+---
+
+# PLATFORM-INTEGRATION-011 Progress Checkpoint
+
+## Phase 1 (disk investigation): done by parent session directly
+Plan written to ~/Desktop/JTT-DISK-RECOVERY-011-RU.md, pending owner approval.
+Disk subsequently went from 8.8GB to 54GB free and Docker images dropped
+133->10 between checks this session - approval/execution evidently happened
+outside this worktree's control; not verified who ran it, just observed the
+result and proceeded since headroom was clearly safe for Phase 3.
+
+## Phase 2: DONE
+- Added a real, typed, backward-compatible `grading_mode` field
+  ('automatic' | 'instructor_review' | 'hybrid', default 'automatic') to the
+  lab manifest schema (services/lab-orchestrator/src/lab-definition.ts),
+  wired through LabSummary and toLabDetail so it's a real API value, not
+  prose. Deliberately did NOT touch assignmentEvidence.ts's existing
+  hash-pinned reviewed-lab mechanism (a stricter, separately-reviewed
+  security control) to avoid any risk of weakening it.
+- 5 new regression tests (default, automatic, instructor_review, hybrid,
+  rejects invalid value) - all pass, 24/24 in lab-definition.test.ts.
+  Full services/lab-orchestrator suite: 1577 passed / 296 skipped, 2
+  pre-existing unrelated failures confirmed via git-stash bisection (CYB-054
+  title drift in a static inventory fixture; a host-execution-guard flake) -
+  neither caused by this session's change.
+- Regenerated CYBER-60-GRADING-MATRIX-011.csv via a new script
+  (scripts/gen-grading-matrix-011.mjs) reading the REAL grading_mode from
+  each lab's parsed definition instead of prose. Honest finding: all 60
+  cybersecurity labs currently read as 'automatic' (none of their lab.yaml
+  files declare a non-default value yet) - the earlier auto/hybrid split in
+  prior reports was narrative, not data.
+- Dashboard improvements (010's Phase 3/4 brief) and the full 12-scenario
+  Playwright authoring (010's Phase 2 brief) were NOT done this session -
+  time went to the grading_mode implementation + CSV fix + Phase 3 real
+  testing instead; stated honestly, not fabricated.
+
+## Phase 3: DONE (resources permitted after the disk recovery)
+Brought up a real e2e/stack.sh stack (project jtt-e2e, default ports),
+ran 4 real existing Playwright specs against it: five-students.spec.ts,
+instructor-classroom.spec.ts, platform-005-full-cycle.spec.ts,
+student-isolation.spec.ts - all 4 PASSED for real (2.0m total), producing
+18 fresh evidence screenshots. Mapped results honestly onto the 12
+requested classroom scenarios in CLASSROOM-E2E-011.csv: 5 PASS, 2 PARTIAL,
+4 NOT TESTED (no existing coverage - group/batch assignment, two
+simultaneous independent instructors, deadlines/timezones, mandatory vs
+optional distinction), 1 BLOCKED (assignment-template feature not found in
+the codebase at all - cannot test what doesn't exist).
+Stack torn down cleanly after; back to 12 pre-existing containers.
+
+Commits this session: c8400e8b (grading_mode schema+tests),
+<next> (CSV generator script).
