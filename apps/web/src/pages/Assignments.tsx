@@ -16,6 +16,7 @@ type Work = {
   version: number;
   attempts: number;
   submitted?: number;
+  lastActivity?: number;
   status: string;
   due: number;
   available: boolean;
@@ -303,6 +304,35 @@ function Editor({
 function Groups({ data, send, group }: { data: Data; send: (c: Command) => void; group?: string }) {
   const [active, filter] = useState('All');
   const [q, search] = useState('');
+  const [matches, setMatches] = useState<string[]>();
+  const [lookup, setLookup] = useState('');
+  const searchId = useRef(0);
+  async function findEmail(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const id = ++searchId.current;
+    const email = new FormData(e.currentTarget).get('email');
+    setMatches([]);
+    setLookup('Searching…');
+    try {
+      const result = await request<{ ids: string[] }>(endpoint + '/students/search', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      });
+      if (id !== searchId.current) return;
+      setMatches(result.ids);
+      setLookup(
+        result.ids.length
+          ? 'Matches: ' +
+              data.students
+                .filter((s) => result.ids.includes(s.id))
+                .map((s) => s.name)
+                .join(', ')
+          : 'No matching student.',
+      );
+    } catch {
+      if (id === searchId.current) setLookup('Search failed. Check your access and try again.');
+    }
+  }
   return (
     <>
       <h2>Batches</h2>
@@ -322,6 +352,33 @@ function Groups({ data, send, group }: { data: Data; send: (c: Command) => void;
         Find students
         <input type="search" value={q} onChange={(e) => search(e.target.value)} />
       </label>
+      <form
+        onSubmit={findEmail}
+        onReset={() => {
+          searchId.current++;
+          setMatches(undefined);
+          setLookup('');
+        }}
+      >
+        <label>
+          Registered student email
+          <input
+            type="email"
+            name="email"
+            required
+            maxLength={254}
+            autoComplete="off"
+            onChange={() => {
+              searchId.current++;
+              setMatches(undefined);
+              setLookup('');
+            }}
+          />
+        </label>
+        <button>Search by email</button>
+        <button type="reset">Clear email filter</button>
+        <p role="status">{lookup}</p>
+      </form>
       <label>
         Activity (account update within 30 days)
         <select value={active} onChange={(e) => filter(e.target.value)}>
@@ -358,6 +415,7 @@ function Groups({ data, send, group }: { data: Data; send: (c: Command) => void;
               {data.students.map((s) => (
                 <label
                   hidden={
+                    (matches !== undefined && !matches.includes(s.id)) ||
                     !s.name.toLowerCase().includes(q.toLowerCase()) ||
                     (active !== 'All' && s.active !== (active === 'Active'))
                   }
@@ -512,7 +570,10 @@ function Dashboard({
     .filter(
       (r) =>
         [r.name, r.batch, r.t.title].join(' ').toLowerCase().includes(q.toLowerCase()) &&
-        (filter === 'All' || r.w.status === filter || (filter === 'Overdue' && r.w.overdue)),
+        (filter === 'All' ||
+          r.w.status === filter ||
+          (filter === 'Overdue' && r.w.overdue) ||
+          (filter === 'Missing' && r.w.overdue && !r.w.attempts)),
     );
   const { people, records, done, average, grade, graded } = assignmentMetrics(rows);
   const report = classroomReport(rows, data.labs, data.now);
@@ -530,13 +591,15 @@ function Dashboard({
       if (h.passed)
         for (const id of t.labs) if (!h.passed.includes(id)) misses.set(id, (misses.get(id) ?? 0) + 1);
   const visible = rows.sort((a, b) =>
-    sort === 'Recent'
-      ? (b.w.submitted ?? 0) - (a.w.submitted ?? 0)
-      : sort === 'Name'
-        ? a.name.localeCompare(b.name)
-        : sort === 'Deadline'
-          ? a.w.due - b.w.due
-          : (a.w.score ?? -1) - (b.w.score ?? -1),
+    sort === 'Last activity'
+      ? (b.w.lastActivity ?? 0) - (a.w.lastActivity ?? 0)
+      : sort === 'Recent'
+        ? (b.w.submitted ?? 0) - (a.w.submitted ?? 0)
+        : sort === 'Name'
+          ? a.name.localeCompare(b.name)
+          : sort === 'Deadline'
+            ? a.w.due - b.w.due
+            : (a.w.score ?? -1) - (b.w.score ?? -1),
   );
   return (
     <>
@@ -569,7 +632,7 @@ function Dashboard({
         <label>
           Status
           <select value={filter} onChange={(e) => set(e.target.value)}>
-            {['All', ...statuses].map((x) => (
+            {['All', 'Missing', ...statuses].map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
@@ -577,7 +640,7 @@ function Dashboard({
         <label>
           Sort by
           <select value={sort} onChange={(e) => order(e.target.value)}>
-            {['Recent', 'Name', 'Deadline', 'Score'].map((x) => (
+            {['Recent', 'Last activity', 'Name', 'Deadline', 'Score'].map((x) => (
               <option key={x}>{x}</option>
             ))}
           </select>
@@ -614,6 +677,8 @@ function Dashboard({
           Average grade includes numeric grades after review or automatic grading. Pending scores are
           provisional. In progress includes started work awaiting student action. Overdue counts mandatory
           work past its deadline, including late work still accepted, excluding submitted and completed work.
+          Missing means overdue with no submission. Last activity includes assignment start, recorded lab
+          passes after release and submissions.
         </p>
       </details>
       <div className="ag">
@@ -627,6 +692,7 @@ function Dashboard({
           'Awaiting review': rows.filter(({ w }) => w.pending).length,
           'Average lab completion': average,
           Incomplete: rows.length - done,
+          Missing: rows.filter((r) => r.w.overdue && !r.w.attempts).length,
           Overdue: rows.filter((r) => r.w.overdue).length,
           ['Average grade · ' + graded + ' graded']: grade,
           'Completion rate': percent(done, rows.length),
@@ -712,6 +778,7 @@ function Dashboard({
               'Recorded score',
               'Provisional score',
               'Submissions',
+              'Last activity (UTC)',
             ],
             ...visible.map(({ name, batch, t, w }) => [
               name,
@@ -724,6 +791,7 @@ function Dashboard({
               w.pending ? '' : (w.score ?? ''),
               w.pending ? (w.score ?? '') : '',
               w.attempts,
+              w.lastActivity ? new Date(w.lastActivity).toISOString() : '',
             ]),
           ])
         }
@@ -745,6 +813,7 @@ function Dashboard({
                   'Score',
                   'Attempts',
                   'Last submitted',
+                  'Last activity',
                   'Due',
                   'Status',
                 ].map((x) => (
@@ -780,6 +849,7 @@ function Dashboard({
                   </td>
                   <td>{w.attempts}</td>
                   <td>{w.submitted ? date(w.submitted) : '—'}</td>
+                  <td>{w.lastActivity ? date(w.lastActivity) : '—'}</td>
                   <td>{date(w.due, t.zone)}</td>
                   <td>
                     <strong className="assignment-status" data-status={w.overdue ? 'Overdue' : w.status}>
@@ -848,11 +918,36 @@ export function notifications(data: Data) {
 function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
   const [filter, set] = useState('All');
   const items = notifications(data);
+  const remaining = data.tasks.filter(
+    (t) => !t.archived && t.work[0] && !t.work[0].complete && !t.work[0].pending,
+  );
+  const next = remaining
+    .filter((t) => t.work[0]!.due >= data.now)
+    .sort((a, b) => a.work[0]!.due - b.work[0]!.due);
+  const completed = data.tasks.filter((t) => t.work[0]?.complete).length;
   const tasks = data.tasks.filter(
-    (t) => filter === 'All' || t.work[0]?.status === filter || (filter === 'Overdue' && t.work[0]?.overdue),
+    (t) =>
+      filter === 'All' ||
+      (filter === 'Remaining' && remaining.includes(t)) ||
+      t.work[0]?.status === filter ||
+      (filter === 'Overdue' && t.work[0]?.overdue),
   );
   return (
     <>
+      <section>
+        <h2>Homework overview</h2>
+        <p>
+          Remaining · {remaining.length} | Completed · {completed} | Awaiting review ·{' '}
+          {data.tasks.filter((t) => !t.archived && t.work[0]?.pending).length}
+        </p>
+        <h3>Upcoming deadlines</h3>
+        {next.slice(0, 3).map((t) => (
+          <p key={t.id}>
+            {t.title} · {date(t.work[0]!.due, t.zone)} · {t.optional ? 'Optional' : 'Mandatory'}
+          </p>
+        ))}
+        {!next.length && <p>No upcoming deadlines.</p>}
+      </section>
       <details>
         <summary>Notifications · {items.length}</summary>
         {items.map(({ id, text }) => (
@@ -862,7 +957,7 @@ function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
       <label>
         Status
         <select value={filter} onChange={(e) => set(e.target.value)}>
-          {['All', ...statuses].map((x) => (
+          {['All', 'Remaining', ...statuses].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>

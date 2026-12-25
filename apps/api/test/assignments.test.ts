@@ -131,3 +131,16 @@ it('accepts canonical grading types but rejects incompatible or ambiguous inputs
   expect(() => change({ ...draft, gradingType: 'unknown' })).toThrow();
   expect(() => change({ ...draft, certificationTarget: {} })).toThrow();
 });
+
+it('retains published grades and original cohort after removal and archival', () => {
+  const { t, w, change, b } = fixture('Automatic');
+  act(t, w, { action: 'start', version: 0 }, false, 21, [], true);
+  act(t, w, { action: 'submit', version: 1 }, false, 22, labs, true);
+  const original = structuredClone(w);
+  const id = b.groups[0]!.id;
+  change({ action: 'group', id, name: 'Renamed', members: ['b'] });
+  change({ action: 'archiveGroup', id });
+  expect(t.work).toEqual([original]);
+  expect(summary(t, w, 200)).toMatchObject({ complete: true, score: 100, submitted: 22 });
+  expect(() => change({ action: 'group', id, name: 'Changed', members: [] })).toThrow();
+});

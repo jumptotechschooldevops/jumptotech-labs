@@ -300,6 +300,29 @@ export function assignmentRouter(
   paused: boolean,
 ) {
   const router = Router();
+  // Exact lookup only. Never ship the directory's email addresses or put them in URLs.
+  router.post(
+    '/students/search',
+    asyncRoute(async (req, res) => {
+      res.set('Cache-Control', 'private, no-store');
+      const user = req.user;
+      if (!user || user.source !== 'oidc' || !authorize(user, 'assignments:manage').allowed)
+        return sendError(res, 403, { code: 'DENIED', message: 'Instructor access required.' });
+      const email = req.body?.email;
+      if (
+        !req.is('application/json') ||
+        typeof email !== 'string' ||
+        email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+$/.test(email.trim())
+      )
+        return sendError(res, 400, { code: 'INVALID_EMAIL', message: 'Enter a complete email address.' });
+      const { rows } = await db.query<{ id: string }>(
+        "SELECT user_id::text id FROM users WHERE issuer=$1 AND role='STUDENT' AND lower(email)=lower($2)",
+        [user.issuer, email.trim()],
+      );
+      sendOk(res, { ids: rows.map((r) => assignmentKey(r.id)) });
+    }),
+  );
   const handler = asyncRoute(async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     const user = req.user;
@@ -477,6 +500,12 @@ export function assignmentRouter(
                 changed = row;
               }
               const state = summary(t, w, now);
+              // Staff actions and passes predating publication are not learner activity.
+              let lastActivity = Math.max(w.started ?? 0, state.submitted ?? 0);
+              for (const id of passed)
+                for (const time of records?.get(id) ?? [])
+                  if (time > t.opens && (t.late || time <= state.due))
+                    lastActivity = Math.max(lastActivity, time);
               const links = t.labs.filter(
                 (id, i) => allowed[i] && selected[i] && ready(selected[i]!.provider),
               );
@@ -484,6 +513,7 @@ export function assignmentRouter(
                 ...w,
                 batches: staff ? w.batches : undefined,
                 ...state,
+                lastActivity: lastActivity || undefined,
                 passed,
                 eligible,
                 links,
