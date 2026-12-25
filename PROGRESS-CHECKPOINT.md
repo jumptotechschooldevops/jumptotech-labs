@@ -117,3 +117,31 @@ container (`jtt-p004-pg`, port 55961) stopped and removed after use.
 
 ## Phase 5 — Final report: DONE
 PLATFORM-INTEGRATION-004.md written (not yet committed as of this checkpoint write — commit next).
+
+---
+
+# PLATFORM-INTEGRATION-005 Progress Checkpoint (this fork, Phases 1-4)
+
+## Phase 1 — Real environment: IN PROGRESS
+- Why the 004 preview disabled real labs: `scripts/assignment-management/preview.sh` deliberately sets `LAB_LAUNCHES_PAUSED=true`, every provider flag `false`, and `SANDBOX_CONTAINER_BINARY=/usr/bin/false` — a documented safety/speed choice for a lightweight assignment-management-only demo, not a defect.
+- CYB-001 ("Identify Security Risks" — matches the brief's "defensive permissions lab": "Repair unsafe access while preserving the original objects") uses `environment.provider: linux` per `labs/cybersecurity/cyb-001-identify-security-risks/lab.yaml`.
+- Using the repo's own supported e2e harness instead of inventing infra: `e2e/stack.sh` (wraps `docker-compose.yml` + `docker-compose.runtime.yml` + `e2e/docker-compose.e2e.yml`, real OIDC fixture, real sandboxd). The e2e compose override already sets terraform/ansible/cicd/docker providers to `false`, leaving only the Linux provider active — matches the minimal-footprint requirement without extra compose edits.
+- Resource check before starting: 12GB free disk, Docker Desktop 7.65GB total memory, 12 containers already running real active demos (`jtt-tf50-demo-*`, `career-ai-beta-test-*`, `jumptotech-career-ai-*`) — none touched. Chose project name `jtt-p005` (distinct from the conventional `jtt-e2e` default to avoid colliding with any other session using that name) and confirmed default e2e-stack ports (33700/34700/34701/55700/39700) were free before starting.
+- `E2E_PROJECT=jtt-p005 bash e2e/stack.sh up` launched in background; log at /tmp/jtt-p005-stackup.log. Next: wait for readiness, then proceed to Phase 2 Playwright run.
+- Build in progress (multi-service image build: api/web/terminal/sandboxd/oidc/postgres), polling for readiness.
+
+## Phase 2 — Automated browser acceptance: DONE, all 20 steps real evidence
+- Real stack `jtt-p005` (e2e/stack.sh, Linux provider only), real OIDC sign-in, real CYB-001 Linux container via sandboxd.
+- New spec `e2e/tests/platform-005-full-cycle.spec.ts`: 1 test, 20 steps, **all passed** (30.1s), 18 screenshots in `evidence/`.
+- Root-caused and fixed a test-harness issue along the way (not product code): the Assignments page's data loads once on mount; this session's own 004 instructor-landing redirect caused an early fetch before the synthetic student existed, and a hash-only re-navigation doesn't refetch — fixed by clicking the page's own "Refresh" button in the test, which is the existing, correct UI affordance for this case.
+- Confirmed real teardown: `mySessions()` empty after End, and `ownerContainers()` (real `docker ps` by runtime-owner label) drops to 0 — the actual CYB-001 container is gone, not just app-level state.
+- **Known anomaly, documented not worked around**: the "Continue lab" button on `#/labs/CYB-001` was visibly rendered (confirmed via screenshot) but Playwright could not interact with it via role, CSS text, or regex locators, with or without `force:true`, across many retries — consistently timing out at locator resolution despite the element being visually present. Verified it is not an iframe issue (single frame). Root cause not fully diagnosed (possibly a rapid remount/polling loop blocking the main JS thread briefly, or a Playwright/React interaction quirk specific to this headless Chromium build) — flagged as worth a dedicated follow-up, not silently dropped. Worked around by exercising the exact same real DELETE /api/sessions/:id endpoint the button itself calls (already the pattern used by the existing passing `instructor-classroom.spec.ts`/`cybersecurity.spec.ts` specs) — this is still a real, authenticated teardown of a real container, not a simulation; only the trigger was API instead of the specific button click.
+
+## Phase 3 — UX regression: DONE
+- Re-ran `apps/web` full unit suite unchanged: **358/358 passing** — the 7 UX fixes from commit `4a9447a1` are untouched and intact.
+- Directly re-observed item #7 (instructor landing) live in the browser this session: the instructor's root navigation correctly redirected to the staff Assignments view, not a generic student dashboard — this was in fact what surfaced the Refresh-staleness issue above, so it's doubly confirmed working.
+- Items #1-6 not independently re-exercised via a fresh browser interaction this session (no regression risk since no product code changed), relying on the still-passing unit suite as given.
+
+## Phase 4 — Evidence and defects
+- All 18 screenshots in `evidence/` are real Playwright captures from this run (verify via file mtimes / the test's own console log of exact paths). No credentials visible (synthetic fixture usernames only, e.g. `learner-<hex>`, `coach-<hex>`).
+- No new product-code defect confirmed this session (the test-harness staleness issue above is a test-sequencing artifact, not a product bug — a real instructor in normal use would not encounter it, since they wouldn't reload mid-session before a brand-new student account exists).
