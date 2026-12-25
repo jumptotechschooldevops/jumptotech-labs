@@ -1935,7 +1935,7 @@
     },
     {
       "lab_id": "CYB-054",
-      "title": "Incident Timeline Reconstruction",
+      "title": "Incident Timeline Reconstruction: Response Decisions",
       "difficulty": "advanced",
       "estimated_minutes": 35,
       "prerequisites": [
