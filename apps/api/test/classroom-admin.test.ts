@@ -143,7 +143,7 @@ async function start(h: Harness, lab: string, who: string): Promise<string> {
   return res.body.data.session.sessionId as string;
 }
 
-const READS = ['/api/admin/classroom', '/api/admin/labs', '/api/admin/students?q=am', '/api/admin/sessions/sess-00000000'];
+const READS = ['/api/admin/cyber-materials/debrief', '/api/admin/classroom', '/api/admin/labs', '/api/admin/students?q=am', '/api/admin/sessions/sess-00000000'];
 
 describe('who may use the classroom view', () => {
   let h: Harness;

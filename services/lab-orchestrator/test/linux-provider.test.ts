@@ -214,6 +214,22 @@ describe('lab baseline seeding', () => {
     expect(JSON.stringify(write?.request.argv)).not.toContain('#!');
   });
 
+  it.each(['exit', 'timeout', 'unavailable'])('blocks student access if seed cleanup fails (%s)', async failure => {
+    const lab = await loadLabDefinition(LINUX_003);
+    const runtime = new FakeContainerRuntime();
+    const exec = runtime.exec.bind(runtime);
+    runtime.exec = async (ref, request) => {
+      if (request.argv[0] === '/bin/rm' && request.argv.includes('/opt/jumptotech/seed')) {
+        if (failure === 'unavailable') throw new Error('Runtime unavailable');
+        return { exitCode: failure === 'exit' ? 1 : 0, timedOut: failure === 'timeout', stdout: '', stderr: '' };
+      }
+      return exec(ref, request);
+    };
+    const result = await new LinuxLabProvider({ runtime }).create(contextFor(lab));
+    expect(result.ok).toBe(false);
+    expect(result.error?.code).toBe('SETUP_FAILED');
+  });
+
   it('clears the seed directory even when a script fails', async () => {
     const lab = await loadLabDefinition(LINUX_003);
     const runtime = new FakeContainerRuntime({

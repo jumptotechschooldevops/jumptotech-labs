@@ -7,6 +7,7 @@
  * socket, `operator.ts`) or in the api log.
  *
  * ```text
+ *   GET  /api/admin/cyber-materials/:id   optional, OIDC staff only, private plain text
  *   GET  /api/admin/classroom              capacity, can labs start, runtimes,
  *                                          every live lab, recently finished
  *                                          ones, and the last hour's problems
@@ -28,7 +29,7 @@
  * own End Lab goes through, which grants it cross-user to ADMIN only.
  * INSTRUCTOR stays read-only, as `policy.ts` designed it.
  *
- * ## What it never serves
+ * ## What the classroom telemetry endpoints never serve
  *
  * A terminal, a terminal token, a credential, a kubeconfig, a command, terminal
  * output, a requirement's expected value, or a provider's words. Events carry
@@ -53,6 +54,7 @@ import {
 import { studentIdForUser, type ProgressService } from '@jumptotech/progress';
 import { silentLogger, type Logger } from '@jumptotech/observability';
 
+import { readInstructorMaterial } from '../cyberMaterials.js';
 import { asyncRoute, sendError, sendOk } from '../http.js';
 import { authorize } from '../auth/policy.js';
 import { requestId, type AuthAuditLogger } from '../auth/middleware.js';
@@ -117,6 +119,20 @@ function studentRef(userId: string | undefined, directory: Map<string, Authentic
 
 export function createAdminRoutes(deps: AdminRoutesDeps): Router {
   const router = Router();
+  router.get('/cyber-materials/:id', asyncRoute(async (req, res) => {
+    res.set({ 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; sandbox" });
+    if (req.user?.source !== 'oidc' || !authorize(req.user, 'assignments:manage').allowed) {
+      res.sendStatus(403);
+      return;
+    }
+    const text = await readInstructorMaterial(String(req.params.id)).catch(() => undefined);
+    if (text === undefined) {
+      res.sendStatus(404);
+      return;
+    }
+    res.type('text/plain').send(text);
+  }));
   const obs = deps.obs ?? silentLogger();
   const now = () => deps.now?.() ?? Date.now();
 

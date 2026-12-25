@@ -1579,13 +1579,14 @@ export class ContainerLabProvider implements LabProvider {
     } finally {
       // Whatever happened above, nothing a lab shipped stays on disk where a
       // student could read it.
-      await this.#runtime
-        .exec(ref, {
-          argv: ['/bin/rm', '-rf', '--', SEED_DIR],
-          user: 'root',
-          workdir: '/',
-        })
-        .catch(() => undefined);
+      const cleanup = await this.#runtime.exec(ref, {
+        argv: ['/bin/rm', '-rf', '--', SEED_DIR],
+        user: 'root',
+        workdir: '/',
+      });
+      if (cleanup.timedOut || cleanup.exitCode !== 0) {
+        throw new Error('Could not remove private setup files before student access');
+      }
     }
   }
 

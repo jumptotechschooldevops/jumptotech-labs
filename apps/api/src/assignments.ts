@@ -1,3 +1,4 @@
+import { materialsEnabled } from './cyberMaterials.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { reviewEvidence, rubricFor, technicalRubric } from './assignmentEvidence.js';
 import { authorize } from './auth/policy.js';
@@ -569,6 +570,7 @@ export function assignmentRouter(
         }
         return {
           staff,
+          ...(staff && materialsEnabled() ? { cyberMaterials: true } : {}),
           students: staff ? students : [],
           groups: staff ? (own?.groups ?? []) : [],
           revision: staff ? (own?.revision ?? 0) : 0,

@@ -1,7 +1,7 @@
 import { classroomTemplates } from '../lib/classroomTemplates';
 import { assignmentMetrics, classroomReport } from '../lib/assignmentMetrics';
 import { useState, useEffect, useRef, type FormEvent } from 'react';
-import { request } from '../lib/api';
+import { API_URL, request } from '../lib/api';
 import { previewLink } from '../lib/localPreview';
 import { downloadRoster } from '../lib/assignmentCsv';
 import { date, instant, local, zones } from '../lib/assignmentTime';
@@ -54,6 +54,7 @@ type Task = {
 };
 type Data = {
   staff: boolean;
+  cyberMaterials?: boolean;
   students: { id: string; name: string; active: boolean }[];
   groups: Group[];
   tasks: Task[];
@@ -1159,6 +1160,17 @@ export default function Assignments() {
         <fieldset disabled={busy} className="body">
           {data.staff ? (
             <>
+              {data.cyberMaterials && (
+                <details>
+                  <summary>Cybersecurity · instructor materials</summary>
+                  <ul>
+                    {Object.entries({ first: 'First assignment guide', guide: 'Teaching guide',
+                      rubric: 'Shift rubric', debrief: 'Instructor debrief' }).map(([id, title]) => (
+                      <li key={id}><a href={API_URL + '/api/admin/cyber-materials/' + id} target="_blank" rel="noreferrer">{title}</a></li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               <nav aria-label="Assignment management">
                 {['Overview', 'Batches', 'Assignments'].map((x) => (
                   <button

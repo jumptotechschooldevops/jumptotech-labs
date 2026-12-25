@@ -1,13 +1,9 @@
-/// <reference types="vitest" />
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-// The host-execution guard lives outside this workspace, so the repository root
-// has to be on the allow list. Vite infers it when it can; under a relative
-// `--root` it cannot, and loading the guard is refused rather than the suite
-// running unguarded. Naming it changes nothing about what vite serves normally.
+// Test-only imports outside the web application belong in vitest.config.ts.
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 export default defineConfig({
@@ -17,8 +13,10 @@ export default defineConfig({
     port: Number(process.env.WEB_PORT ?? 3000),
     strictPort: true,
     fs: {
-      allow: process.env.CERT_LOCAL === '1' ? [fileURLToPath(new URL('.', import.meta.url)), repositoryRoot + 'node_modules'] : [repositoryRoot],
-      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/content/terraform-certification/**', '**/docs/terraform-certification/**'],
+      allow: [fileURLToPath(new URL('.', import.meta.url)), repositoryRoot + 'node_modules'],
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/content/**',
+        '**/docs/**', '**/labs/**', '**/scripts/**', '**/e2e/**', '**/services/**',
+        '**/apps/api/**', '**/test/**', '**/test-support/**'],
     },
     // Docker Desktop bind mounts do not always deliver inotify events.
     watch: { usePolling: true, interval: 300 },
@@ -69,14 +67,6 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
-  },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    include: ['test/**/*.test.{ts,tsx}'],
-    // PLATFORM-006: the host-execution guard. The UI suite has no business
-    // starting a process, and this is what proves it rather than assuming it.
-    setupFiles: ['../../test-support/vitest.setup.ts', './test/rtl-setup.ts'],
+    sourcemap: false,
   },
 });

@@ -3,11 +3,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import Assignments from '../src/pages/Assignments';
 import { request } from '../src/lib/api';
 
-vi.mock('../src/lib/api', () => ({ request: vi.fn() }));
+vi.mock('../src/lib/api', () => ({ request: vi.fn(), API_URL: '' }));
 afterEach(cleanup);
 
 const labs = ['CYB-056', 'CYB-057', 'CYB-058'];
-function dashboard(passed: string[]) {
+function dashboard(passed: string[], cyberMaterials = false) {
   const technical = passed.map((lab, i) => ({ lab, checks: 7, citations: ['match', 'review', 'missing'][i] }));
   const work = {
     student: 'synthetic', passed: labs, due: 20000, attempts: 1, pending: true, eligible: true,
@@ -15,7 +15,7 @@ function dashboard(passed: string[]) {
     history: [{ kind: 'submit', time: 2000, passed, technical, text: 'Synthetic evidence' }],
   };
   vi.mocked(request).mockResolvedValueOnce({
-    staff: true, students: [{ id: 'synthetic', name: 'Demo' }], groups: [], now: 3000,
+    staff: true, cyberMaterials, students: [{ id: 'synthetic', name: 'Demo' }], groups: [], now: 3000,
     labs: labs.map(id => ({ id, track: 'cybersecurity', title: id, auto: false })),
     tasks: [{ id: 'exercise', title: 'Interview', mode: 'Hybrid', labs, pass: 80, published: true, work: [work] }],
   });
@@ -39,4 +39,13 @@ it('later passes cannot unlock approval for an incomplete submission', async () 
   fireEvent.click(await screen.findByText(/Demo · Individual · Interview/));
   expect(screen.getByText(/Technical evidence is missing/)).toBeTruthy();
   expect(screen.queryByText('Approve completion')).toBeNull();
+});
+
+it('shows only the four authenticated material links when private storage is enabled', async () => {
+  dashboard(labs, true);
+  fireEvent.click(await screen.findByText('Cybersecurity · instructor materials'));
+  const links = document.querySelectorAll('a[href^="/api/admin/cyber-materials/"]');
+  expect(Array.from(links, link => link.getAttribute('href')?.split('/').pop()))
+    .toEqual(['first', 'guide', 'rubric', 'debrief']);
+  expect(document.querySelector('a[href*="/docs/"]')).toBeNull();
 });
