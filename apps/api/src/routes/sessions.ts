@@ -69,7 +69,9 @@ export interface RouteMetrics {
   common: CommonMetrics;
 }
 
+import { captureEvidence } from '../assignmentEvidence.js';
 export interface SessionRoutesDeps {
+  assignmentDb?: import('@jumptotech/progress').PostgresDatabase;
   registry: LabRegistry;
   sessions: SessionManager;
   /**
@@ -802,6 +804,13 @@ export function createSessionRoutes(deps: SessionRoutesDeps): Router {
         log(`opened missing attempt ${opened.attemptId} for session ${session.sessionId} at check`);
         return progress.recordCheck(session.sessionId, result.passed);
       });
+    }
+
+    if (deps.assignmentDb && outcome?.newlyCompleted && result.passed && lab.track === 'cybersecurity') {
+      const db = deps.assignmentDb;
+      const attemptId = outcome.attempt.attemptId;
+      await record(log, 'record assignment evidence', () =>
+        captureEvidence(db, lab, attemptId, session.sessionId, result.checks));
     }
 
     // A failing lab is a successful *check*: HTTP 200 with passed:false.

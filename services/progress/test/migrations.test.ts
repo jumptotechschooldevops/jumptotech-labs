@@ -37,6 +37,8 @@ describe('migration files', () => {
       '010_billing',
       '011_certification',
       '012_assignments',
+      '013_assignment_evidence',
+      '014_assignment_exams',
     ]);
     for (const migration of migrations) {
       expect(migration.checksum, migration.version).toMatch(/^[0-9a-f]{64}$/);

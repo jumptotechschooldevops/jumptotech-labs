@@ -104,7 +104,7 @@ Follow production-host-readiness.md §21. What decides the route back:
 - `prod up --wait` exiting non-zero **is** the health failure. The smoke's
   `release.commit` then confirms which commit each service reports.
 
-Migration 012 is additive (assignment books and audit only). Returning to 011 requires an explicit newer-schema override. 011 is additive and creates only certification_progress. Returning to 010 with that table retained requires an explicit newer-schema override. This does not permit crossing 010. 001–009 are additive — new tables, columns and indexes, a backfill
+Migration 014 is additive (assigned exam ledger only). Returning to 013 requires explicit newer-schema approval. 013 is additive (assignment evidence only). Returning to 012 requires explicit newer-schema approval. 012 is additive (assignment books and audit only). Returning to 011 requires an explicit newer-schema override. 011 is additive and creates only certification_progress. Returning to 010 with that table retained requires an explicit newer-schema override. This does not permit crossing 010. 001–009 are additive — new tables, columns and indexes, a backfill
 of one new column, a widened `CHECK`, a sequence-defaulted `shell_uid` column
 (007) and defaulted `kind`/`plan_id` columns (009). None drops or rewrites data,
 so the data-loss risk of a rollback is only what was written after the backup.

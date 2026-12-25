@@ -7,7 +7,12 @@ fi
 cd "$(dirname "$0")/../.."
 base=45930
 export TERRAFORM_PROVIDER_ENABLED=false
-if [[ ${1:-} == --cross-track ]]; then
+apiRoot=$PWD
+if [[ ${1:-} == --cyber ]]; then
+ base=45960
+ apiRoot=$(bash scripts/assignment-management/cyber-snapshot.sh)
+ echo "Pinned API and lab snapshot $apiRoot"
+elif [[ ${1:-} == --cross-track ]]; then
  base=45940
  export TERRAFORM_PROVIDER_ENABLED=true TERRAFORM_SANDBOX_IMAGE=jumptotech/lab-terraform:latest
 fi
@@ -56,7 +61,7 @@ export SANDBOX_CONTAINER_BINARY="$(command -v docker)"
 export OBSERVABILITY_SCRAPE_TOKEN=$(openssl rand -hex 32) TERMINAL_SESSION_SECRET=$(openssl rand -hex 32) INTERNAL_SERVICE_SECRET=$(openssl rand -hex 32)
 node e2e/oidc-provider/server.mjs >"$dir/idp.log" 2>&1 &
 pids="$!"
-node --import tsx apps/api/src/index.ts >"$dir/api.log" 2>&1 &
+node --import tsx "$apiRoot/apps/api/src/index.ts" >"$dir/api.log" 2>&1 &
 api=$!
 pids="$pids $api"
 for i in {1..70}; do

@@ -21,7 +21,7 @@ run_suite(){
  tail -7 "$dir/$name.log"
 }
 run_suite progress npm test -w services/progress -- --maxWorkers=1
-run_suite api npm test -w apps/api -- assignments certification authorization.test authentication.test --maxWorkers=1
+run_suite api npm test -w apps/api -- assignments certification authorization.test authentication.test progress-api.test progress-persistence-integration session-events-persistence-integration session-guard-store-failure student-session-resume --maxWorkers=1
 unset TEST_DATABASE_URL RUN_DB_TESTS
 run_suite guard npm test -w services/progress -- host-execution-guard
 run_suite web npm test -w apps/web -- --maxWorkers=2

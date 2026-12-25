@@ -1,14 +1,15 @@
 import { chromium } from 'playwright';
 const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true, headless: false });
 const ctx = await browser.newContext({ viewport: null });
-const url = 'http://127.0.0.1:45911/#/assignments';
+const cyber = process.argv.includes('--cyber');
+const url = cyber ? 'http://127.0.0.1:45961/#/assignments' : 'http://127.0.0.1:45911/#/assignments';
 await ctx.route('**/*', (r) =>
-  [
+  (cyber ? ['http://127.0.0.1:45961','http://127.0.0.1:45963'] : [
     'http://127.0.0.1:45911',
     'http://127.0.0.1:45913',
     'http://127.0.0.1:45871',
     'http://127.0.0.1:45873',
-  ].includes(new URL(r.request().url()).origin)
+  ]).includes(new URL(r.request().url()).origin)
     ? r.continue()
     : r.abort(),
 );
@@ -19,6 +20,18 @@ await overview.locator('#username').fill('coach');
 await overview.locator('#username').press('Enter');
 await overview.getByRole('heading', { name: 'Instructor Dashboard' }).waitFor();
 async function show() {
+  if (cyber) {
+    const plans = await ctx.newPage();
+    await plans.goto(url);
+    await plans.getByRole('button', {name:'Assignments',exact:true}).click();
+    await plans.getByText('Cybersecurity classroom templates',{exact:true}).click();
+    await plans.getByRole('button',{name:'Use plan · Windows Security'}).waitFor();
+    await overview.getByText('Group progress and weekly activity',{exact:true}).click();
+    await overview.bringToFront();
+    console.log('Cybersecurity dashboard and templates ready');
+    await overview.waitForEvent('close',{timeout:0});
+    return;
+  }
   for (const tab of ['Batches', 'Assignments', 'New assignment']) {
     const p = await ctx.newPage();
     await p.goto(url);

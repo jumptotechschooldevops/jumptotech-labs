@@ -1,4 +1,5 @@
-import { assignmentMetrics } from '../lib/assignmentMetrics';
+import { classroomTemplates } from '../lib/classroomTemplates';
+import { assignmentMetrics, classroomReport } from '../lib/assignmentMetrics';
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { request } from '../lib/api';
 import { previewLink } from '../lib/localPreview';
@@ -53,7 +54,7 @@ type Data = {
   groups: Group[];
   tasks: Task[];
   revision: number;
-  labs: { id: string; title: string; track: string; auto: boolean }[];
+  labs: { id: string; title: string; track: string; topic?: string; grading?: string; auto: boolean }[];
   now: number;
 };
 type Command = Record<string, unknown>;
@@ -275,7 +276,16 @@ function Editor({
           items={data.labs.map((l) => ({
             id: l.id,
             track: l.track,
-            name: [l.track, l.id, l.title, l.auto ? 'Auto eligible' : 'Review required'].join(' · '),
+            name: [
+              l.track,
+              l.id,
+              l.title,
+              l.auto
+                ? 'Auto eligible'
+                : l.grading === 'Instructor'
+                  ? 'Worksheet · instructor review'
+                  : 'Partial checks · review required',
+            ].join(' · '),
           }))}
           selected={task.labs}
         />
@@ -505,6 +515,7 @@ function Dashboard({
         (filter === 'All' || r.w.status === filter || (filter === 'Overdue' && r.w.overdue)),
     );
   const { people, records, done, average, grade, graded } = assignmentMetrics(rows);
+  const report = classroomReport(rows, data.labs, data.now);
   const breakdown = new Map<string, { passed: number; total: number }>();
   for (const { w, t } of rows)
     for (const id of t.labs) {
@@ -641,6 +652,43 @@ function Dashboard({
           .map(([id, n]) => id + ' (' + n + ')')
           .join(', ') || 'No data'}
       </p>
+      <details>
+        <summary>Group progress and weekly activity</summary>
+        <h3>Group completion</h3>
+        <p>
+          Completed records divided by assignments to each batch at publication. A shared assignment counts
+          once per batch.
+        </p>
+        {report.groups.map(([name, g]) => (
+          <p key={name}>
+            {name} · {g.done}/{g.total} completed · {percent(g.done, g.total)}
+          </p>
+        ))}
+        {!report.groups.length && <p>No matching batch assignments.</p>}
+        <h3>Topics needing practice</h3>
+        <p>
+          Missing passes on the latest submission, ranked by share of required labs. A missing pass may mean
+          the lab was never attempted.
+        </p>
+        {report.gaps.slice(0, 5).map(([topic, g]) => (
+          <p key={topic}>
+            {topic} · {g.missing}/{g.total} missing · {percent(g.missing, g.total)}
+          </p>
+        ))}
+        {!report.gaps.length && <p>No missing passes recorded on submissions.</p>}
+        <h3>Weekly activity</h3>
+        <p>
+          Weeks start Monday UTC. Counts include repeat submissions and instructor decisions for the current
+          filters.
+        </p>
+        {report.weeks.map((w) => (
+          <p key={w.week}>
+            {w.week} · Students {w.learners} · Submissions {w.submissions} · Revisions {w.revisions} ·
+            Instructor approvals {w.approvals}
+          </p>
+        ))}
+        {!report.weeks.length && <p>No submissions or decisions yet.</p>}
+      </details>
       <details>
         <summary>Lab completion breakdown</summary>
         {[...breakdown].map(([id, c]) => (
@@ -1018,6 +1066,31 @@ export default function Assignments() {
               ) : (
                 <>
                   <button onClick={() => open({})}>New assignment</button>
+                  <details>
+                    <summary>Cybersecurity classroom templates</summary>
+                    <p>
+                      Choose a plan, then add recipients and a deadline. Draft plans require additional
+                      catalog labs.
+                    </p>
+                    <div className="ag">
+                      {classroomTemplates(data.labs).map(({ available, ...plan }) => (
+                        <section key={plan.title}>
+                          <h3>{plan.title}</h3>
+                          <p>{plan.instructions}</p>
+                          <p>
+                            {plan.mode} · {plan.labs.join(', ') || 'No verified catalog IDs yet'}
+                          </p>
+                          {available ? (
+                            <button onClick={() => open({ ...plan, pass: 100, prior: false, limit: 0 })}>
+                              Use plan · {plan.title}
+                            </button>
+                          ) : (
+                            <strong>Draft · unavailable</strong>
+                          )}
+                        </section>
+                      ))}
+                    </div>
+                  </details>
                   {data.tasks.length > 0 && (
                     <details>
                       <summary>Reusable assignment templates</summary>

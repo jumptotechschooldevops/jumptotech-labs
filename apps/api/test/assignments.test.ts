@@ -104,3 +104,30 @@ it('keeps optional practice out of overdue and still enforces its deadline', () 
   t.optional = true;
   expect(summary(t, w, 101)).toMatchObject({ overdue: false, available: false });
 });
+
+it('revalidates the rubric before publication and submission, preserving frozen grades', () => {
+  const { b, draft } = fixture();
+  const reviewed = new Set(['CYB-004']);
+  const create = { ...draft, groups: [], mode: 'Automatic', labs: ['CYB-004'] };
+  edit(b, create, ['a'], create.labs, 10, reviewed);
+  const t = b.tasks.at(-1)!;
+  const publish = { action: 'publish', id: t.id };
+  expect(() => edit(b, publish, ['a'], create.labs, 12)).toThrow(/grading/);
+  edit(b, publish, ['a'], create.labs, 12, reviewed);
+  const w = t.work[0]!;
+  act(t, w, { action: 'start', version: 0 }, false, 20, [], true, reviewed);
+  const submit = { action: 'submit', version: 1, verified: true, passed: create.labs };
+  expect(() => act(t, w, submit, false, 21, create.labs, true)).toThrow(/rubric/);
+  act(t, w, submit, false, 22, [], true, reviewed);
+  expect(summary(t, w, 23)).toMatchObject({ score: 0, complete: false });
+  act(t, w, { action: 'submit', version: 2 }, false, 24, create.labs, true, reviewed);
+  expect(summary(t, w, 25)).toMatchObject({ score: 100, complete: true });
+});
+it('accepts canonical grading types but rejects incompatible or ambiguous inputs', () => {
+  const { change, draft, b } = fixture();
+  change({ ...draft, mode: undefined, gradingType: 'INSTRUCTOR_REVIEW_REQUIRED' });
+  expect(b.tasks.at(-1)?.mode).toBe('Instructor');
+  expect(() => change({ ...draft, gradingType: 'FULLY_AUTOMATED' })).toThrow();
+  expect(() => change({ ...draft, gradingType: 'unknown' })).toThrow();
+  expect(() => change({ ...draft, certificationTarget: {} })).toThrow();
+});

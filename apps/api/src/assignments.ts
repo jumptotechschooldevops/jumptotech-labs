@@ -1,4 +1,5 @@
 import { randomUUID, createHash } from 'node:crypto';
+import { rubricFor } from './assignmentEvidence.js';
 import { authorize } from './auth/policy.js';
 import { Router } from 'express';
 import { studentIdForUser, type PostgresDatabase } from '@jumptotech/progress';
@@ -8,7 +9,15 @@ import { asyncRoute, sendError, sendOk } from './http.js';
 import { labStartability } from './routes/learning-paths.js';
 
 type Group = { id: string; name: string; members: string[]; archived: boolean };
-type Event = { kind: string; time: number; text: string; score?: number; passed?: string[]; reason?: string };
+type Event = {
+  verified?: boolean;
+  kind: string;
+  time: number;
+  text: string;
+  score?: number;
+  passed?: string[];
+  reason?: string;
+};
 type Work = {
   student: string;
   batches?: string[];
@@ -58,12 +67,17 @@ function list(v: unknown, allowed: string[]) {
   valid(Array.isArray(v) && v.length <= 500 && v.every((x) => allowed.includes(x)));
   return [...new Set<string>(v)];
 }
-const key = (id: string) =>
+export const assignmentKey = (id: string) =>
   createHash('sha256')
     .update('assignment:' + id)
     .digest('hex');
 // Expand only after verifying that PASS covers the complete exercise.
 const trusted = new Set(['LINUX-001', 'LINUX-002', 'LINUX-003']);
+export const gradingTypes = new Map([
+  ['Automatic', 'FULLY_AUTOMATED'],
+  ['Hybrid', 'HYBRID'],
+  ['Instructor', 'INSTRUCTOR_REVIEW_REQUIRED'],
+]);
 export function summary(t: Task, w: Work, now: number) {
   const due = w.extension ?? t.due;
   const attempts = w.history.filter((e) => e.kind === 'submit');
@@ -73,7 +87,9 @@ export function summary(t: Task, w: Work, now: number) {
   const complete =
     grade?.kind === 'approve' ||
     ((grade?.kind === 'override' ||
-      (grade?.kind === 'submit' && t.mode === 'Automatic' && t.labs.every((l) => trusted.has(l)))) &&
+      (grade?.kind === 'submit' &&
+        t.mode === 'Automatic' &&
+        (grade.verified === true || t.labs.every((l) => trusted.has(l))))) &&
       (score ?? 0) >= t.pass);
   const pending = grade?.kind === 'submit' && t.mode !== 'Automatic';
   const overdue = now > due && !complete && !pending && !t.optional;
@@ -112,7 +128,14 @@ export function summary(t: Task, w: Work, now: number) {
     available,
   };
 }
-export function edit(book: Book, c: Input, students: string[], catalog: string[], now: number) {
+export function edit(
+  book: Book,
+  c: Input,
+  students: string[],
+  catalog: string[],
+  now: number,
+  automatic: ReadonlySet<string> = trusted,
+) {
   const { action, id } = c;
   if (action === 'group' || action === 'archiveGroup') {
     const g = book.groups.find((x) => x.id === id);
@@ -136,10 +159,14 @@ export function edit(book: Book, c: Input, students: string[], catalog: string[]
   if (action === 'save') {
     valid(id === undefined || (t && !t.published && !t.archived));
     const labs = list(c.labs, catalog);
-    const mode = line(c.mode);
+    const type = c.gradingType === undefined ? undefined : line(c.gradingType);
+    const mapped = [...gradingTypes].find(([, value]) => value === type)?.[0];
+    valid(type === undefined || (mapped && (c.mode === undefined || c.mode === mapped)));
+    const mode = line(mapped ?? c.mode);
+    valid(c.certificationTarget === undefined);
     valid(labs.length && ['Automatic', 'Hybrid', 'Instructor'].includes(mode));
     valid(
-      mode !== 'Automatic' || labs.every((l) => trusted.has(l)),
+      mode !== 'Automatic' || labs.every((l) => automatic.has(l)),
       'Select Hybrid or Instructor for review-only labs.',
     );
     const zone = c.zone ?? 'America/Chicago';
@@ -184,6 +211,10 @@ export function edit(book: Book, c: Input, students: string[], catalog: string[]
     return;
   }
   valid(action === 'publish' && !t.published && t.labs.every((l) => catalog.includes(l)));
+  valid(
+    t.mode !== 'Automatic' || t.labs.every((l) => automatic.has(l)),
+    'Review the grading mode before publishing.',
+  );
   t.opens = Math.max(now, t.opens);
   valid(t.due > t.opens, 'Update the deadline before publishing.');
   const audience = new Set(t.students);
@@ -214,6 +245,7 @@ export function act(
   now: number,
   passed: string[],
   eligible: boolean,
+  automatic: ReadonlySet<string> = trusted,
 ) {
   const s = summary(t, w, now);
   valid(!t.archived && t.published && c.version === w.version, 'This record changed. Refresh to continue.');
@@ -244,12 +276,15 @@ export function act(
       w.started = now;
     } else {
       valid(kind === 'submit' && w.started && c.score === undefined);
+      const verified = t.mode === 'Automatic' && t.labs.every((id) => automatic.has(id));
+      valid(t.mode !== 'Automatic' || verified, 'The grading rubric changed. Contact the instructor.');
       const score = Math.floor((100 * passed.length) / t.labs.length);
       w.history.push({
         kind,
         time: now,
         text: line(c.text ?? '', 4000, 0),
         passed,
+        verified,
         score: t.mode === 'Instructor' ? undefined : score,
       });
     }
@@ -271,7 +306,7 @@ export function assignmentRouter(
     if (!user || user.source !== 'oidc' || !['ADMIN', 'INSTRUCTOR', 'STUDENT'].includes(user.role))
       return sendError(res, 403, { code: 'DENIED', message: 'Sign in with your school account.' });
     const staff = authorize(user, 'assignments:manage').allowed,
-      self = key(user.userId);
+      self = assignmentKey(user.userId);
     const write = req.method === 'POST';
     try {
       const c: Input = write ? req.body : {};
@@ -283,10 +318,44 @@ export function assignmentRouter(
         if (!staff)
           valid(['start', 'submit'].includes(c.action) && c.student === undefined && c.score === undefined);
       }
+      const automatic = new Set(trusted);
+      const rubrics = new Map<string, string>();
       const labs = registry
         .list()
         .filter((l) => l.id !== 'TF-014')
-        .map(({ id, title, track, provider }) => ({ id, title, track, provider, auto: trusted.has(id) }));
+        .map(({ id, title, track, provider, topicTitle }) => {
+          const rubric = track === 'cybersecurity' ? rubricFor(registry.get(id)) : undefined;
+          if (rubric) {
+            rubrics.set(id, rubric);
+            automatic.add(id);
+          }
+          const grading = automatic.has(id)
+            ? 'Automatic'
+            : track === 'cybersecurity' &&
+                [
+                  'CYB-002',
+                  'CYB-003',
+                  'CYB-006',
+                  'CYB-011',
+                  'CYB-013',
+                  'CYB-015',
+                  'CYB-016',
+                  'CYB-017',
+                  'CYB-019',
+                ].includes(id)
+              ? 'Instructor'
+              : 'Partial';
+          return {
+            id,
+            title,
+            track,
+            provider,
+            topic: topicTitle,
+            auto: automatic.has(id),
+            grading,
+            gradingType: gradingTypes.get(grading === 'Partial' ? 'Hybrid' : grading),
+          };
+        });
       const ready = staff || paused ? () => false : await labStartability(sessions).catch(() => () => false);
       const result = await db.transaction(async (tx) => {
         const people = staff
@@ -297,10 +366,10 @@ export function assignmentRouter(
               )
             ).rows
           : [{ id: user.userId, name: 'Me', active: true }];
-        const ids = new Map(people.map((p) => [key(p.id), p.id]));
+        const ids = new Map(people.map((p) => [assignmentKey(p.id), p.id]));
         const students: Directory[] = people.map((p) => ({
-          id: key(p.id),
-          name: p.name || 'Learner ' + key(p.id).slice(0, 6),
+          id: assignmentKey(p.id),
+          name: p.name || 'Learner ' + assignmentKey(p.id).slice(0, 6),
           active: p.active,
         }));
         if (staff && write)
@@ -332,6 +401,7 @@ export function assignmentRouter(
             [...ids.keys()],
             labs.map((l) => l.id),
             now,
+            automatic,
           );
           own.revision++;
           changed = books[0];
@@ -354,11 +424,19 @@ export function assignmentRouter(
             .filter((uid): uid is string => !!uid),
         );
         if (audienceIds.size) {
-          const evidence = await tx.query<{ student_id: string; lab_id: string; completed: Date }>(
-            "SELECT student_id,lab_id,completed_at completed FROM lab_attempts WHERE student_id=ANY($1::text[]) AND status='PASSED' AND check_count>0 AND session_id IS NOT NULL AND completed_at <= $2",
+          const evidence = await tx.query<{
+            student_id: string;
+            lab_id: string;
+            track: string;
+            rubric: string | null;
+            completed: Date;
+          }>(
+            "SELECT student_id,lab_id,track,rubric,completed_at completed FROM lab_attempts LEFT JOIN assignment_evidence USING(attempt_id) WHERE student_id=ANY($1::text[]) AND status='PASSED' AND check_count>0 AND session_id IS NOT NULL AND completed_at <= $2",
             [[...audienceIds].map(studentIdForUser), new Date(now)],
           );
           for (const r of evidence.rows) {
+            const expected = rubrics.get(r.lab_id);
+            if (expected && (r.rubric !== expected || r.track !== 'cybersecurity')) continue;
             if (!progress.has(r.student_id)) progress.set(r.student_id, new Map());
             const byLab = progress.get(r.student_id)!;
             if (!byLab.has(r.lab_id)) byLab.set(r.lab_id, []);
@@ -368,6 +446,8 @@ export function assignmentRouter(
         const used = new Set<string>();
         for (const row of books)
           for (const t of row.book.tasks) {
+            // Exam targets must never pass through lab submission or empty-array grading.
+            if (!t.labs.length || 'certificationTarget' in t) continue;
             const work = [];
             for (const w of t.work) {
               if (!staff && w.student !== self) continue;
@@ -393,7 +473,7 @@ export function assignmentRouter(
                           ),
                     );
               if (write && !structural && t.id === c.id && (!staff || w.student === c.student)) {
-                act(t, w, c, staff, now, passed, eligible);
+                act(t, w, c, staff, now, passed, eligible, automatic);
                 changed = row;
               }
               const state = summary(t, w, now);
@@ -412,7 +492,13 @@ export function assignmentRouter(
             }
             if (staff || work.length) {
               t.labs.forEach((id) => used.add(id));
-              tasks.push({ ...t, groups: staff ? t.groups : [], students: staff ? t.students : [], work });
+              tasks.push({
+                ...t,
+                gradingType: gradingTypes.get(t.mode),
+                groups: staff ? t.groups : [],
+                students: staff ? t.students : [],
+                work,
+              });
             }
           }
         if (write) {

@@ -1,14 +1,17 @@
 import { chromium } from 'playwright';
 import { mkdir, readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+const cyber = process.argv.includes('--cyber');
 const cross = process.argv.includes('--cross-track');
-const issuer = cross ? 'http://127.0.0.1:45943' : 'http://127.0.0.1:45933';
-const origin = cross ? 'http://127.0.0.1:45941' : 'http://127.0.0.1:45931',
+const issuer = cyber ? 'http://127.0.0.1:45963' : cross ? 'http://127.0.0.1:45943' : 'http://127.0.0.1:45933';
+const origin = cyber ? 'http://127.0.0.1:45961' : cross ? 'http://127.0.0.1:45941' : 'http://127.0.0.1:45931',
   api = origin + '/api/assignments',
   url = origin + '/#/assignments';
-const dir = cross
-  ? 'docs/assignment-management/screenshots/005'
-  : 'docs/assignment-management/screenshots/004';
+const dir = cyber
+  ? 'docs/assignment-management/screenshots/006/forty'
+  : cross
+    ? 'docs/assignment-management/screenshots/005'
+    : 'docs/assignment-management/screenshots/004';
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: !process.argv.includes('--review'),
@@ -134,7 +137,38 @@ async function verifyDashboard() {
   await shot(student, 'status');
   console.log('PASS student status, scores, progress bars and both lab links');
 }
-if (cross) {
+if (cyber && process.argv.includes('--verify-ui')) {
+  try {
+    const coach = await login('coach');
+    const learner = await login('student-one');
+    const other = await login('student-two');
+    const peer = await login('coach-two');
+    const tasks = (await state(learner)).tasks;
+    const controls = tasks.findLast(t => t.title.endsWith(' Controls') && t.work[0].complete);
+    assert(controls && controls.work.length === 1 && controls.work[0].score === 100);
+    assert(tasks.some(t => t.mode === 'Hybrid' && t.work[0].pending && !t.work[0].complete));
+    assert.equal((await state(other)).tasks.find(t => t.id === controls.id).work[0].passed.length, 0);
+    assert(!(await state(peer)).tasks.some(t => t.id === controls.id));
+    assert.equal((await state(coach)).tasks.find(t => t.id === controls.id).work.length, 2);
+    await learner.reload();
+    await learner.locator('.assignments .body').waitFor();
+    assert((await state(learner)).tasks.find(t => t.id === controls.id).work[0].complete);
+    await coach.getByRole('button', { name: 'Assignments', exact: true }).click();
+    await coach.getByText('Cybersecurity classroom templates', { exact: true }).click();
+    assert.equal(await coach.getByRole('button', { name: /^Use plan/ }).count(), 10);
+    console.log('PASS four isolated accounts, automatic and pending grades, reload and ten plans');
+  } finally {
+    await browser.close();
+  }
+} else if (cyber) {
+  try {
+    await mkdir(dir, { recursive: true });
+    const { classroom } = await import('./cyber-classroom.mjs');
+    await classroom({ login, api, origin, state, send, shell, shot });
+  } finally {
+    await browser.close();
+  }
+} else if (cross) {
   try {
     await mkdir(dir, { recursive: true });
     await verifyTracks();
