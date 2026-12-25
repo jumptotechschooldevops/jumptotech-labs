@@ -61,6 +61,30 @@ const plans: Plan[] = [
       'Submit a timeline, containment rationale, evidence custody notes and an escalation handoff.',
   },
   {
+    title: 'Identity Governance',
+    labs: ['CYB-041', 'CYB-042', 'CYB-043', 'CYB-044', 'CYB-045'],
+    mode: 'Hybrid',
+    instructions: 'Reconcile permissions with approvals, identify residual access and justify follow-up checks.',
+  },
+  {
+    title: 'Cloud Audit Investigations',
+    labs: ['CYB-046', 'CYB-047', 'CYB-048', 'CYB-049', 'CYB-050'],
+    mode: 'Hybrid',
+    instructions: 'Use synthetic cloud records to distinguish access from observed impact. Cite each decision.',
+  },
+  {
+    title: 'Incident Decisions',
+    labs: ['CYB-051', 'CYB-052', 'CYB-053', 'CYB-054', 'CYB-055'],
+    mode: 'Hybrid',
+    instructions: 'Reconstruct the timeline, defend severity and assign an escalation owner and deadline.',
+  },
+  {
+    title: 'SOC Shift and Interview Practicum',
+    labs: ['CYB-056', 'CYB-057', 'CYB-058', 'CYB-059', 'CYB-060'],
+    mode: 'Instructor',
+    instructions: 'Defend the five decisions and submit both shift reports before ending the final sandbox.',
+  },
+  {
     title: 'SOC Analyst Final Assessment',
     labs: ['CYB-020','CYB-035','CYB-040'],
     mode: 'Instructor',

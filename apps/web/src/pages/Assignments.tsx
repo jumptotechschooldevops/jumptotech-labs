@@ -472,8 +472,22 @@ function History({ w }: { w: Work }) {
 }
 function Review({ t, w, send }: { t: Task; w: Work; send: (c: Command) => void }) {
   const [error, set] = useState('');
+  const cyber = t.labs.some((id) => id.startsWith('CYB-'));
+  const submitted = w.history.findLast((e) => e.kind === 'submit');
+  const incomplete = cyber && !t.labs.every((id) => submitted?.passed?.includes(id));
+  const decision = w.history.findLast((e) => ['submit', 'revision', 'approve'].includes(e.kind));
+  const canOverride = !cyber || t.mode === 'Automatic' || decision?.kind === 'approve';
   return (
     <>
+      {w.pending && cyber && (
+        <p>
+          {incomplete
+            ? 'Technical evidence is missing from this submission. Request a revision.'
+            : 'Technical checks passed. Review the evidence and reasoning before approval.'}
+          {t.labs.includes('CYB-005') && ' Independently confirm password lock status L.'}
+          {t.labs.includes('CYB-060') && ' Review both shift reports and the oral defense.'}
+        </p>
+      )}
       <History w={w} />
       {!t.archived && (
         <form
@@ -515,16 +529,13 @@ function Review({ t, w, send }: { t: Task; w: Work; send: (c: Command) => void }
                 Grade (%)
                 <input name="score" type="number" min="0" max="100" defaultValue={w.score} />
               </label>
-              <label>
-                Override reason
-                <input name="reason" />
-              </label>
+              {canOverride && <label>Override reason<input name="reason" /></label>}
               <button value="feedback">Send feedback</button>{' '}
               <button value="revision" title="Allow one more submission even at the attempt limit">
                 Request revision
               </button>{' '}
-              {w.pending && <button value="approve">Approve completion</button>}{' '}
-              <button value="override">Override grade</button>
+              {w.pending && !incomplete && <button value="approve">Approve completion</button>}{' '}
+              {canOverride && <button value="override">Override grade</button>}
             </>
           )}
           <label>
@@ -977,6 +988,9 @@ function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
               {t.optional ? 'Optional' : 'Mandatory'} · {t.zone ?? 'America/Chicago'}
             </p>
             <p>{t.instructions}</p>
+            {t.mode !== 'Automatic' && t.labs.some((id) => id.startsWith('CYB-')) && (
+              <p>Technical passes require separate instructor approval. Save your evidence before ending each lab.</p>
+            )}
             <p>
               Assigned {date(t.opens, t.zone)} · Due {date(w.due, t.zone)} ·{' '}
               {mins > 0 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm left' : 'Deadline reached'}

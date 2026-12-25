@@ -107,8 +107,8 @@ it('keeps optional practice out of overdue and still enforces its deadline', () 
 
 it('revalidates the rubric before publication and submission, preserving frozen grades', () => {
   const { b, draft } = fixture();
-  const reviewed = new Set(['CYB-004']);
-  const create = { ...draft, groups: [], mode: 'Automatic', labs: ['CYB-004'] };
+  const reviewed = new Set(['CYB-007']);
+  const create = { ...draft, groups: [], mode: 'Automatic', labs: ['CYB-007'] };
   edit(b, create, ['a'], create.labs, 10, reviewed);
   const t = b.tasks.at(-1)!;
   const publish = { action: 'publish', id: t.id };
@@ -143,4 +143,35 @@ it('retains published grades and original cohort after removal and archival', ()
   expect(t.work).toEqual([original]);
   expect(summary(t, w, 200)).toMatchObject({ complete: true, score: 100, submitted: 22 });
   expect(() => change({ action: 'group', id, name: 'Changed', members: [] })).toThrow();
+});
+
+it('requires every cybersecurity control even at a low automatic pass threshold', () => {
+  const { t, w } = fixture('Automatic');
+  t.labs = ['CYB-007', 'CYB-012'];
+  t.pass = 50;
+  const reviewed = new Set(t.labs);
+  act(t, w, { action: 'start', version: 0 }, false, 20, [], true, reviewed);
+  act(t, w, { action: 'submit', version: 1 }, false, 21, ['CYB-007'], true, reviewed);
+  expect(summary(t, w, 22)).toMatchObject({ complete: false, score: 50 });
+  act(t, w, { action: 'submit', version: 2 }, false, 23, t.labs, true, reviewed);
+  expect(summary(t, w, 24).complete).toBe(true);
+});
+
+it.each(['Hybrid', 'Instructor'])('protects %s cybersecurity submission snapshots', (mode) => {
+  const { t, w } = fixture(mode);
+  t.labs = ['CYB-005', 'CYB-060'];
+  const doAction = (action: string, staff: boolean, passed = t.labs) =>
+    act(t, w, { action, version: w.version, text: 'Review', ...(staff && { score: 91, reason: 'Correction' }) },
+      staff, 21, passed, true);
+  doAction('start', false);
+  doAction('submit', false, ['CYB-005']);
+  expect(() => doAction('approve', true)).toThrow(/missing technical/);
+  expect(() => doAction('override', true)).toThrow(/Approve/);
+  doAction('revision', true);
+  doAction('submit', false);
+  doAction('feedback', true);
+  expect(summary(t, w, 22)).toMatchObject({ pending: true, complete: false });
+  expect(() => doAction('override', true)).toThrow(/Approve/);
+  doAction('approve', true);
+  expect(summary(t, w, 23)).toMatchObject({ pending: false, complete: true, score: 91 });
 });

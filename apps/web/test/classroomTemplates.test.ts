@@ -3,12 +3,12 @@ import { classroomTemplates } from '../src/lib/classroomTemplates';
 import { classroomReport } from '../src/lib/assignmentMetrics';
 
 it('does not materialize missing labs or plans with no verified catalog IDs', () => {
-  const ids = Array.from({ length: 40 }, (_, i) => 'CYB-' + String(i + 1).padStart(3, '0'));
+  const ids = Array.from({ length: 60 }, (_, i) => 'CYB-' + String(i + 1).padStart(3, '0'));
   const labs = ids.map((id) => ({ id, track: 'cybersecurity' }));
   expect(classroomTemplates([]).filter((t) => t.available)).toHaveLength(0);
   const plans = classroomTemplates(labs);
-  expect(plans).toHaveLength(10);
-  expect(plans.filter((p) => p.available)).toHaveLength(9);
+  expect(plans).toHaveLength(14);
+  expect(plans.filter((p) => p.available)).toHaveLength(13);
   expect(new Set(plans.filter((p) => p.available).flatMap((p) => p.labs))).toEqual(new Set(ids));
   expect(
     classroomTemplates(labs.slice(0, 20))
@@ -19,6 +19,10 @@ it('does not materialize missing labs or plans with no verified catalog IDs', ()
     'Identity and Access Management',
     'SIEM and Log Analysis',
     'Incident Response',
+    'Identity Governance',
+    'Cloud Audit Investigations',
+    'Incident Decisions',
+    'SOC Shift and Interview Practicum',
     'SOC Analyst Final Assessment',
   ]);
   expect(classroomTemplates(labs.slice(1))[1]?.available).toBe(false);

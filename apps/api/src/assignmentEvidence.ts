@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import type { LabRegistry } from '@jumptotech/lab-orchestrator';
 import type { PostgresDatabase } from '@jumptotech/progress';
 
-// Parsed definitions at 69bf1f95. Changes to instructions or requirements require a new review.
+// Parsed definitions at e2235493. Changes to instructions or requirements require a new review.
 const reviewed = new Map([
-  ['CYB-004', '3775c09c0e7fbd868d3b0bb21860909b807f34efa9bc1cfd858bb5b246d7b4c8'],
-  ['CYB-012', '4f43bc047d06198663e390c35a05cd655b75db966e0680a91eafa9440a7bd2df'],
+  ['CYB-007', '0c5a226925f6e337f5be08b00b0ebab1ee4671d634f2a09b76587452180bfe6d'],
+  ['CYB-012', 'd24f0d99879f0b38096088af250a9487970d3ae96b11d7e8cccf727942555a5d'],
 ]);
 type Lab = ReturnType<LabRegistry['get']>;
 export function rubricFor(lab: Lab) {

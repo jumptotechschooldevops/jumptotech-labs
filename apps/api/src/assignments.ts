@@ -248,6 +248,7 @@ export function act(
   automatic: ReadonlySet<string> = trusted,
 ) {
   const s = summary(t, w, now);
+  const cyber = t.labs.some((id) => id.startsWith('CYB-'));
   valid(!t.archived && t.published && c.version === w.version, 'This record changed. Refresh to continue.');
   const kind = line(c.action);
   if (staff) {
@@ -260,11 +261,19 @@ export function act(
         valid(now <= s.due || t.late, 'Extend the deadline before requesting a revision.');
       if (kind === 'override') {
         valid(eligible, 'Lab access required.');
+        if (cyber && t.mode !== 'Automatic') {
+          const decision = w.history.findLast((e) => e.kind === 'submit' || e.kind === 'approve' || e.kind === 'revision');
+          valid(decision?.kind === 'approve', 'Approve the reviewed submission before correcting its grade.');
+        }
         event.reason = line(c.reason, 500);
         event.score = numberIn(c.score, 0, 100);
       }
       if (kind === 'approve') {
         valid(s.pending && eligible, 'Approval requires a pending submission and lab access.');
+        if (cyber) {
+          const submitted = w.history.findLast((e) => e.kind === 'submit')?.passed;
+          valid(t.labs.every((id) => submitted?.includes(id)), 'Request revision for missing technical passes.');
+        }
         event.score = numberIn(c.score, t.pass, 100);
       }
       w.history.push(event);
@@ -276,8 +285,10 @@ export function act(
       w.started = now;
     } else {
       valid(kind === 'submit' && w.started && c.score === undefined);
-      const verified = t.mode === 'Automatic' && t.labs.every((id) => automatic.has(id));
-      valid(t.mode !== 'Automatic' || verified, 'The grading rubric changed. Contact the instructor.');
+      const eligibleRubric = t.labs.every((id) => automatic.has(id));
+      // A low threshold must never award a missing cybersecurity control.
+      const verified = t.mode === 'Automatic' && eligibleRubric && (!cyber || t.labs.every((id) => passed.includes(id)));
+      valid(t.mode !== 'Automatic' || eligibleRubric, 'The grading rubric changed. Contact the instructor.');
       const score = Math.floor((100 * passed.length) / t.labs.length);
       w.history.push({
         kind,
@@ -355,17 +366,7 @@ export function assignmentRouter(
           const grading = automatic.has(id)
             ? 'Automatic'
             : track === 'cybersecurity' &&
-                [
-                  'CYB-002',
-                  'CYB-003',
-                  'CYB-006',
-                  'CYB-011',
-                  'CYB-013',
-                  'CYB-015',
-                  'CYB-016',
-                  'CYB-017',
-                  'CYB-019',
-                ].includes(id)
+                ['CYB-005', 'CYB-056', 'CYB-057', 'CYB-058', 'CYB-059', 'CYB-060'].includes(id)
               ? 'Instructor'
               : 'Partial';
           return {
