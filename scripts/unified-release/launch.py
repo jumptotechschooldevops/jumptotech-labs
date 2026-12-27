@@ -117,8 +117,9 @@ def clean_env():
 class Release:
     def __init__(self, manifest):
         self.path = str(Path(manifest).resolve())
-        self.approval = digest(self.path)
-        self.data = json.loads(Path(self.path).read_text())
+        raw = Path(self.path).read_bytes()
+        self.approval = hashlib.sha256(raw).hexdigest()
+        self.data = json.loads(raw)
         d = self.data
         require(d['schema'] == 1 and d['origin'] == ORIGIN, 'unexpected release target')
         require(re.fullmatch(r'[a-z0-9][a-z0-9_-]+', d['project']), 'invalid Compose project')
@@ -179,16 +180,30 @@ class Release:
                                      container, capture=True)
         return image_ids
 
+    def postgres_read(self, container, query, database=None):
+        return run('docker', 'exec', '-u', 'postgres', '-e',
+                   'PGOPTIONS=-c default_transaction_read_only=on', container, 'sh', '-c',
+                   'exec psql -XqAt -F "|" -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" '
+                   '-d "${1:-$POSTGRES_DB}" -c "$2"', 'sh', database or '', query, capture=True)
+
     def ledger(self, container, database=None):
-        selector = ['sh', '-c',
-                    'exec psql -XAt -F "|" -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" '
-                    '-d "${1:-$POSTGRES_DB}" -c '
-                    '"BEGIN READ ONLY; SELECT version, checksum FROM schema_migrations ORDER BY version; COMMIT"']
-        rows = run('docker', 'exec', '-u', 'postgres', '-e', 'PGOPTIONS=-c default_transaction_read_only=on',
-                   container, *selector, 'sh', database or '', capture=True)
+        rows = self.postgres_read(container,
+                                  'SELECT version, checksum FROM schema_migrations ORDER BY version',
+                                  database)
         records = dict(row.split('|') for row in rows.splitlines() if '|' in row)
         require(bool(records), 'empty or unreadable database ledger')
         return records
+
+    def verify_quiesced(self, allow_api_down=False):
+        self.operator('verify-quiesced')
+        if allow_api_down and not self.compose('previous', 'ps', '-q', 'api', capture=True):
+            # Recovery only: the adapter must also verify the ingress fence and other writers.
+            count = self.postgres_read(self.data['production_db'],
+                                       "SELECT count(*) FROM lab_sessions WHERE status NOT IN "
+                                       "('EXPIRED','ENDED','FAILED')")
+            require(count == '0', 'database still has occupying or unknown session states')
+            return
+        require_drain(read_operator_status(lambda *args: self.compose('previous', *args, capture=True)))
 
     def operator(self, phase, *extra, capture=False):
         # Site-specific boundary. The reviewed adapter receives the manifest, never credentials.
@@ -352,20 +367,20 @@ class Release:
             save('quiescing')
         if state['phase'] == 'quiescing':
             self.operator('quiesce')
-            self.operator('verify-quiesced')
+            self.verify_quiesced()
             archive, checksum = self.backup()
             save('backup', archive=archive, archive_sha=checksum)
         if state['phase'] == 'backup':
-            self.operator('verify-quiesced')
+            self.verify_quiesced()
             self.restore_drill(state)
             save('restored')
         if state['phase'] == 'restored':
             self.verify_archive(state)
-            self.operator('verify-quiesced')
+            self.verify_quiesced()
             save('applying')
         if state['phase'] == 'applying':
             self.verify_archive(state)
-            self.operator('verify-quiesced')
+            self.verify_quiesced(allow_api_down=True)
             self.preflight()
             ledger = self.ledger(self.data['production_db'])
             assert_prefix(self.old_ledger, ledger)
@@ -390,7 +405,7 @@ class Release:
             return
         require(state['phase'] != 'prepared', 'no release state to roll back')
         self.operator('quiesce')
-        self.operator('verify-quiesced')
+        self.verify_quiesced(allow_api_down=True)
         ledger = self.ledger(self.data['production_db'])
         role = 'previous'
         if ledger != self.old_ledger:
@@ -406,6 +421,26 @@ class Release:
         self.smoke(role)
         self.operator('restore-previous-access')
         save('rolled-back')
+
+
+def read_operator_status(compose):
+    raw = compose('exec', '-T', 'api', 'node', '/app/node_modules/.bin/tsx',
+                  'apps/api/src/operator-cli.ts', 'status', '--json')
+    result = json.loads(raw)
+    require(result.get('ok') is True, 'operator status is unavailable')
+    data = result['data']
+    occupancy = data['capacity']['occupying']
+    limit = data['capacity']['maxActive']
+    require(type(occupancy) is int and occupancy >= 0 and type(limit) is int and limit > 0
+            and type(data['launchesPaused']) is bool and type(data['database']['ok']) is bool,
+            'unexpected operator status format')
+    return {'occupying': occupancy, 'maxActive': limit,
+            'launchesPaused': data['launchesPaused'], 'databaseOk': data['database']['ok']}
+
+
+def require_drain(status):
+    require(status['databaseOk'] and status['launchesPaused'] and status['occupying'] == 0,
+            'live API did not confirm paused launches, zero occupied slots and healthy database')
 
 
 def set_order(new, old):

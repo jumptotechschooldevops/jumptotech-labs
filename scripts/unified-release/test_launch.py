@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from launch import Release, assert_prefix, migrations, verify_access
+from launch import Release, assert_prefix, migrations, read_operator_status, require_drain, verify_access
 
 
 class Simulation(Release):
@@ -26,6 +26,9 @@ class Simulation(Release):
 
     def dry_run(self):
         self.event('read-only')
+
+    def verify_quiesced(self, allow_api_down=False):
+        self.event('verify-quiesced')
 
     def backup(self):
         self.event('backup')
@@ -150,6 +153,31 @@ class ReleaseTests(unittest.TestCase):
         catalog.assert_called_once_with({'old'})
         self.assertEqual(release.state, {'phase': 'prepared'})
         self.assertFalse(release.calls)
+
+    def test_recovery_without_api_uses_read_only_ledger_and_blocks_sessions(self):
+        release = self.release
+        with patch.object(release, 'compose', return_value=''), \
+                patch.object(release, 'postgres_read', return_value='2') as query:
+            with self.assertRaisesRegex(RuntimeError, 'occupying'):
+                Release.verify_quiesced(release, allow_api_down=True)
+            query.assert_called_once()
+            self.assertEqual(query.call_args.args[0], 'prod')
+            query.return_value = '0'
+            Release.verify_quiesced(release, allow_api_down=True)
+
+    def test_live_status_is_independent_of_adapter(self):
+        sample = ('{"ok":true,"data":{"capacity":{"occupying":1,"maxActive":5},'
+                  '"launchesPaused":true,"database":{"ok":true}}}')
+        status = read_operator_status(lambda *args: sample)
+        with self.assertRaisesRegex(RuntimeError, 'zero occupied slots'):
+            require_drain(status)
+        status['occupying'] = 0
+        require_drain(status)
+        status['launchesPaused'] = False
+        with self.assertRaisesRegex(RuntimeError, 'paused launches'):
+            require_drain(status)
+        with self.assertRaisesRegex(RuntimeError, 'unexpected operator status'):
+            read_operator_status(lambda *args: sample.replace('"occupying":1', '"occupying":true'))
 
     def test_migration_inventory_and_checksum_mismatch(self):
         with tempfile.TemporaryDirectory() as folder:
