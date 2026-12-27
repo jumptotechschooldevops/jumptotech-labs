@@ -9,7 +9,7 @@ import { requiredEnv } from './support/env.js';
 
 test('isolated OIDC rollout, classroom permissions and maintenance drain', async ({ page, browser }) => {
   const project = process.env.E2E_PROJECT ?? '';
-  test.skip(!/^jtt-r015-[a-z0-9-]+$/.test(project) || process.env.E2E_RELEASE_SAFETY !== '1',
+  test.skip(!/^jtt-(?:r015-[a-z0-9-]+|r016-[a-f0-9]{10})$/.test(project) || process.env.E2E_RELEASE_SAFETY !== '1',
     'Requires the isolated release-safety Compose project');
   expect(new URL(requiredEnv('E2E_BASE_URL')).hostname).toBe('127.0.0.1');
   const dotenv = await readFile(fileURLToPath(new URL('../.stack/stack.env', import.meta.url)), 'utf8');

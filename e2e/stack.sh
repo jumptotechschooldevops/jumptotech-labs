@@ -85,6 +85,13 @@ secret() {
 write_env() {
   [[ "${E2E_TF_ROLLOUT_MODE:-open}" =~ ^(closed|cohort|open)$ ]] || die "invalid test Terraform rollout mode"
   [[ "${E2E_TF_ROLLOUT_COHORT_IDS:-}" =~ ^[0-9a-f,-]*$ ]] || die "invalid test Terraform cohort IDs"
+  if [[ ${E2E_TF005:-0} == 1 ]]; then
+    local image
+    for image in "${E2E_TF_IMAGE:-jumptotech/lab-terraform:tf004-0c3366da}" \
+      "${E2E_TF014_IMAGE:-jumptotech/lab-terraform:tf004-0c3366da-tf014}"; do
+      [[ "$image" =~ ^[a-zA-Z0-9][a-zA-Z0-9._:/@-]+$ ]] || die "invalid Terraform test image reference"
+    done
+  fi
   command -v openssl >/dev/null || die "openssl is required"
   if [[ "$LAB_CATALOG" != ./labs ]]; then
     [[ "$LAB_CATALOG" =~ ^/[a-zA-Z0-9_./-]+$ && -d "$LAB_CATALOG" ]] ||
@@ -116,8 +123,8 @@ write_env() {
     # real ceiling rather than compose's general default of 20.
     if [[ ${E2E_TF005:-0} == 1 ]]; then
       echo 'E2E_TF_ENABLED=true'
-      echo 'E2E_TF_IMAGE=jumptotech/lab-terraform:tf004-0c3366da'
-      echo 'E2E_TF014_IMAGE=jumptotech/lab-terraform:tf004-0c3366da-tf014'
+      echo "E2E_TF_IMAGE=${E2E_TF_IMAGE:-jumptotech/lab-terraform:tf004-0c3366da}"
+      echo "E2E_TF014_IMAGE=${E2E_TF014_IMAGE:-jumptotech/lab-terraform:tf004-0c3366da-tf014}"
     fi
     echo "MAX_ACTIVE_SESSIONS=5"
     echo "MAX_ACTIVE_SESSIONS_PER_STUDENT=1"

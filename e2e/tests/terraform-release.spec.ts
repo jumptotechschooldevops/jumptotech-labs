@@ -6,7 +6,8 @@ import { signIn, uniqueStudent, endAllSessions, expectTerminalConnected, runInTe
 // Read the existing TF-001 fixture as a literal, without importing or executing the API suite.
 function solution(lab: string): string {
   if (lab !== 'TF-001') {
-    const text = JSON.parse(readFileSync(new URL('../../_004/private-solutions.json', import.meta.url), 'utf8'))[lab];
+    const fixture = process.env.E2E_TF_SOLUTIONS_FILE ?? new URL('../../_004/private-solutions.json', import.meta.url);
+    const text = JSON.parse(readFileSync(fixture, 'utf8'))[lab];
     if (typeof text === 'string' && text.length > 0) return text;
   } else {
     const src = readFileSync(new URL('../../apps/api/test/catalog-runtime-integration.test.ts', import.meta.url),'utf8');
@@ -29,8 +30,17 @@ test(lab+' student can work offline and retain completion', async ({page, contex
   test.skip(process.env.E2E_TF005 !== '1', 'Requires the dedicated local Terraform stack');
   const owner = process.env.E2E_RUNTIME_OWNER_ID;
   expect(owner).toBe(process.env.E2E_PROJECT);
-  expect(owner).toMatch(/^(jtt-tf005|jtt-r8-[a-f0-9]{10})$/);
-  expect(process.env.E2E_BASE_URL).toBe(owner === 'jtt-tf005' ? 'http://127.0.0.1:33700' : 'http://127.0.0.1:33806');
+  if (owner && /^jtt-r016-[a-f0-9]{10}$/.test(owner)) {
+    const base = new URL(process.env.E2E_BASE_URL ?? '');
+    expect(base.origin).toMatch(/^http:\/\/127\.0\.0\.1:[0-9]+$/);
+    const stack = readFileSync(new URL('../.stack/stack.env', import.meta.url), 'utf8');
+    expect(/^COMPOSE_PROJECT_NAME=([a-z0-9-]+)$/m.exec(stack)?.[1]).toBe(owner);
+    expect(/^WEB_PORT=([0-9]+)$/m.exec(stack)?.[1]).toBe(base.port);
+    expect(/^E2E_TF_ROLLOUT_MODE=([a-z]+)$/m.exec(stack)?.[1]).toBe('open');
+  } else {
+    expect(owner).toMatch(/^(jtt-tf005|jtt-r8-[a-f0-9]{10})$/);
+    expect(process.env.E2E_BASE_URL).toBe(owner === 'jtt-tf005' ? 'http://127.0.0.1:33700' : 'http://127.0.0.1:33806');
+  }
   const answer = solution(lab);
   const student = uniqueStudent('tf');
   await signIn(page, student);

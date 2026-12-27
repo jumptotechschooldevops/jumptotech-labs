@@ -13,6 +13,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.E2E_BASE_URL;
+const useMacChrome = process.env.E2E_USE_MAC_CHROME === '1';
 if (!baseURL) {
   // Fail closed: a missing target must never fall back to some default that
   // might be another stack on this machine.
@@ -49,11 +50,12 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        ...(useMacChrome ? { channel: 'chrome' } : {}),
         ...(process.env.E2E_CHROMIUM_SANDBOX === '1' ? { launchOptions: { chromiumSandbox: true } } : {}),
       },
     },
     ...(process.env.E2E_MOBILE === '1' ? [
-      { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+      { name: 'mobile-chromium', use: { ...devices['Pixel 7'], ...(useMacChrome ? { channel: 'chrome' } : {}) } },
     ] : []),
     ...(process.env.E2E_BROWSER_MATRIX === '1' ? [
       { name: 'webkit', use: { ...devices['Desktop Safari'] } },
