@@ -52,3 +52,22 @@ python3 scripts/unified-release/launch.py rollback --manifest /etc/jumptotech/un
 Порядок выполнения — подтверждённые входные данные TF‑037 → точный unified SHA и целевой CI → чтение production и проверка доступа/ёмкости → утверждение окна → пауза → бэкап с проверенной отдельной копией → восстановление и сверка → миграции при запуске API → smoke → контролируемый допуск. На сбое процесс сохраняет фазу и прекращает автоматическое продвижение. Отдельная команда отката проверяет журнал перед запуском прежних образов. При уже изменившейся схеме прежний API не направляется на обновлённую базу. Переключение допускается только после проверки восстановленной базы и поздних записей. Снятие паузы и возврат прав должны быть повторяемыми через операторский адаптер.
 
 Окно оценочно **45–90 минут** после закрытия допусков: пауза 5–15, бэкап и восстановление 15–35, запуск и миграции 5–15, smoke и допуск 15–25 минут. Суммарные пределы округлены. Время ожидания TF‑037, CI, выпуска подписи, доставки образов и устранения блокеров не входит. Фактическую длительность определяют замер восстановления и работающие сессии.
+
+## Штатный адаптер RELEASE‑013
+
+Путь `operator.path` может ссылаться на `operator_adapter.py` с закреплённым SHA-256. Он проверяет допуск и окно для изменяющих фаз, ожидает естественное завершение сессий, проверяет фактическую матрицу, подтверждает smoke и проверяет восстановление до открытия доступа. Независимая проверка API из launch.py действует дополнительно. TLS/OIDC tenant, ingress и источники grant подключаются через `adapter_control.driver` (`{path, sha256}`) с `drain_timeout_seconds` от 1 до 3600. Закреплённый исполнитель сайта должен принадлежать существующему операционному контуру. Макет доверенного транспорта или фиктивный результат PASS для production использовать нельзя.
+
+Драйвер получает `VERB MANIFEST [параметры]`, пишет один JSON в stdout и завершает работу ошибкой при неполном результате. Проекция использует зафиксированный дорелизный список прав, а фактическая матрица вычисляется заново. Доступ к реальным идентификаторам и cookie остаётся у оператора.
+
+| Действия драйвера | Обязательный результат |
+|---|---|
+| readiness | capacity, ports, oidc, deploymentPermission, existingTrackBaseline = PASS после фактической проверки |
+| fence-and-pause, session-and-writer-status | fenced=true, launchesPaused=true; состояние дополнительно возвращает occupying и writersQuiesced. Сессии не завершаются принудительно |
+| access-projection, access-effective | Полный договор before/after/cohort из основного регламента |
+| apply-reviewed-cohort, open-approved-access | applied=true после подтверждённых изменений; opened=true после разрешённого снятия паузы. Операции раздельные |
+| synthetic-smoke ROLE | sha, synthetic=true, cases с именами, перечисленными в SMOKE_NEW/SMOKE_OLD. Проверять фактические Grade, Progress, права и изоляцию. Оставлять fence закрытым |
+| restore-target CONTAINER DB | isolated=true, databaseAbsent=true, capacity=PASS |
+| prove-restore ARCHIVE DB, prove-rollback ARCHIVE DB | container, database, archiveSha256, databaseDataVerified=true. Для восстановления encryptedOffHostCopyVerified=true, для отката noUnreconciledWrites=true |
+| restore-reviewed-access, verify-previous-access, open-previous-access | restored=true, previousAccessVerified=true, opened=true по трём раздельным действиям |
+
+До rehearsal на выбранном сайте driver и его конкретные привязки являются обязательным внешним входом. TF‑037 доступен только для чтения. Его `release.py` не запускается в процессе unified release. Build и AWS timing ведёт TF‑038.

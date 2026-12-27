@@ -92,6 +92,10 @@ task:
     `environment` and `replicas` values: dev gets 1 replica, staging
     gets 2, production gets 4. Apply, and confirm all three manifest
     files exist with the right content.
+    At the lab root, outside the Terraform directory, write your own
+    `DECISIONS.md` in English. Explain the module design, how it keeps
+    environments independent and how you verified that independence.
+    Use your own observations and omit sensitive values.
 
 setup:
   files:

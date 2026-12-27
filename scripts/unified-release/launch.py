@@ -110,12 +110,20 @@ def verify_access(matrix, old_catalog, new_catalog):
             require(not current_access & new_ids, 'new access leaked outside the cohort')
 
 
+def access_stamp(matrix):
+    normalized = {side: {user: sorted(set(labs)) for user, labs in matrix[side].items()}
+                  for side in ('before', 'after')}
+    normalized['cohort'] = sorted(matrix['cohort'])
+    return hashlib.sha256(json.dumps(normalized, sort_keys=True).encode()).hexdigest()
+
+
 def clean_env():
     return {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG') if key in os.environ}
 
 
 class Release:
     def __init__(self, manifest):
+        self.authorized_action = None
         self.path = str(Path(manifest).resolve())
         raw = Path(self.path).read_bytes()
         self.approval = hashlib.sha256(raw).hexdigest()
@@ -207,8 +215,12 @@ class Release:
 
     def operator(self, phase, *extra, capture=False):
         # Site-specific boundary. The reviewed adapter receives the manifest, never credentials.
+        env = clean_env()
+        if self.authorized_action:
+            env['JTT_RELEASE_ACTION'] = self.authorized_action
+            env['JTT_RELEASE_MANIFEST_SHA256'] = self.approval
         return run(checked_file(self.data['operator']), phase, self.path, *extra,
-                   cwd=self.new, capture=capture)
+                   cwd=self.new, env=env, capture=capture)
 
     def read_only_config(self, role):
         resolved = json.loads(self.compose(role, 'config', '--format', 'json', capture=True))
@@ -316,6 +328,11 @@ class Release:
                 'production ledger differs from approved baseline')
         print('PASS non-mutating target dry-run')
 
+    def access_snapshot(self, phase):
+        matrix = json.loads(self.operator(phase, capture=True))
+        verify_access(matrix, self.old_catalog, self.new_catalog)
+        return matrix
+
     def backup(self):
         d = self.data
         env = dict(clean_env(), JTT_DB_CONTAINER=d['production_db'], BACKUP_DIR=d['backup_dir'],
@@ -364,7 +381,8 @@ class Release:
         require(state['phase'] != 'rolled-back', 'release was rolled back; fresh approval required')
         if state['phase'] == 'prepared':
             self.dry_run()
-            save('quiescing')
+            projection = self.access_snapshot('access-projection')
+            save('quiescing', access_sha=access_stamp(projection))
         if state['phase'] == 'quiescing':
             self.operator('quiesce')
             self.verify_quiesced()
@@ -393,9 +411,11 @@ class Release:
             self.smoke('candidate')
             save('validated')
         if state['phase'] == 'validated':
+            require(access_stamp(self.access_snapshot('access-projection')) == state['access_sha'],
+                    'approved cohort or previous access snapshot changed')
             self.operator('publish-cohort')
-            verify_access(json.loads(self.operator('access-effective', capture=True)),
-                          self.old_catalog, self.new_catalog)
+            require(access_stamp(self.access_snapshot('access-effective')) == state['access_sha'],
+                    'effective access does not match the initial approved snapshot')
             self.operator('open-cohort')
             save('complete')
 
@@ -447,7 +467,7 @@ def set_order(new, old):
     return [name for name in new if name not in old]
 
 
-def execute(release, command, approval):
+def authorize_action(release, command, approval):
     require(approval == release.approval, 'explicit authorization must match SHA-256 of manifest')
     record = json.loads(Path(checked_file(release.data['approval_record'])).read_text())
     require(record['release_sha'] == release.data['candidate']['sha']
@@ -461,6 +481,11 @@ def execute(release, command, approval):
     require(start.tzinfo is not None and end.tzinfo is not None
             and start <= datetime.now(timezone.utc) <= end, 'outside the approved action window')
     release.verify_host()
+
+
+def execute(release, command, approval):
+    authorize_action(release, command, approval)
+    release.authorized_action = command
     location = Path(release.data['state_dir'])
     require(location.is_absolute() and location.is_dir(), 'approved state directory required')
     require(location.stat().st_uid == os.getuid() and location.stat().st_mode & 0o077 == 0,

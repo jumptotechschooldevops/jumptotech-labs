@@ -39,26 +39,28 @@ def verify_archive(path, ids):
 
         roots = read('index.json')['manifests']
         require(sorted(r['digest'] for r in roots) == sorted(ids), 'incorrect OCI identities')
-        require(not any(r.get('annotations') for r in roots), 'unexpected image naming')
+        require(all(set(r.get('annotations', {})) <= {'org.opencontainers.image.created'} for r in roots), 'unexpected image naming')
         visited = set()
         configs = {}
         for root in roots:
             index = read(blobs[root['digest']].name)
             visited.add(root['digest'])
             runtime = []
-            for desc in index['manifests']:
+            for desc in index.get('manifests', [root]):
                 visited.add(desc['digest'])
                 manifest = read(blobs[desc['digest']].name)
                 refs = [manifest['config'], *manifest['layers']]
                 for ref in refs:
                     require(blobs[ref['digest']].size == ref['size'], 'missing or short blob')
                     visited.add(ref['digest'])
-                platform = desc['platform']
+                config_data = read(blobs[manifest['config']['digest']].name)
+                platform = desc.get('platform', config_data)
                 if platform['os'] == 'unknown':
                     require(desc['annotations']['vnd.docker.reference.type'] == 'attestation-manifest',
                             'unexpected auxiliary image')
                     continue
                 require((platform['os'],platform['architecture']) == ('linux','amd64'), 'foreign platform')
+                require((config_data['os'],config_data['architecture']) == ('linux','amd64'), 'config platform')
                 runtime.append(manifest)
             require(len(runtime) == 1, 'expected one executable per index')
             image = runtime[0]

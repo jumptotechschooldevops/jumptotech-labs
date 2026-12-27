@@ -44,6 +44,11 @@ for purpose in test production; do
   if [[ $purpose == test ]]; then refuse 'test purpose even with trusted key'; fi
 done
 gate
+extra=labs/terraform/tf-014-dynamic-blocks/setup/untracked.tf
+touch "$extra"
+refuse 'untracked setup input'
+rm "$extra"
+gate
 chmod 666 "$key"
 refuse 'writable key'
 chmod 600 "$key"

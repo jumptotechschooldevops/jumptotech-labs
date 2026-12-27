@@ -127,6 +127,18 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn('verify-rollback-database', self.release.calls)
         self.assertIn('start-rollback_restore', self.release.calls)
 
+    def test_valid_but_different_projection_after_failed_smoke_cannot_publish(self):
+        self.release.failures.add('smoke-candidate')
+        with self.assertRaisesRegex(RuntimeError, 'smoke-candidate'):
+            self.deploy()
+        self.release.failures.clear()
+        replacement = {'before': {'other': ['old']}, 'after': {'other': ['old', 'new']},
+                       'cohort': ['other']}
+        with patch.object(self.release, 'access_snapshot', return_value=replacement):
+            with self.assertRaisesRegex(RuntimeError, 'snapshot changed'):
+                self.deploy()
+        self.assertNotIn('publish-cohort', self.release.calls)
+
     def test_existing_access_preserved_and_new_access_restricted(self):
         matrix = {'before': {'a': ['old'], 'b': ['old']},
                   'after': {'a': ['old', 'new'], 'b': ['old']}, 'cohort': ['a']}

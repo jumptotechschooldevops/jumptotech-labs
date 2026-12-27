@@ -4,8 +4,10 @@ import { signIn, uniqueStudent, endAllSessions, expectTerminalConnected, runInTe
 test('five distinct students can initialize providers in isolated Terraform terminals', async ({browser}) => {
   test.skip(process.env.E2E_TF005 !== '1', 'Dedicated local Terraform stack only');
   test.setTimeout(600000);
-  expect(process.env.E2E_BASE_URL).toBe('http://127.0.0.1:33700');
-  expect(process.env.E2E_RUNTIME_OWNER_ID).toBe('jtt-tf005');
+  const owner = process.env.E2E_RUNTIME_OWNER_ID;
+  expect(owner).toBe(process.env.E2E_PROJECT);
+  expect(owner).toMatch(/^(jtt-tf005|jtt-r8-[a-f0-9]{10})$/);
+  expect(process.env.E2E_BASE_URL).toBe(owner === 'jtt-tf005' ? 'http://127.0.0.1:33700' : 'http://127.0.0.1:33806');
   const contexts: BrowserContext[] = [];
   try {
     const students = [];
