@@ -15,25 +15,31 @@ story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a
   only on the local synthetic training data.
 objectives:
   - Correlate authentication failures without assuming common intent
-  - Check supporting evidence and explain the limits of the result
+  - Connect related evidence across systems without assuming a common actor or intent
 task:
   summary: Correlate authentication failures without assuming common intent.
-  description: >-
-    Compare webportal-auth.log and vpn-auth.log under /var/log/jumptotech. Record the shared source,
-    account, affected services in first-observed order joined by a comma, and first failure in each log
-    (HH:MM:SS UTC). A shared gateway may serve independent users. Explain two hypotheses and a way to
-    distinguish them. Neither common intent nor identical passwords follow from these fields.
+  description: |-
+    **Before you start** — Correlate time, account and source across two authentication logs.
 
+    **Workplace role** — You are on the SOC intake desk and must leave a finding the next analyst can verify.
 
-    Complete /home/student/analysis/correlation-report.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Create a per-system timeline and focus on shared event attributes.
+    3. Record each service's earliest relevant failure and explain the attribution limits.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Connect related evidence across systems without assuming a common actor or intent.
+
+    **Case requirements and submission**
+
+    Compare webportal-auth.log and vpn-auth.log under /var/log/jumptotech. Record the shared source, account, affected services in first-observed order joined by a comma, and first failure in each log (HH:MM:SS UTC). A shared gateway may serve independent users. Explain two hypotheses and a way to distinguish them. Neither common intent nor identical passwords follow from these fields.
+
+    Complete /home/student/analysis/correlation-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
 
     Leave the original source evidence and reference notes unchanged.
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -98,11 +104,15 @@ requirements:
     label: Preserve the complete original vpn-auth.log
 hints:
   - level: 1
-    text: Group failures on each service separately.
+    text: 'Start with the evidence: Create a per-system timeline and focus on shared event attributes.'
   - level: 2
-    text: Compare user and source together.
+    text: >-
+      Cross-check before you submit: Record each service's earliest relevant failure and explain the
+      attribution limits.
   - level: 3
-    text: Sort first observations before listing systems.
+    text: >-
+      Test your reasoning against this common pitfall: A shared public address can represent unrelated
+      users behind an egress gateway.
 references:
   - title: "MITRE ATT&CK — T1110.004: Credential Stuffing"
     url: https://attack.mitre.org/techniques/T1110/004/

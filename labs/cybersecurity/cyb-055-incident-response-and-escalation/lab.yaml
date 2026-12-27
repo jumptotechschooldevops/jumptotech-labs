@@ -18,32 +18,34 @@ objectives:
   - Calculate escalation deadlines and route unacknowledged cases
   - Select supporting records without altering their contents
   - Explain one alternative interpretation and how to test it
+  - Escalate the case to the correct owner at the correct time
 task:
   summary: Simulation — Calculate escalation deadlines and route unacknowledged cases.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Inspect records.txt. Page the fallback after five
-    minutes without acknowledgment. Customer cases need an internal update 15 minutes from
-    confirmation. At 16:14 extract q7 confirmation, page, latest status and applicable route. Give
-    fallback team, first fallback time and update deadline as HH:MM.
+  description: |-
+    **Before you start** — Calculate an SLA deadline and interpret ownership and acknowledgment rules.
 
+    **Workplace role** — You are the responding analyst documenting a decision for the incident lead.
 
-    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
-    in place using TEAM, FALLBACK, DEADLINE as the report keys. Use exact labels from the export,
-    one KEY=value per line and bare numeric counts. Both files are automatically checked.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Determine initial routing from the incident class and compute its deadline.
+    3. Check acknowledgment timing and apply the fallback policy if required.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Interview practice (instructor discussion) — What belongs in the first escalation when scope is
-    incomplete?
+    **Expected learning outcome** — Escalate the case to the correct owner at the correct time.
 
+    **Case requirements and submission**
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. Page the fallback after five minutes without acknowledgment. Customer cases need an internal update 15 minutes from confirmation. At 16:14 extract q7 confirmation, page, latest status and applicable route. Give fallback team, first fallback time and update deadline as HH:MM.
 
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using TEAM, FALLBACK, DEADLINE as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    Interview practice (instructor discussion) — What belongs in the first escalation when scope is incomplete?
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -112,11 +114,17 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Track the confirmation and page clocks separately.
+    text: >-
+      Start with the evidence: Determine initial routing from the incident class and compute its
+      deadline.
   - level: 2
-    text: The acknowledgment must carry the same case identifier.
+    text: >-
+      Cross-check before you submit: Check acknowledgment timing and apply the fallback policy if
+      required.
   - level: 3
-    text: Draw separate clocks for notification and update. Check which event starts each interval.
+    text: >-
+      Test your reasoning against this common pitfall: Routing to backup before the stated trigger can
+      create parallel ownership.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

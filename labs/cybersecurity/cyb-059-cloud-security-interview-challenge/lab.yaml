@@ -18,31 +18,34 @@ objectives:
   - Distinguish stale inventory from a failed remediation
   - Select supporting records without altering their contents
   - Explain one alternative interpretation and how to test it
+  - Prioritize post-change verification using fresh evidence
 task:
   summary: Simulation — Distinguish stale inventory from a failed remediation.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Inspect records.txt. Prefer the latest effective
-    check over a change receipt. Extract the receipt, effective check and subsequent read for the
-    failed remediation. Record the asset, ticket row ID and minutes from receipt to observed read.
+  description: |-
+    **Before you start** — Compare observation timestamps and distinguish receipts from state verification.
 
+    **Workplace role** — You are the SOC analyst on duty and must explain your decision at shift handover.
 
-    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
-    in place using ASSET, RECEIPT, MINUTES as the report keys. Use exact labels from the export, one
-    KEY=value per line and bare numeric counts. Both files are automatically checked.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Align inventory age, remediation receipt and later observations for the same asset.
+    3. Explain whether the gap is stale inventory, a failed change or unresolved.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Interview practice (instructor discussion) — How would you explain the conflicting observations
-    to an engineering lead?
+    **Expected learning outcome** — Prioritize post-change verification using fresh evidence.
 
+    **Case requirements and submission**
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. Prefer the latest effective check over a change receipt. Extract the receipt, effective check and subsequent read for the failed remediation. Record the asset, ticket row ID and minutes from receipt to observed read.
 
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using ASSET, RECEIPT, MINUTES as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    Interview practice (instructor discussion) — How would you explain the conflicting observations to an engineering lead?
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -110,12 +113,17 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Establish which observations are later than each change.
+    text: >-
+      Start with the evidence: Align inventory age, remediation receipt and later observations for the
+      same asset.
   - level: 2
-    text: A successful change request cannot overrule effective access evidence.
+    text: >-
+      Cross-check before you submit: Explain whether the gap is stale inventory, a failed change or
+      unresolved.
   - level: 3
-    text: Order the observations by freshness and compare the effective state with the closure
-      conditions.
+    text: >-
+      Test your reasoning against this common pitfall: Treating every receipt as proof of effective
+      state can miss a failed control.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

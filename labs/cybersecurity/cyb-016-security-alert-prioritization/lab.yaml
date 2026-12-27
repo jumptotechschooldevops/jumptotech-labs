@@ -16,24 +16,31 @@ story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a
   only on the local synthetic training data.
 objectives:
   - Compare two competing alerts using observed impact
-  - Check supporting evidence and explain the limits of the result
+  - Defend alert order with measurable impact rather than conspicuous alert volume
 task:
   summary: Compare two competing alerts using observed impact.
-  description: >-
-    Rank ~/alerts/alert-queue.txt using /opt/audit/prioritization-rule.txt. Supply the highest-priority
-    alert, its closest rival on the same asset, and the deciding dimension (impact, volume or age).
-    Explain the evidence against promoting the rival.
+  description: |-
+    **Before you start** — Rank alerts by evidence and business impact.
 
+    **Workplace role** — You are on the SOC intake desk and must leave a finding the next analyst can verify.
 
-    Complete /home/student/analysis/priority-decision.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Build an impact-versus-confidence comparison for the leading alerts.
+    3. Select a priority and runner-up using the supplied decision rule.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Defend alert order with measurable impact rather than conspicuous alert volume.
+
+    **Case requirements and submission**
+
+    Rank ~/alerts/alert-queue.txt using /opt/audit/prioritization-rule.txt. Supply the highest-priority alert, its closest rival on the same asset, and the deciding dimension (impact, volume or age). Explain the evidence against promoting the rival.
+
+    Complete /home/student/analysis/priority-decision.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
 
     Leave the original source evidence and reference notes unchanged.
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -102,11 +109,13 @@ requirements:
     label: Preserve the complete original prioritization-rule.txt
 hints:
   - level: 1
-    text: Separate frequency from consequence.
+    text: 'Start with the evidence: Build an impact-versus-confidence comparison for the leading alerts.'
   - level: 2
-    text: Look for two tickets on the same asset.
+    text: 'Cross-check before you submit: Select a priority and runner-up using the supplied decision rule.'
   - level: 3
-    text: Compare the evidence of impact independently of volume.
+    text: >-
+      Test your reasoning against this common pitfall: The most frequent alarm can have less impact than
+      a confirmed event.
 references:
   - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
     url: https://csrc.nist.gov/pubs/sp/800/61/r2/final

@@ -18,34 +18,35 @@ objectives:
   - Separate confirmed impact from blocked activity
   - Preserve source records supporting the decision
   - Explain the decision and its limitations in an interview
+  - Bound the incident and route it to the responsible team
 task:
   summary: Simulation — Separate confirmed impact from blocked activity.
-  description: >-
-    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
-    otherwise.
+  description: |-
+    **Before you start** — Distinguish completed actions from blocked attempts and read a routing table.
 
-    Extract confirmed detections and their asset records. Route confirmed detections on critical assets
-    first. A detection alone does not prove loss. Report the first host, owning team and number of
-    confirmed hosts.
+    **Workplace role** — You are supporting the incident lead and must hand over an evidence-based decision.
 
+    **Suggested workflow**
 
-    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
-    numbers. Fill `report.txt` using the original fields (FIRST, TEAM, COUNT) with exact spelling from
-    the export and bare numbers for counts. Edit the existing files in place.
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Verify which records demonstrate impact and identify the earliest confirmed one.
+    3. Assign the case using the ownership rule and count only affected items.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
+    **Expected learning outcome** — Bound the incident and route it to the responsible team.
 
-    Interview practice (instructor review) — What would change if a blocked host also had a confirmed
-    detection? Cite one row and state one assumption.
+    **Case requirements and submission**
 
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
+    Extract confirmed detections and their asset records. Route confirmed detections on critical assets first. A detection alone does not prove loss. Report the first host, owning team and number of confirmed hosts.
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (FIRST, TEAM, COUNT) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
 
+    Interview practice (instructor review) — What would change if a blocked host also had a confirmed detection? Cite one row and state one assumption.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -114,12 +115,17 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Identify the entities and time or policy boundary for this case.
+    text: >-
+      Start with the evidence: Verify which records demonstrate impact and identify the earliest
+      confirmed one.
   - level: 2
-    text: Classify by outcome before using criticality.
+    text: >-
+      Cross-check before you submit: Assign the case using the ownership rule and count only affected
+      items.
   - level: 3
-    text: Check each included and excluded record against the rule. Recompute the independent case from its
-      own data, then verify field spelling and source order.
+    text: >-
+      Test your reasoning against this common pitfall: Including blocked attempts inflates confirmed
+      impact.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

@@ -17,28 +17,31 @@ story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a
   only on the local synthetic training data.
 objectives:
   - Prioritize impact and test a simulated outbound containment policy
-  - Check supporting evidence and explain the limits of the result
+  - Defend the selected case and verify targeted containment with an operations check
 task:
   summary: Prioritize impact and test a simulated outbound containment policy.
-  description: >-
-    Read ~/alerts/shift-queue.txt and /opt/audit/prioritization-rule.txt. As Tier 1 you are authorized
-    only to stop the confirmed synthetic process and edit the staged outbound policy in
-    /etc/jumptotech/firewall-rules.txt. Escalate any real isolation decision. Preserve legitimate
-    services, but deny TCP 443 to the observed destination before overlapping grants. Rows mean ACTION
-    PROTOCOL DESTINATION PORT. Use * for address or port wildcard, all for any protocol. First match
-    wins. Retain default denial. Report alert ID, exact process path and blocked destination. Explain who
-    to page, confidence and residual risk. No actual packets are transmitted.
+  description: |-
+    **Before you start** — Apply first-match evaluation and explain service continuity during containment.
 
+    **Workplace role** — You are on the SOC intake desk and must leave a finding the next analyst can verify.
 
-    Complete /home/student/findings/shift-report.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Prioritize the candidate alert with the incident rule and capture evidence for the flagged process.
+    3. Evaluate the staged outbound policy against both restricted and required traffic.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Defend the selected case and verify targeted containment with an operations check.
+
+    **Case requirements and submission**
+
+    Read ~/alerts/shift-queue.txt and /opt/audit/prioritization-rule.txt. As Tier 1 you are authorized only to stop the confirmed synthetic process and edit the staged outbound policy in /etc/jumptotech/firewall-rules.txt. Escalate any real isolation decision. Preserve legitimate services, but deny TCP 443 to the observed destination before overlapping grants. Rows mean ACTION PROTOCOL DESTINATION PORT. Use * for address or port wildcard, all for any protocol. First match wins. Retain default denial. Report alert ID, exact process path and blocked destination. Explain who to page, confidence and residual risk. No actual packets are transmitted.
+
+    Complete /home/student/findings/shift-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
 
     Leave the original source evidence and reference notes unchanged.
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -124,11 +127,17 @@ requirements:
     label: Preserve the complete original prioritization-rule.txt
 hints:
   - level: 1
-    text: Score observed impact before criticality.
+    text: >-
+      Start with the evidence: Prioritize the candidate alert with the incident rule and capture
+      evidence for the flagged process.
   - level: 2
-    text: Connect the process arguments to the outbound description.
+    text: >-
+      Cross-check before you submit: Evaluate the staged outbound policy against both restricted and
+      required traffic.
   - level: 3
-    text: Trace the same service to two destinations and then an unrelated port.
+    text: >-
+      Test your reasoning against this common pitfall: Broad blocking of an approved service or
+      shadowing a specific deny defeats the objective.
 references:
   - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
     url: https://csrc.nist.gov/pubs/sp/800/61/r2/final

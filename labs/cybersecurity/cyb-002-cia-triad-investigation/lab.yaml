@@ -17,25 +17,31 @@ story: Simulation at fictional JumpToTech Bank. CYB-001 asked you to find and fi
   synthetic training data.
 objectives:
   - Distinguish primary and secondary CIA effects
-  - Check supporting evidence and explain the limits of the result
+  - Justify primary CIA impact by what failed first in each report
 task:
   summary: Distinguish primary and secondary CIA effects.
-  description: >-
-    Read ~/incidents in case-number order. Classify the main impact as confidentiality, integrity or
-    availability. Explain the distinction to your instructor. For a second incident, a public report was
-    altered and then unavailable for ten minutes. What additional business facts would determine the
-    dominant impact?
+  description: |-
+    **Before you start** — Describe confidentiality, integrity and availability in your own words.
 
+    **Workplace role** — You are the analyst receiving an access or risk review in the service desk queue.
 
-    Complete /home/student/analysis/cia-classification.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Build an incident-by-incident table of directly observed effects.
+    3. Choose a primary CIA impact for each and explain a possible secondary effect.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Justify primary CIA impact by what failed first in each report.
+
+    **Case requirements and submission**
+
+    Read ~/incidents in case-number order. Classify the main impact as confidentiality, integrity or availability. Explain the distinction to your instructor. For a second incident, a public report was altered and then unavailable for ten minutes. What additional business facts would determine the dominant impact?
+
+    Complete /home/student/analysis/cia-classification.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
 
     Leave the original source evidence and reference notes unchanged.
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -116,22 +122,15 @@ requirements:
     label: Preserve the complete original incident-3.txt
 hints:
   - level: 1
-    text: >-
-      Worked example on a different scenario: a courier loses a USB drive holding a client list on the
-      way to a meeting. Nobody has misused it yet, but anyone who finds it can read every name on it
-      right now. The most direct, already-happened consequence is that data meant to stay private could
-      now be seen by someone who should not see it — that points to one specific leg of the triad. A
-      worry about whether the team still has a backup copy is a separate, secondary question, not the
-      main thing this incident demonstrates. For each case below, ask the same question: of the three
-      legs, which one did the incident actually break first, before any secondary worry? Write one
-      sentence about what changed.
+    text: 'Start with the evidence: Build an incident-by-incident table of directly observed effects.'
   - level: 2
-    text: Separate data disclosure from loss of access. If nobody can reach a service, that is not the same
-      thing as someone reading data they should not have, and both are different from a value being
-      changed without permission.
+    text: >-
+      Cross-check before you submit: Choose a primary CIA impact for each and explain a possible
+      secondary effect.
   - level: 3
-    text: Match the most direct consequence to the case number. Ask, "was the data read, was it changed, or
-      was the service simply unreachable?" — exactly one of those three is the main effect in each case.
+    text: >-
+      Test your reasoning against this common pitfall: Classifying by headline can count a possible
+      downstream effect as the primary harm.
 references:
   - title: NIST SP 800-12 — An Introduction to Information Security
     url: https://csrc.nist.gov/pubs/sp/800/12/r1/final

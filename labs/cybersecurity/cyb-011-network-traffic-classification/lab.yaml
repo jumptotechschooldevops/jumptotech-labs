@@ -15,26 +15,31 @@ story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a
   only on the local synthetic training data.
 objectives:
   - Classify likely service risk from a traffic inventory
-  - Check supporting evidence and explain the limits of the result
+  - Separate likely cleartext service exposure from certainty about what data crossed the network
 task:
   summary: Classify likely service risk from a traffic inventory.
-  description: >-
-    Review /var/log/jumptotech/connections.log. Identify the conventional unencrypted interactive
-    terminal service, its destination port and number of matching flows. Use a local services reference.
-    Explain why a port alone does not identify application contents. On a second sample with ports 22, 80
-    and 23, distinguish encrypted remote administration from web traffic.
+  description: |-
+    **Before you start** — Read source/destination, transport ports and service mappings.
 
+    **Workplace role** — You are the security reviewer checking a network work order against the service owner’s requirements.
 
-    Complete /home/student/analysis/traffic-classification.txt in place, one KEY=value per line. Use
-    exact identifiers from the evidence. Use ~/analysis/services.txt as your reference. Use lowercase
-    names.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Compare each relevant flow with the service inventory and mark uncertain classifications.
+    3. Count only the records matching your classification and cite the source.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Separate likely cleartext service exposure from certainty about what data crossed the network.
+
+    **Case requirements and submission**
+
+    Review /var/log/jumptotech/connections.log. Identify the conventional unencrypted interactive terminal service, its destination port and number of matching flows. Use a local services reference. Explain why a port alone does not identify application contents. On a second sample with ports 22, 80 and 23, distinguish encrypted remote administration from web traffic.
+
+    Complete /home/student/analysis/traffic-classification.txt in place, one KEY=value per line. Use exact identifiers from the evidence. Use ~/analysis/services.txt as your reference. Use lowercase names.
 
     Leave the original source evidence and reference notes unchanged.
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -92,11 +97,17 @@ requirements:
     label: Preserve the complete original services.txt
 hints:
   - level: 1
-    text: Group flows by destination port.
+    text: >-
+      Start with the evidence: Compare each relevant flow with the service inventory and mark uncertain
+      classifications.
   - level: 2
-    text: Compare terminal protocols with web services.
+    text: >-
+      Cross-check before you submit: Count only the records matching your classification and cite the
+      source.
   - level: 3
-    text: Count matching records across all clients.
+    text: >-
+      Test your reasoning against this common pitfall: Treating a port number as proof of payload
+      content overstates the evidence.
 references:
   - title: IANA Service Name and Transport Protocol Port Number Registry
     url: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml

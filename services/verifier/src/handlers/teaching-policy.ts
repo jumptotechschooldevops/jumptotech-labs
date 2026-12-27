@@ -7,25 +7,19 @@ function activeLines(text: string) {
 export function sshSettings(text: string, expected: readonly string[]): boolean {
   // One global scope. Exclude Match/Include and reject every duplicate,
   // including a later override written with different casing or '='.
-  const settings = new Map<string, string>();
+  const requiredSettings = new Map(expected.map(line => {
+    const boundary = line.indexOf(' ');
+    return [line.slice(0, boundary).toLowerCase(), line.slice(boundary + 1)];
+  }));
+  const seen = new Set<string>();
   for (const line of activeLines(text)) {
-    if (line === 'Subsystem sftp /usr/lib/openssh/sftp-server') {
-      if (settings.has('subsystem')) return false;
-      settings.set('subsystem', 'sftp');
-      continue;
-    }
-    const parts = /^([a-zA-Z0-9]+)(?: ?= ?| )([^ #]+)(?: #.*)?$/.exec(line);
+    const parts = /^([a-zA-Z0-9]+)(?: ?= ?| )([^ #]+(?: [^ #]+)*)(?: #.*)?$/.exec(line);
     if (!parts) return false;
     const key = parts[1]!.toLowerCase();
-    if (settings.has(key) || ['match', 'include'].includes(key)) return false;
-    const optional = new Map([['port', '22'], ['protocol', '2'], ['challengeresponseauthentication', 'no'], ['usepam', 'yes']]);
-    if (!expected.some(item => item.split(' ')[0]!.toLowerCase() === key) && optional.get(key) !== parts[2]) return false;
-    settings.set(key, parts[2]!);
+    if (seen.has(key) || ['match', 'include'].includes(key) || requiredSettings.get(key) !== parts[2]) return false;
+    seen.add(key);
   }
-  return expected.every(line => {
-    const [key, value] = line.split(' ');
-    return settings.get(key!.toLowerCase()) === value;
-  });
+  return seen.size === requiredSettings.size;
 }
 
 export function restartGrant(text: string): boolean {

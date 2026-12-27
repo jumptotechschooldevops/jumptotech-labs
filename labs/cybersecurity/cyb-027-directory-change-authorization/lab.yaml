@@ -18,33 +18,35 @@ objectives:
   - Reconcile a privileged group addition with change approvals
   - Preserve source records supporting the decision
   - Explain the decision and its limitations in an interview
+  - Distinguish an approved directory change from a superficially similar event
 task:
   summary: Simulation — Reconcile a privileged group addition with change approvals.
-  description: >-
-    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
-    otherwise.
+  description: |-
+    **Before you start** — Match a change record to its approval scope and elapsed validity.
 
-    Require an unexpired ticket matching target and group. Extract only the unauthorized change. Report
-    actor, target and group.
+    **Workplace role** — You are preparing a directory access finding for the identity operations team.
 
+    **Suggested workflow**
 
-    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
-    numbers. Fill `report.txt` using the original fields (ACTOR, TARGET, GROUP) with exact spelling from
-    the export and bare numbers for counts. Edit the existing files in place.
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Compare actor, target, group and time with approval records.
+    3. Identify any approval mismatch and record the specific field that invalidates it.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
+    **Expected learning outcome** — Distinguish an approved directory change from a superficially similar event.
 
-    Interview practice (instructor review) — How would you check for an emergency approval before
-    escalation? Cite one row and state one assumption.
+    **Case requirements and submission**
 
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
+    Require an unexpired ticket matching target and group. Extract only the unauthorized change. Report actor, target and group.
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (ACTOR, TARGET, GROUP) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
 
+    Interview practice (instructor review) — How would you check for an emergency approval before escalation? Cite one row and state one assumption.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -108,12 +110,15 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Identify the entities and time or policy boundary for this case.
+    text: 'Start with the evidence: Compare actor, target, group and time with approval records.'
   - level: 2
-    text: Separate the administrator making the change from the recipient.
+    text: >-
+      Cross-check before you submit: Identify any approval mismatch and record the specific field that
+      invalidates it.
   - level: 3
-    text: Check each included and excluded record against the rule. Recompute the independent case from its
-      own data, then verify field spelling and source order.
+    text: >-
+      Test your reasoning against this common pitfall: Matching only a change-ticket title can miss a
+      different target or expired window.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

@@ -18,38 +18,35 @@ objectives:
   - Interpret where and project against a small sign-in export
   - Preserve source records supporting the decision
   - Explain the decision and its limitations in an interview
+  - Explain which rows survive a filter and which fields are merely displayed
 task:
   summary: Simulation — Interpret where and project against a small sign-in export.
-  description: >-
-    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
-    otherwise.
+  description: |-
+    **Before you start** — Interpret a simple where predicate and field projection in KQL.
 
-    Columns are Id, Time, User, Result with Time on 2026-05-03 UTC. Interpret Signins | where Time >=
-    datetime(2026-05-03 09:00) and Time < datetime(2026-05-03 09:05) | where Result == "failure" |
-    project User. Extract matching original rows. Report the first and last users in file order and the
-    row count.
+    **Workplace role** — You are reviewing a simulated SIEM worksheet for the detection operations team.
 
+    **Suggested workflow**
 
-    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
-    numbers. Fill `report.txt` using the original fields (FIRST, LAST, COUNT) with exact spelling from
-    the export and bare numbers for counts. Edit the existing files in place.
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Filter the supplied sign-in export against each condition before selecting columns.
+    3. Check the count and boundary records used as evidence.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
+    **Expected learning outcome** — Explain which rows survive a filter and which fields are merely displayed.
 
-    Interview practice (instructor review) — Why use adjacent half-open time windows? Cite one row and
-    state one assumption.
+    **Case requirements and submission**
 
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
+    Columns are Id, Time, User, Result with Time on 2026-05-03 UTC. Interpret Signins | where Time >= datetime(2026-05-03 09:00) and Time < datetime(2026-05-03 09:05) | where Result == "failure" | project User. Extract matching original rows. Report the first and last users in file order and the row count.
 
-    Use file order only to label the extract. Projection changes columns. KQL does not imply ordering
-    without an explicit sort such as sort by Time asc. Read transfer.txt for a separate case. Put its
-    requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels.
-    Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use
-    only the provided case-sensitive keys. This is query reading only. The separate teaching interpreter
-    exercise is scored separately and is not Sentinel experience.
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (FIRST, LAST, COUNT) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
 
+    Interview practice (instructor review) — Why use adjacent half-open time windows? Cite one row and state one assumption.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Use file order only to label the extract. Projection changes columns. KQL does not imply ordering without an explicit sort such as sort by Time asc. Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys. This is query reading only. The separate teaching interpreter exercise is scored separately and is not Sentinel experience.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -115,12 +112,15 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Identify the entities and time or policy boundary for this case.
+    text: >-
+      Start with the evidence: Filter the supplied sign-in export against each condition before
+      selecting columns.
   - level: 2
-    text: Work through each pipe using pencil marks.
+    text: 'Cross-check before you submit: Check the count and boundary records used as evidence.'
   - level: 3
-    text: Check each included and excluded record against the rule. Recompute the independent case from its
-      own data, then verify field spelling and source order.
+    text: >-
+      Test your reasoning against this common pitfall: Project changes columns; treating it as an
+      additional filter alters the count.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

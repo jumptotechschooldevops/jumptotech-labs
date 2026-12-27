@@ -15,24 +15,30 @@ story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a
   only on the local synthetic training data.
 objectives:
   - Compare actual mailbox addresses with branding and link destinations
-  - Check supporting evidence and explain the limits of the result
+  - Demonstrate safe, evidence-preserving message triage
 task:
   summary: Compare actual mailbox addresses with branding and link destinations.
-  description: >-
-    Examine ~/inbox/reported-email.txt offline. Compare display name, From and Reply-To addresses and the
-    actual destination. Record sender domain, link destination domain and whether the two mailboxes match
-    (same or different). Different addresses can be legitimate for a ticket system. Explain which
-    contextual clues warrant escalation. Move the entire unmodified message into ~/quarantine with the
-    same filename. Do not visit links.
+  description: |-
+    **Before you start** — Distinguish display names, envelope domains and link destinations.
 
+    **Workplace role** — You are on the SOC intake desk and must leave a finding the next analyst can verify.
 
-    Complete /home/student/analysis/phishing-analysis.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Review the provided message as text, and trace actual addresses and destination strings.
+    3. Preserve the full message in the authorized location and record affected mailboxes.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    **Expected learning outcome** — Demonstrate safe, evidence-preserving message triage.
+
+    **Case requirements and submission**
+
+    Examine ~/inbox/reported-email.txt offline. Compare display name, From and Reply-To addresses and the actual destination. Record sender domain, link destination domain and whether the two mailboxes match (same or different). Different addresses can be legitimate for a ticket system. Explain which contextual clues warrant escalation. Move the entire unmodified message into ~/quarantine with the same filename. Do not visit links.
+
+    Complete /home/student/analysis/phishing-analysis.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -96,11 +102,17 @@ requirements:
     label: Review the mailboxes response
 hints:
   - level: 1
-    text: Ignore branding during the first pass.
+    text: >-
+      Start with the evidence: Review the provided message as text, and trace actual addresses and
+      destination strings.
   - level: 2
-    text: Compare actual mailbox values and destination text.
+    text: >-
+      Cross-check before you submit: Preserve the full message in the authorized location and record
+      affected mailboxes.
   - level: 3
-    text: Check both directories and keep the message intact.
+    text: >-
+      Test your reasoning against this common pitfall: Brand recognition or a visible link label can
+      obscure the actual sender and destination.
 references:
   - title: CISA — Recognizing and Avoiding Email Scams
     url: https://www.cisa.gov/topics/cyber-threats-and-advisories

@@ -18,34 +18,35 @@ objectives:
   - Trace inherited access through a directory group graph
   - Preserve source records supporting the decision
   - Explain the decision and its limitations in an interview
+  - Prove an inherited access relationship with a traceable chain
 task:
   summary: Simulation — Trace inherited access through a directory group graph.
-  description: >-
-    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
-    otherwise.
+  description: |-
+    **Before you start** — Traverse a directed graph and distinguish direct from inherited membership.
 
-    Extract the shortest chain that gives lia approval rights, including the grant. Record the first
-    group, granting group and number of membership edges.
+    **Workplace role** — You are preparing a directory access finding for the identity operations team.
 
+    **Suggested workflow**
 
-    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
-    numbers. Fill `report.txt` using the original fields (FIRST, GRANTOR, EDGES) with exact spelling from
-    the export and bare numbers for counts. Edit the existing files in place.
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Map the identity-to-access path using directed membership edges.
+    3. Count the valid path edges and document who grants access.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
+    **Expected learning outcome** — Prove an inherited access relationship with a traceable chain.
 
-    Interview practice (instructor review) — What other users might lose access if you remove a nested
-    group? Cite one row and state one assumption.
+    **Case requirements and submission**
 
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
+    Extract the shortest chain that gives lia approval rights, including the grant. Record the first group, granting group and number of membership edges.
 
-    For example a member=b and b grant=view has one membership edge and a separate grant. Read
-    transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (FIRST, GRANTOR, EDGES) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
 
+    Interview practice (instructor review) — What other users might lose access if you remove a nested group? Cite one row and state one assumption.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    For example a member=b and b grant=view has one membership edge and a separate grant. Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -113,12 +114,13 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Identify the entities and time or policy boundary for this case.
+    text: 'Start with the evidence: Map the identity-to-access path using directed membership edges.'
   - level: 2
-    text: Follow member links from the user toward the grant.
+    text: 'Cross-check before you submit: Count the valid path edges and document who grants access.'
   - level: 3
-    text: Check each included and excluded record against the rule. Recompute the independent case from its
-      own data, then verify field spelling and source order.
+    text: >-
+      Test your reasoning against this common pitfall: Reversing a membership edge can create an access
+      path that does not exist.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

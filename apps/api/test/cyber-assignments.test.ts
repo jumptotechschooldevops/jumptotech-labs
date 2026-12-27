@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { realCatalog } from '@jumptotech/lab-orchestrator/testing/real-catalog';
 import { expect, it, vi } from 'vitest';
 import { act, catalogGradingMode, edit, gradingTypes, summary } from '../src/assignments.js';
 import { checkId } from '@jumptotech/verifier';
+import curriculumReceipts from '../src/cyberCurriculum020Receipts.json' with { type: 'json' };
 import { captureEvidence, rubricFor, reviewEvidence, technicalRubric } from '../src/assignmentEvidence.js';
 
 it('matches all 60 assignment rules and keeps 58 submissions pending until approval', async () => {
@@ -99,5 +101,22 @@ it('scopes citation comparisons to the correct verified extract without grading 
     expect(status('CYB-000: ' + ids.join(',')).citations).toBe('missing');
     for (const bad of [line + ',extra', line + ',' + ids[0], line + '\n' + line, id + ': ' + ids.slice(1).join(',')])
       expect(status(bad).citations).toBe('review');
+  }
+});
+
+it('preserves all 58 baseline receipts for exact editorial-only definitions', async () => {
+  const registry = await realCatalog();
+  const pins: Readonly<Record<string, string>> = curriculumReceipts;
+  const labs = registry.all().filter(lab => lab.track === 'cybersecurity' && lab.grading_mode !== 'automatic');
+  expect(labs).toHaveLength(58);
+  expect(Object.keys(pins)).toHaveLength(58);
+  for (const lab of labs) {
+    const { directory, sourcePath, grading_mode, ...definition } = lab;
+    const digest = createHash('sha256').update('technical-only/v1/').update(JSON.stringify(definition)).digest('hex');
+    const baselineReceipt = pins[digest];
+    expect(baselineReceipt, lab.id).toMatch(/^[a-f0-9]{64}$/);
+    expect(technicalRubric(lab), lab.id).toBe(baselineReceipt);
+    expect(technicalRubric({ ...lab, requirements: lab.requirements.slice(1) }), lab.id).not.toBe(baselineReceipt);
+    expect(rubricFor(lab), lab.id).toBeUndefined();
   }
 });

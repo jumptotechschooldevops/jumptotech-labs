@@ -15,18 +15,28 @@ story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a
   only on the local synthetic training data.
 objectives:
   - Evaluate global SSH settings in a bounded training file
-  - Check supporting evidence and explain the limits of the result
+  - Verify each required global control once within the simulation's supported configuration grammar
 task:
   summary: Evaluate global SSH settings in a bounded training file.
-  description: >-
-    Read /opt/audit/pentest-findings.txt and edit /etc/ssh/sshd_config. Disable the four reported
-    capabilities. Preserve unrelated settings, one active entry per directive. This exercise checks a
-    single global scope without includes or Match blocks. Commented lines are inactive. Disabling
-    password authentication alone cannot establish that only keys work.
+  description: |-
+    **Before you start** — Recognize active versus commented lines in a simplified SSH configuration.
 
+    **Workplace role** — You are handling a Linux security work order during a supervised operations shift.
 
-    The automatic grade covers only the stated local configuration. Explain the decision separately for
-    interview feedback.
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Separate global directives from conditional blocks in the staged file.
+    3. Review the effective global values and look for competing active settings.
+    4. Use the lab check for the requested local state. Keep your explanation for feedback.
+
+    **Expected learning outcome** — Verify each required global control once within the simulation's supported configuration grammar.
+
+    **Case requirements and submission**
+
+    Read /opt/audit/pentest-findings.txt and edit /etc/ssh/sshd_config. Disable the four reported capabilities. Preserve unrelated settings, one active entry per directive. This exercise checks a single global scope without includes or Match blocks. Commented lines are inactive. Disabling password authentication alone cannot establish that only keys work.
+
+    The automatic grade covers only the stated local configuration. Explain the decision separately for interview feedback.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -47,15 +57,24 @@ requirements:
       - PasswordAuthentication no
       - PermitEmptyPasswords no
       - X11Forwarding no
-    label: Four global controls are active once without conflicting scope
+      - Port 22
+      - Protocol 2
+      - ChallengeResponseAuthentication no
+      - UsePAM yes
+      - Subsystem sftp /usr/lib/openssh/sftp-server
+    label: Requested controls and original settings are active once in global scope
     teaching_policy: ssh_global
 hints:
   - level: 1
-    text: Distinguish comments from active configuration.
+    text: 'Start with the evidence: Separate global directives from conditional blocks in the staged file.'
   - level: 2
-    text: Find every occurrence of each reported keyword.
+    text: >-
+      Cross-check before you submit: Review the effective global values and look for competing active
+      settings.
   - level: 3
-    text: Check for duplicates and preserve unrelated directives.
+    text: >-
+      Test your reasoning against this common pitfall: An apparently correct value inside a conditional
+      block does not satisfy a global requirement.
 references:
   - title: sshd_config(5) — OpenSSH manual page
     url: https://man.openbsd.org/sshd_config.5

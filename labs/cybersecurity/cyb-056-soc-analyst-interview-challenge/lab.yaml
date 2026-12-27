@@ -18,31 +18,34 @@ objectives:
   - Reconcile negative findings with missing telemetry
   - Select supporting records without altering their contents
   - Explain one alternative interpretation and how to test it
+  - State confidence based on coverage and freshness
 task:
   summary: Simulation — Reconcile negative findings with missing telemetry.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Inspect records.txt. At 07:20 export the zero-alert
-    claim and the two rows that undermine confidence in it. Record the affected feed, missing event
-    count and heartbeat age in minutes. Defend your decision to close or hold in 90 seconds.
+  description: |-
+    **Before you start** — Explain the difference between no matching telemetry and no telemetry.
 
+    **Workplace role** — You are the SOC analyst on duty and must explain your decision at shift handover.
 
-    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
-    in place using FEED, MISSING, AGE as the report keys. Use exact labels from the export, one
-    KEY=value per line and bare numeric counts. Both files are automatically checked.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Map the available sources and identify the missing or stale evidence.
+    3. Qualify the negative finding and propose the next verification.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Interview practice (instructor discussion) — How would you correct a premature all-clear to a
-    manager?
+    **Expected learning outcome** — State confidence based on coverage and freshness.
 
+    **Case requirements and submission**
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. At 07:20 export the zero-alert claim and the two rows that undermine confidence in it. Record the affected feed, missing event count and heartbeat age in minutes. Defend your decision to close or hold in 90 seconds.
 
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using FEED, MISSING, AGE as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    Interview practice (instructor discussion) — How would you correct a premature all-clear to a manager?
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -109,11 +112,13 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Check whether the sensor could have observed anything.
+    text: 'Start with the evidence: Map the available sources and identify the missing or stale evidence.'
   - level: 2
-    text: Compare sender and receiver counts for the reported service.
+    text: 'Cross-check before you submit: Qualify the negative finding and propose the next verification.'
   - level: 3
-    text: Convert each timestamp to minutes from midnight and compare elapsed time with the feed policy.
+    text: >-
+      Test your reasoning against this common pitfall: Reporting that no incident happened from an
+      incomplete feed is unjustified.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

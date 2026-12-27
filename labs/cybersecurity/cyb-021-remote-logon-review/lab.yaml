@@ -18,35 +18,35 @@ objectives:
   - Distinguish an interactive remote session from a network access event
   - Preserve source records supporting the decision
   - Explain the decision and its limitations in an interview
+  - Differentiate interactive remote access from a generic network logon
 task:
   summary: Simulation — Distinguish an interactive remote session from a network access event.
-  description: >-
-    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
-    otherwise.
+  description: |-
+    **Before you start** — Read Windows logon types and calculate a UTC interval.
 
-    4624 means success and 4625 failure. Types 2, 3 and 10 mean local, network and remote interactive.
-    Include both the failure and the following matching success. Identify the successful remote
-    interactive event following a failure for the same user and host. Record the user, host and elapsed
-    minutes from the failure.
+    **Workplace role** — You are reviewing an exported Windows case for the endpoint operations team.
 
+    **Suggested workflow**
 
-    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
-    numbers. Fill `report.txt` using the original fields (USER, HOST, MINUTES) with exact spelling from
-    the export and bare numbers for counts. Edit the existing files in place.
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Filter records by logon type and reconstruct the interactive remote session.
+    3. Select supporting IDs in source order and measure the required interval.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
+    **Expected learning outcome** — Differentiate interactive remote access from a generic network logon.
 
-    Interview practice (instructor review) — What further evidence would distinguish a retry from
-    unauthorized access? Cite one row and state one assumption.
+    **Case requirements and submission**
 
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
+    4624 means success and 4625 failure. Types 2, 3 and 10 mean local, network and remote interactive. Include both the failure and the following matching success. Identify the successful remote interactive event following a failure for the same user and host. Record the user, host and elapsed minutes from the failure.
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (USER, HOST, MINUTES) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
 
+    Interview practice (instructor review) — What further evidence would distinguish a retry from unauthorized access? Cite one row and state one assumption.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -117,12 +117,17 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Identify the entities and time or policy boundary for this case.
+    text: >-
+      Start with the evidence: Filter records by logon type and reconstruct the interactive remote
+      session.
   - level: 2
-    text: Filter by outcome before logon type.
+    text: >-
+      Cross-check before you submit: Select supporting IDs in source order and measure the required
+      interval.
   - level: 3
-    text: Check each included and excluded record against the rule. Recompute the independent case from its
-      own data, then verify field spelling and source order.
+    text: >-
+      Test your reasoning against this common pitfall: Joining every successful logon on that host can
+      combine unrelated events.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

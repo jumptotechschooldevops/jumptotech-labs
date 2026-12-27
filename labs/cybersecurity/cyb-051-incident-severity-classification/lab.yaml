@@ -18,31 +18,34 @@ objectives:
   - Use business impact and duration to assign severity
   - Select supporting records without altering their contents
   - Explain one alternative interpretation and how to test it
+  - Assign severity consistently at boundary conditions
 task:
   summary: Simulation — Use business impact and duration to assign severity.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Inspect records.txt. At 11:12 a critical outage still
-    open after at least ten minutes is P1. Other open incidents are P2. Recovery closes an outage.
-    Extract the P1 service record and its outage samples. Report service, minutes open and count of
-    open P2 incidents.
+  description: |-
+    **Before you start** — Use a business impact and duration severity matrix.
 
+    **Workplace role** — You are the responding analyst documenting a decision for the incident lead.
 
-    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
-    in place using SERVICE, MINUTES, P2_COUNT as the report keys. Use exact labels from the export,
-    one KEY=value per line and bare numeric counts. Both files are automatically checked.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Derive measured duration for each relevant incident from its timeline.
+    3. Apply the correct severity band and document what the decision depends on.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Assign severity consistently at boundary conditions.
+
+    **Case requirements and submission**
+
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. At 11:12 a critical outage still open after at least ten minutes is P1. Other open incidents are P2. Recovery closes an outage. Extract the P1 service record and its outage samples. Report service, minutes open and count of open P2 incidents.
+
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using SERVICE, MINUTES, P2_COUNT as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
 
     Interview practice (instructor discussion) — What evidence would support a severity downgrade?
 
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
-
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -111,11 +114,15 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Maintain a separate state per service.
+    text: 'Start with the evidence: Derive measured duration for each relevant incident from its timeline.'
   - level: 2
-    text: A second down sample confirms continuity. It does not reset the timer.
+    text: >-
+      Cross-check before you submit: Apply the correct severity band and document what the decision
+      depends on.
   - level: 3
-    text: Recompute severity after accounting for service recovery and test equality at each threshold.
+    text: >-
+      Test your reasoning against this common pitfall: Severity can change when a threshold is inclusive
+      or a service has a different impact class.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

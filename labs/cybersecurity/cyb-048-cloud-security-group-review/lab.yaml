@@ -18,32 +18,34 @@ objectives:
   - Evaluate the union of attached network permissions
   - Select supporting records without altering their contents
   - Explain one alternative interpretation and how to test it
+  - Demonstrate the effect of a narrow network-rule correction
 task:
   summary: Simulation — Evaluate the union of attached network permissions.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Inspect records.txt. For orders-db identify world
-    access to its TCP database port. Attached allow rules combine and ranges include both ends.
-    Extract the asset, approved app rule to preserve and offending rule. Report rule ID to remove,
-    group and rule ID to keep.
+  description: |-
+    **Before you start** — Read CIDR and protocol scope and recognize additive group permissions.
 
+    **Workplace role** — You are reviewing local cloud evidence exports for the security engineering team.
 
-    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
-    in place using REMOVE, GROUP, KEEP as the report keys. Use exact labels from the export, one
-    KEY=value per line and bare numeric counts. Both files are automatically checked.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Calculate effective access across all attached groups in the synthetic case.
+    3. Identify the surplus rule and run a paper check for required connectivity.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Interview practice (instructor discussion) — Why can a restrictive group fail to protect an
-    instance?
+    **Expected learning outcome** — Demonstrate the effect of a narrow network-rule correction.
 
+    **Case requirements and submission**
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. For orders-db identify world access to its TCP database port. Attached allow rules combine and ranges include both ends. Extract the asset, approved app rule to preserve and offending rule. Report rule ID to remove, group and rule ID to keep.
 
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using REMOVE, GROUP, KEEP as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    Interview practice (instructor discussion) — Why can a restrictive group fail to protect an instance?
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -111,11 +113,17 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Inventory the groups attached to the named asset.
+    text: >-
+      Start with the evidence: Calculate effective access across all attached groups in the synthetic
+      case.
   - level: 2
-    text: A range may contain a port without spelling it out.
+    text: >-
+      Cross-check before you submit: Identify the surplus rule and run a paper check for required
+      connectivity.
   - level: 3
-    text: For each source range, check protocol and port interval against the intended exposure.
+    text: >-
+      Test your reasoning against this common pitfall: Reviewing one group in isolation can leave the
+      same broad access through another.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

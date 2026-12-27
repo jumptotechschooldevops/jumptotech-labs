@@ -18,34 +18,35 @@ objectives:
   - Connect VPN, endpoint and application activity across clock offsets
   - Preserve source records supporting the decision
   - Explain the decision and its limitations in an interview
+  - Defend a three-source correlation after clock normalization
 task:
   summary: Simulation — Connect VPN, endpoint and application activity across clock offsets.
-  description: >-
-    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
-    otherwise.
+  description: |-
+    **Before you start** — Normalize timezone offsets and compare ordered event times.
 
-    Leases remain stable throughout. Extract the chain ending in the restricted export within five
-    minutes of VPN login. Report the user, host and elapsed minutes from VPN to export.
+    **Workplace role** — You are reviewing a simulated SIEM worksheet for the detection operations team.
 
+    **Suggested workflow**
 
-    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
-    numbers. Fill `report.txt` using the original fields (USER, HOST, MINUTES) with exact spelling from
-    the export and bare numbers for counts. Edit the existing files in place.
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Convert the VPN, endpoint and application records to one time basis.
+    3. Join matching identity and endpoint evidence and compute elapsed time.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
+    **Expected learning outcome** — Defend a three-source correlation after clock normalization.
 
-    Interview practice (instructor review) — Which additional log would confirm the user behind the
-    application session? Cite one row and state one assumption.
+    **Case requirements and submission**
 
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
+    Leases remain stable throughout. Extract the chain ending in the restricted export within five minutes of VPN login. Report the user, host and elapsed minutes from VPN to export.
 
-    Cite the lease interval and normalize the observation times. For example 12:30+02:00 is 10:30Z. Read
-    transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (USER, HOST, MINUTES) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
 
+    Interview practice (instructor review) — Which additional log would confirm the user behind the application session? Cite one row and state one assumption.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Cite the lease interval and normalize the observation times. For example 12:30+02:00 is 10:30Z. Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -113,12 +114,15 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Identify the entities and time or policy boundary for this case.
+    text: 'Start with the evidence: Convert the VPN, endpoint and application records to one time basis.'
   - level: 2
-    text: Work backward from the export using host and then IP.
+    text: >-
+      Cross-check before you submit: Join matching identity and endpoint evidence and compute elapsed
+      time.
   - level: 3
-    text: Check each included and excluded record against the rule. Recompute the independent case from its
-      own data, then verify field spelling and source order.
+    text: >-
+      Test your reasoning against this common pitfall: Comparing printed clock values can reverse
+      apparent event order.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

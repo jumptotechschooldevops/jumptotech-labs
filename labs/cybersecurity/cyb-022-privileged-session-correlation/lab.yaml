@@ -18,33 +18,35 @@ objectives:
   - Join a privilege event to the correct logon on one endpoint
   - Preserve source records supporting the decision
   - Explain the decision and its limitations in an interview
+  - Identify a privileged session with a defensible correlation key
 task:
   summary: Simulation — Join a privilege event to the correct logon on one endpoint.
-  description: >-
-    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked
-    otherwise.
+  description: |-
+    **Before you start** — Understand endpoint-local logon session identifiers.
 
-    Extract the logon and special privilege event for the same session. Report the user, host and numeric
-    session ID. IDs are local to each host during this boot.
+    **Workplace role** — You are reviewing an exported Windows case for the endpoint operations team.
 
+    **Suggested workflow**
 
-    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line
-    numbers. Fill `report.txt` using the original fields (USER, HOST, SESSION) with exact spelling from
-    the export and bare numbers for counts. Edit the existing files in place.
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Link the privileged event to a sign-in using host and session identifiers.
+    3. Test whether another event with the same local session value belongs to the selected host.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
+    **Expected learning outcome** — Identify a privileged session with a defensible correlation key.
 
-    Interview practice (instructor review) — Why would joining only on session ID misattribute
-    privileges? Cite one row and state one assumption.
+    **Case requirements and submission**
 
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
+    Extract the logon and special privilege event for the same session. Report the user, host and numeric session ID. IDs are local to each host during this boot.
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (USER, HOST, SESSION) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
 
+    Interview practice (instructor review) — Why would joining only on session ID misattribute privileges? Cite one row and state one assumption.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -110,12 +112,15 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Identify the entities and time or policy boundary for this case.
+    text: >-
+      Start with the evidence: Link the privileged event to a sign-in using host and session
+      identifiers.
   - level: 2
-    text: Find the event that grants privileges.
+    text: >-
+      Cross-check before you submit: Test whether another event with the same local session value
+      belongs to the selected host.
   - level: 3
-    text: Check each included and excluded record against the rule. Recompute the independent case from its
-      own data, then verify field spelling and source order.
+    text: 'Test your reasoning against this common pitfall: A session value may repeat across endpoints.'
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

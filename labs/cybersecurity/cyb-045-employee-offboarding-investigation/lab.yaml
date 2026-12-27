@@ -18,31 +18,34 @@ objectives:
   - Identify residual access after termination
   - Select supporting records without altering their contents
   - Explain one alternative interpretation and how to test it
+  - Distinguish disabling future sign-ins from invalidating active sessions
 task:
   summary: Simulation — Identify residual access after termination.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Inspect records.txt. Extract the leaver notice,
-    directory disable, issuance of the surviving session and its successful use after disable.
-    Report the session, activity ID and minutes after disable.
+  description: |-
+    **Before you start** — Compare termination times with access and token lifecycle events.
 
+    **Workplace role** — You are preparing a ticket for the identity governance owner.
 
-    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
-    in place using SESSION, EVENT, MINUTES as the report keys. Use exact labels from the export, one
-    KEY=value per line and bare numeric counts. Both files are automatically checked.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Build a UTC sequence for termination and later account or session activity.
+    3. Identify the remaining access path and who must check closure.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Interview practice (instructor discussion) — What would prove that offboarding was effective
-    across services?
+    **Expected learning outcome** — Distinguish disabling future sign-ins from invalidating active sessions.
 
+    **Case requirements and submission**
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. Extract the leaver notice, directory disable, issuance of the surviving session and its successful use after disable. Report the session, activity ID and minutes after disable.
 
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using SESSION, EVENT, MINUTES as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    Interview practice (instructor discussion) — What would prove that offboarding was effective across services?
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -112,12 +115,15 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Separate account status from session status.
+    text: >-
+      Start with the evidence: Build a UTC sequence for termination and later account or session
+      activity.
   - level: 2
-    text: Discard denied attempts and other employees.
+    text: 'Cross-check before you submit: Identify the remaining access path and who must check closure.'
   - level: 3
-    text: Build a timeline of notice, effective change and remaining access. Use the event named by
-      policy as time zero.
+    text: >-
+      Test your reasoning against this common pitfall: A disabled directory account can leave an
+      existing token or session usable.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

@@ -18,32 +18,34 @@ objectives:
   - Test attribution using competing session evidence
   - Select supporting records without altering their contents
   - Explain one alternative interpretation and how to test it
+  - Make a bounded identity attribution that accounts for alternatives
 task:
   summary: Simulation — Test attribution using competing session evidence.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Inspect records.txt. Extract the exporter login, the
-    export and the lock that weakens the alternative explanation. Record the attributed account,
-    export session and competing session. Distinguish account attribution from the identity of the
-    person at the keyboard.
+  description: |-
+    **Before you start** — Identify stable session keys and interpret competing attribution evidence.
 
+    **Workplace role** — You are the SOC analyst on duty and must explain your decision at shift handover.
 
-    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
-    in place using ACCOUNT, SESSION, ALTERNATIVE as the report keys. Use exact labels from the
-    export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Compare the candidate session trail against alternate evidence for the same account.
+    3. Record which facts support each attribution and what would resolve it.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Interview practice (instructor discussion) — How would you report attribution without accusing
-    an employee?
+    **Expected learning outcome** — Make a bounded identity attribution that accounts for alternatives.
 
+    **Case requirements and submission**
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. Extract the exporter login, the export and the lock that weakens the alternative explanation. Record the attributed account, export session and competing session. Distinguish account attribution from the identity of the person at the keyboard.
 
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using ACCOUNT, SESSION, ALTERNATIVE as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    Interview practice (instructor discussion) — How would you report attribution without accusing an employee?
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -111,12 +113,17 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Shared host names cannot resolve attribution.
+    text: >-
+      Start with the evidence: Compare the candidate session trail against alternate evidence for the
+      same account.
   - level: 2
-    text: The export and view are different actions.
+    text: >-
+      Cross-check before you submit: Record which facts support each attribution and what would resolve
+      it.
   - level: 3
-    text: Trace activity back through session and device history. Seek a record that weakens your
-      leading explanation.
+    text: >-
+      Test your reasoning against this common pitfall: Assigning human attribution from one account
+      string ignores concurrency or reuse.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

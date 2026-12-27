@@ -22,24 +22,30 @@ story: >-
   analyst has requested a documented review. Work only on the local synthetic training data.
 objectives:
   - Repair unsafe access while preserving the original objects
-  - Check supporting evidence and explain the limits of the result
+  - Explain how each repair removes one concrete exposure while preserving an approved use
 task:
   summary: Repair unsafe access while preserving the original objects.
-  description: >-
-    Inspect /opt/finance-app recursively. Record the relative basenames of the world-writable file,
-    setuid script and exposed configuration. Preserve each original file, its student ownership and
-    content. Restrict the two private files to owner read/write. Remove special bits on the script and
-    grant owner read/write/execute, group read/execute and others no access (750). Linux ignores setuid
-    on interpreted scripts. The stray bit is a policy defect, not proof of elevated execution.
+  description: |-
+    **Before you start** — Read Unix mode bits and identify the file owner and group.
 
+    **Workplace role** — You are the analyst receiving an access or risk review in the service desk queue.
 
-    Complete /home/student/findings/risk-report.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Compare the access on each listed object with the work order.
+    3. Verify access and confirm that content, owner and group are unchanged.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    **Expected learning outcome** — Explain how each repair removes one concrete exposure while preserving an approved use.
+
+    **Case requirements and submission**
+
+    Inspect /opt/finance-app recursively. Record the relative basenames of the world-writable file, setuid script and exposed configuration. Preserve each original file, its student ownership and content. Restrict the two private files to owner read/write. Remove special bits on the script and grant owner read/write/execute, group read/execute and others no access (750). Linux ignores setuid on interpreted scripts. The stray bit is a policy defect, not proof of elevated execution.
+
+    Complete /home/student/findings/risk-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -144,23 +150,15 @@ requirements:
     label: Original lab group retained
 hints:
   - level: 1
-    text: >-
-      Worked example on a different file: `ls -l` shows `-rwsr-xr-x` on a file called `tool.bin`. The
-      `s` where an `x` would normally sit, in the owner's position, is the setuid bit — it means the
-      program runs with its owner's privilege, not the privilege of whoever launches it, which matters a
-      lot if the owner is root. `stat -c '%a %n' *` in a directory prints every file's three-or-four-digit
-      mode next to its name in one pass, which is faster than reading `ls -l` output one line at a time.
-      Walk `/opt/finance-app` the same way and look for three different problems: a mode that lets
-      *anyone* write, a mode with an unexpected privilege bit set, and a mode that lets anyone *read*
-      something that should be private.
+    text: 'Start with the evidence: Compare the access on each listed object with the work order.'
   - level: 2
-    text: Separate special bits from ordinary execute permission. A mode's last three digits control who
-      may read, write and execute; any setuid, setgid or sticky bit is a separate, fourth digit in front
-      of those three — removing the fourth digit does not change the other three.
+    text: >-
+      Cross-check before you submit: Verify access and confirm that content, owner and group are
+      unchanged.
   - level: 3
-    text: Recheck the original basenames, modes and contents after editing. Write the bare filename, not
-      the full path, into the worksheet, and confirm with `cat` that you only changed permissions, not
-      the file's content.
+    text: >-
+      Test your reasoning against this common pitfall: Changing all permissions to the same value
+      ignores the distinct purpose of each object.
 references:
   - title: chmod(1) — Linux manual page
     url: https://man7.org/linux/man-pages/man1/chmod.1.html

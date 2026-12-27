@@ -23,26 +23,31 @@ story: >-
   requested a documented review. Work only on the local synthetic training data.
 objectives:
   - Correlate authentication with unauthorized changes and preserve approved jobs
-  - Check supporting evidence and explain the limits of the result
+  - Explain the chain from observed access to targeted remediation and preserved operations
 task:
   summary: Correlate authentication with unauthorized changes and preserve approved jobs.
-  description: >-
-    Compare /var/log/jumptotech/incident-auth.log with /opt/audit/ssh/authorized_keys and the two
-    scheduled-job copies in /opt/audit. Inventory approves the deploy key and the local health task only.
-    Remove only unauthorized artifacts and keep approved files intact. Record the suspected source,
-    account, matching successful login time (HH:MM:SS UTC) and retained job basename. Explain why the
-    evidence supports investigation without proving initial cause.
+  description: |-
+    **Before you start** — Correlate SSH events with local key and scheduler inventories.
 
+    **Workplace role** — You are handling a Linux security work order during a supervised operations shift.
 
-    Complete /home/student/findings/incident-report.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Use the sign-in evidence to select the relevant account and review later changes.
+    3. Preserve approved access and scheduled work while checking the authorized containment changes.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Explain the chain from observed access to targeted remediation and preserved operations.
+
+    **Case requirements and submission**
+
+    Compare /var/log/jumptotech/incident-auth.log with /opt/audit/ssh/authorized_keys and the two scheduled-job copies in /opt/audit. Inventory approves the deploy key and the local health task only. Remove only unauthorized artifacts and keep approved files intact. Record the suspected source, account, matching successful login time (HH:MM:SS UTC) and retained job basename. Explain why the evidence supports investigation without proving initial cause.
+
+    Complete /home/student/findings/incident-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
 
     Leave the original source evidence and reference notes unchanged.
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -127,22 +132,16 @@ requirements:
 hints:
   - level: 1
     text: >-
-      Worked example: on a different host, an authorized_keys file holds two lines, each ending in a
-      comment like `# ci-runner@build-03` or `# jdoe@laptop`. One comment names a real, long-standing
-      deploy identity; the other was added later and does not match anything in the approval inventory.
-      The fix removes only the line whose comment is not approved, leaving the other line, and every
-      other character in the file, exactly as it was. The same logic applies to the two scheduled-job
-      files here: one matches what the inventory approves, one does not — order the authentication events
-      by account first, since that tells you which account to trust less before you look at what it left
-      behind.
+      Start with the evidence: Use the sign-in evidence to select the relevant account and review later
+      changes.
   - level: 2
-    text: Compare key comments and job paths with the approval. A file that merely looks similar to the
-      approved one is not the same as a byte-for-byte match — check every field, not just the parts that
-      are easy to read at a glance.
+    text: >-
+      Cross-check before you submit: Preserve approved access and scheduled work while checking the
+      authorized containment changes.
   - level: 3
-    text: Check both what remains and what was removed. A correct answer here removes exactly one
-      artifact of each kind and leaves the other kind completely untouched — removing both, or removing
-      neither, is not the same as removing only the unapproved one.
+    text: >-
+      Test your reasoning against this common pitfall: Removing every key or scheduled job would destroy
+      approved service continuity.
 references:
   - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
     url: https://csrc.nist.gov/pubs/sp/800/61/r2/final

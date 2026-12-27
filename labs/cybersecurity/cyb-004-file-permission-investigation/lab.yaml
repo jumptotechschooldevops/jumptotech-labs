@@ -17,24 +17,30 @@ story: Simulation at fictional JumpToTech Bank. CYB-001 gave you three files to 
   documented review. Work only on the local synthetic training data.
 objectives:
   - Repair excess write access while preserving group read access
-  - Check supporting evidence and explain the limits of the result
+  - Demonstrate a minimal permission change that preserves the approved reader group
 task:
   summary: Repair excess write access while preserving group read access.
-  description: >-
-    Inspect /srv/webapp. Distinguish write access for others from public read access. For example 644
-    lets others read but not write. Find the sensitive world-writable configuration. Report the path
-    relative to the app root and original three-digit mode. Preserve the original student-owned regular
-    file and contents. Restrict it to owner read/write and group read only. Explain why the service group
-    needs read access.
+  description: |-
+    **Before you start** — Convert symbolic Unix permission bits to octal and explain owner, group and other.
 
+    **Workplace role** — You are the analyst receiving an access or risk review in the service desk queue.
 
-    Complete /home/student/analysis/permission-audit.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Inspect current access, content and ownership before changing the named object.
+    3. Verify the intended group access and confirm that the original object is intact.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    **Expected learning outcome** — Demonstrate a minimal permission change that preserves the approved reader group.
+
+    **Case requirements and submission**
+
+    Inspect /srv/webapp. Distinguish write access for others from public read access. For example 644 lets others read but not write. Find the sensitive world-writable configuration. Report the path relative to the app root and original three-digit mode. Preserve the original student-owned regular file and contents. Restrict it to owner read/write and group read only. Explain why the service group needs read access.
+
+    Complete /home/student/analysis/permission-audit.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -84,19 +90,16 @@ requirements:
 hints:
   - level: 1
     text: >-
-      Worked example on a different tree: a file shows mode 664. The first digit (6) is the owner's
-      rwx bits, the second (6) is the group's, the third (4) is everyone else's. 4 in octal means
-      read-only (r--); it does not include write (which would need the 2 bit, making the digit 6 or 7).
-      So a file ending in 4 is world-readable but not world-writable — not what this lab is looking for.
-      A file ending in 2, 3, 6 or 7 in its last digit does include world write. List the files in
-      /srv/webapp recursively with their modes and look specifically at that last digit.
+      Start with the evidence: Inspect current access, content and ownership before changing the named
+      object.
   - level: 2
-    text: Look at the final permission digit independently. A static asset meant for a web server to serve
-      is normally world-*readable* on purpose — that is not a finding by itself. You are looking for the
-      one file that is also world-*writable*, which is never normal for application configuration.
+    text: >-
+      Cross-check before you submit: Verify the intended group access and confirm that the original
+      object is intact.
   - level: 3
-    text: Compare the reported original mode with your pre-change notes. The relative path you record
-      should start from inside /srv/webapp, not include the /srv/webapp prefix itself.
+    text: >-
+      Test your reasoning against this common pitfall: Taking away group read or recreating the file
+      breaks the stated business requirement.
 references:
   - title: find(1) — Linux manual page
     url: https://man7.org/linux/man-pages/man1/find.1.html

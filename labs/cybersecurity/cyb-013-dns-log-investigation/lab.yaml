@@ -15,24 +15,31 @@ story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a
   only on the local synthetic training data.
 objectives:
   - Compare periodic queries against approved activity
-  - Check supporting evidence and explain the limits of the result
+  - Recognize a periodic DNS lead without claiming the domain or host is compromised
 task:
   summary: Compare periodic queries against approved activity.
-  description: >-
-    Compare recurring series in /var/log/jumptotech/dns-queries.log. The approved update feed is
-    updates.example. Identify the other periodic domain, client IP, query count and interval in minutes.
-    Show two supporting times and explain why periodicity alone does not prove malicious activity.
+  description: |-
+    **Before you start** — Compute elapsed time between DNS events and compare against an approved baseline.
 
+    **Workplace role** — You are the security reviewer checking a network work order against the service owner’s requirements.
 
-    Complete /home/student/analysis/dns-investigation.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Group queries by client and domain and look at intervals in time order.
+    3. Contrast your finding with authorized recurring traffic and identify a corroboration source.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Recognize a periodic DNS lead without claiming the domain or host is compromised.
+
+    **Case requirements and submission**
+
+    Compare recurring series in /var/log/jumptotech/dns-queries.log. The approved update feed is updates.example. Identify the other periodic domain, client IP, query count and interval in minutes. Show two supporting times and explain why periodicity alone does not prove malicious activity.
+
+    Complete /home/student/analysis/dns-investigation.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
 
     Leave the original source evidence and reference notes unchanged.
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -99,11 +106,15 @@ requirements:
     label: Preserve the complete original dns-queries.log
 hints:
   - level: 1
-    text: Group by client and domain.
+    text: 'Start with the evidence: Group queries by client and domain and look at intervals in time order.'
   - level: 2
-    text: Compare timestamp differences between successive requests.
+    text: >-
+      Cross-check before you submit: Contrast your finding with authorized recurring traffic and
+      identify a corroboration source.
   - level: 3
-    text: Exclude the documented update feed before counting.
+    text: >-
+      Test your reasoning against this common pitfall: Regular timing alone can be normal monitoring or
+      an updater.
 references:
   - title: "MITRE ATT&CK — T1071.004: Application Layer Protocol: DNS"
     url: https://attack.mitre.org/techniques/T1071/004/

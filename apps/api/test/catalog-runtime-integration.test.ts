@@ -247,15 +247,8 @@ printf 'SOURCE_IP=198.51.100.200\nFAILED_ATTEMPTS=10\nACCOUNTS_TARGETED=5\nFIRST
   // Mechanically derived from this lab's own public lab.yaml requirements block
   // (PLATFORM-INTEGRATION-009, scripts/cyber-mechanical-solver.mjs), verified
   // against a real container this session.
-  'CYB-007': `
-set -e
-sudo mkdir -p '/etc/ssh'
-sudo tee '/etc/ssh/sshd_config' > /dev/null <<'SOLVE_EOF_MXTIA4'
-PermitRootLogin no
-PasswordAuthentication no
-PermitEmptyPasswords no
-X11Forwarding no
-SOLVE_EOF_MXTIA4
+  'CYB-007': `set -e
+sudo sed -i -E 's/^(PermitRootLogin|PasswordAuthentication|PermitEmptyPasswords|X11Forwarding) yes$/\\1 no/' /etc/ssh/sshd_config
 `,
   // Mechanically derived from this lab's own public lab.yaml requirements block
   // (PLATFORM-INTEGRATION-009, scripts/cyber-mechanical-solver.mjs), verified

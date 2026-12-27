@@ -18,31 +18,34 @@ objectives:
   - Correlate an unapproved read with transfer telemetry
   - Select supporting records without altering their contents
   - Explain one alternative interpretation and how to test it
+  - State the cloud incident impact within evidence limits
 task:
   summary: Simulation — Correlate an unapproved read with transfer telemetry.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Inspect records.txt. Only the scheduled vault backup
-    was approved. Extract the role, object read and all transfer chunks for the unapproved request.
-    Give actor, request ID and total transferred bytes.
+  description: |-
+    **Before you start** — Correlate cloud audit requests with synthetic transfer records.
 
+    **Workplace role** — You are reviewing local cloud evidence exports for the security engineering team.
 
-    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
-    in place using ACTOR, REQUEST, BYTES as the report keys. Use exact labels from the export, one
-    KEY=value per line and bare numeric counts. Both files are automatically checked.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Use request identifiers and timestamps to join the access and transfer records.
+    3. Report verified bytes and mark any unconfirmed attribution or scope.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Interview practice (instructor discussion) — What containment can you request while preserving
-    cloud evidence?
+    **Expected learning outcome** — State the cloud incident impact within evidence limits.
 
+    **Case requirements and submission**
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. Only the scheduled vault backup was approved. Extract the role, object read and all transfer chunks for the unapproved request. Give actor, request ID and total transferred bytes.
 
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using ACTOR, REQUEST, BYTES as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    Interview practice (instructor discussion) — What containment can you request while preserving cloud evidence?
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -113,11 +116,17 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: A large transfer can still be approved.
+    text: >-
+      Start with the evidence: Use request identifiers and timestamps to join the access and transfer
+      records.
   - level: 2
-    text: Link role to object by session and object to chunks by request.
+    text: >-
+      Cross-check before you submit: Report verified bytes and mark any unconfirmed attribution or
+      scope.
   - level: 3
-    text: Partition successful records by destination and transfer identifier before adding bytes.
+    text: >-
+      Test your reasoning against this common pitfall: Summing every transfer by the same account can
+      include unrelated requests.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

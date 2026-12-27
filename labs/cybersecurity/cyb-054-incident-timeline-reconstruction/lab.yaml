@@ -18,32 +18,34 @@ objectives:
   - Normalize timestamps and deduplicate event IDs
   - Select supporting records without altering their contents
   - Explain one alternative interpretation and how to test it
+  - Build a reproducible sequence from normalized, unique evidence
 task:
   summary: Simulation — Normalize timestamps and deduplicate event IDs.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Inspect records.txt. The workstation is four minutes
-    fast. Other times are UTC. Extract the first copy of every activity record in original file
-    order, excluding clock metadata. In the report give the corrected chronological ID sequence
-    joined with commas, earliest UTC time HH:MM and minutes from first to last.
+  description: |-
+    **Before you start** — Normalize timestamps with offsets and deduplicate stable event IDs.
 
+    **Workplace role** — You are the responding analyst documenting a decision for the incident lead.
 
-    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt
-    in place using ORDER, FIRST, SPAN as the report keys. Use exact labels from the export, one
-    KEY=value per line and bare numeric counts. Both files are automatically checked.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Convert records to UTC and group duplicates by their declared identity.
+    3. Order the remaining observations and note any unresolved alternative.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Interview practice (instructor discussion) — How would you represent uncertain timestamps in a
-    case report?
+    **Expected learning outcome** — Build a reproducible sequence from normalized, unique evidence.
 
+    **Case requirements and submission**
 
-    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order,
-    comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one
-    optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. The workstation is four minutes fast. Other times are UTC. Extract the first copy of every activity record in original file order, excluding clock metadata. In the report give the corrected chronological ID sequence joined with commas, earliest UTC time HH:MM and minutes from first to last.
 
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using ORDER, FIRST, SPAN as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    Interview practice (instructor discussion) — How would you represent uncertain timestamps in a case report?
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -111,11 +113,15 @@ requirements:
     label: Review the transfer response
 hints:
   - level: 1
-    text: Remove repeated IDs before sorting.
+    text: 'Start with the evidence: Convert records to UTC and group duplicates by their declared identity.'
   - level: 2
-    text: Only the workstation timestamps need correction.
+    text: >-
+      Cross-check before you submit: Order the remaining observations and note any unresolved
+      alternative.
   - level: 3
-    text: Preserve raw times. Apply the signed offset to each affected clock before sorting.
+    text: >-
+      Test your reasoning against this common pitfall: Counting replicas as additional events changes
+      both sequence and measured span.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final

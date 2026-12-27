@@ -15,21 +15,29 @@ story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a
   only on the local synthetic training data.
 objectives:
   - Derive zone settings from permitted paths
-  - Check supporting evidence and explain the limits of the result
+  - Derive isolation settings from approved connectivity while protecting the restricted zone
 task:
   summary: Derive zone settings from permitted paths.
-  description: >-
-    Read /opt/audit/segmentation-notes.txt. Edit /etc/jumptotech/network-zones.conf in place. A true flag
-    prevents all inter-zone connections in either direction for that zone. False permits connections only
-    if the other side also permits them. Preserve every required path and prevent forbidden traffic.
-    Explain whether the reverse of each flow is possible.
+  description: |-
+    **Before you start** — Translate a zone-to-zone access rule into a simple reachability matrix.
 
+    **Workplace role** — You are the security reviewer checking a network work order against the service owner’s requirements.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Write down required connections between the named zones and explicit prohibitions.
+    3. Check settings against one allowed path and one blocked path.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Derive isolation settings from approved connectivity while protecting the restricted zone.
+
+    **Case requirements and submission**
+
+    Read /opt/audit/segmentation-notes.txt. Edit /etc/jumptotech/network-zones.conf in place. A true flag prevents all inter-zone connections in either direction for that zone. False permits connections only if the other side also permits them. Preserve every required path and prevent forbidden traffic. Explain whether the reverse of each flow is possible.
 
     Leave the original source evidence and reference notes unchanged.
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -77,11 +85,15 @@ requirements:
     label: Preserve the complete original segmentation-notes.txt
 hints:
   - level: 1
-    text: Draw the required connections.
+    text: >-
+      Start with the evidence: Write down required connections between the named zones and explicit
+      prohibitions.
   - level: 2
-    text: Mark forbidden pairs in both directions.
+    text: 'Cross-check before you submit: Check settings against one allowed path and one blocked path.'
   - level: 3
-    text: Evaluate the flags at both endpoints.
+    text: >-
+      Test your reasoning against this common pitfall: Marking every zone isolated can block a required
+      business path.
 references:
   - title: NIST SP 800-41 Rev. 1 — Guidelines on Firewalls and Firewall Policy
     url: https://csrc.nist.gov/pubs/sp/800/41/r1/final

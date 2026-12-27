@@ -15,23 +15,30 @@ story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a
   only on the local synthetic training data.
 objectives:
   - Document a local process before authorized containment
-  - Check supporting evidence and explain the limits of the result
+  - Justify a narrowly scoped containment decision using process evidence
 task:
   summary: Document a local process before authorized containment.
-  description: >-
-    Inspect running processes. Identify the unapproved idle stand-in by its executable path and
-    arguments. Record its owner, current UTC observation time and rationale in your notes before stopping
-    it. Stop only that process. A hidden path alone is insufficient evidence. Automatic checks cover its
-    reported path and final absence following setup, not who acted or the order of your observations.
+  description: |-
+    **Before you start** — Use process inventory fields to distinguish identity, command and executable path.
 
+    **Workplace role** — You are handling a Linux security work order during a supervised operations shift.
 
-    Complete /home/student/findings/process-review.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Capture identifying evidence for the listed process before any authorized action.
+    3. Verify the selected process state afterward and record your confidence.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    **Expected learning outcome** — Justify a narrowly scoped containment decision using process evidence.
+
+    **Case requirements and submission**
+
+    Inspect running processes. Identify the unapproved idle stand-in by its executable path and arguments. Record its owner, current UTC observation time and rationale in your notes before stopping it. Stop only that process. A hidden path alone is insufficient evidence. Automatic checks cover its reported path and final absence following setup, not who acted or the order of your observations.
+
+    Complete /home/student/findings/process-review.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -57,20 +64,16 @@ requirements:
 hints:
   - level: 1
     text: >-
-      Worked example: `ps aux` on an ordinary host shows lines like `root 812 /usr/sbin/cron -f` and
-      `student 1190 bash` — processes running from normal system paths with normal owners, nothing to
-      flag. A process worth investigating instead runs from somewhere a program has no business starting
-      from, such as a dot-directory under /tmp, and is owned by an account that would not normally run
-      background work. List every running process with its full command line and owner, then look
-      specifically for one whose path is out of place rather than for a name that merely sounds
-      suspicious.
+      Start with the evidence: Capture identifying evidence for the listed process before any authorized
+      action.
   - level: 2
-    text: Record the full path separately from flags. The executable path itself is the identifying fact;
-      any arguments after it are extra detail, not the answer this lab's report is asking for.
+    text: >-
+      Cross-check before you submit: Verify the selected process state afterward and record your
+      confidence.
   - level: 3
-    text: Recheck the process list before submitting. Write down the path, owner and the time you observed
-      it running — in that order — before you send any termination signal, because once it is stopped you
-      cannot observe it again.
+    text: >-
+      Test your reasoning against this common pitfall: Matching a short process name can capture
+      unrelated legitimate work.
 references:
   - title: "MITRE ATT&CK — T1496: Resource Hijacking"
     url: https://attack.mitre.org/techniques/T1496/

@@ -199,6 +199,21 @@ it('CYB-007 rejects commented settings and competing directives', async () => {
   }
 });
 
+it.each([
+  ['preserves the subsystem', 'Subsystem sftp /usr/lib/openssh/sftp-server', true],
+  ['accepts equivalent keyword case', 'subsystem sftp /usr/lib/openssh/sftp-server', true],
+  ['rejects deleting the subsystem', '', false],
+  ['rejects changing the subsystem path', 'Subsystem sftp /tmp/sftp-server', false],
+] as const)('CYB-007 %s', async (_, subsystem, passed) => {
+  const lab = await load('007');
+  const sandbox = new FakeSandbox().put('/etc/ssh/sshd_config', { content: [
+    'Port 22', 'Protocol 2', 'PermitRootLogin no', 'PasswordAuthentication no',
+    'PermitEmptyPasswords no', 'X11Forwarding no', 'ChallengeResponseAuthentication no',
+    'UsePAM yes', subsystem,
+  ].join('\n') });
+  expect((await verifyLab({ lab, sandbox, namespace: 'jtt-lab-000000000001' })).passed).toBe(passed);
+});
+
 it('CYB-060 checks both reports, routing, transfer scope and deadlines', async () => {
   const lab = await load('060');
   const incident = [
@@ -313,8 +328,8 @@ it('CYB-018 rejects edited, abbreviated and copied messages', async () => {
 });
 
 it.each([
-  ['007', 'Port 22\nPermitRootLogin=no\nPasswordAuthentication no\nX11Forwarding no\nPermitEmptyPasswords no\n# Previously PermitRootLogin yes', true],
-  ['007', 'Match User alex\nPermitRootLogin no\nPasswordAuthentication no\nX11Forwarding no\nPermitEmptyPasswords no', false],
+  ['007', 'Port 22\nProtocol 2\nChallengeResponseAuthentication no\nUsePAM yes\nSubsystem sftp /usr/lib/openssh/sftp-server\nPermitRootLogin=no\nPasswordAuthentication no\nX11Forwarding no\nPermitEmptyPasswords no\n# Previously PermitRootLogin yes', true],
+  ['007', 'Port 22\nProtocol 2\nChallengeResponseAuthentication no\nUsePAM yes\nSubsystem sftp /usr/lib/openssh/sftp-server\nMatch User alex\nPermitRootLogin no\nPasswordAuthentication no\nX11Forwarding no\nPermitEmptyPasswords no', false],
   ['009', 'webapp ALL=(root) NOPASSWD: /usr/bin/systemctl restart webapp.service', true],
   ['009', 'webapp ALL = (root:root) NOPASSWD: /usr/bin/systemctl restart webapp.service', true],
   ['009', 'webapp ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart webapp.service', false],

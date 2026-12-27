@@ -17,25 +17,31 @@ story: Simulation at fictional JumpToTech Bank. CYB-003 looked for one source ha
   review. Work only on the local synthetic training data.
 objectives:
   - Investigate multi-account login failures without inferring password reuse
-  - Check supporting evidence and explain the limits of the result
+  - Demonstrate why a multi-account pattern warrants investigation without asserting password reuse
 task:
   summary: Investigate multi-account login failures without inferring password reuse.
-  description: >-
-    Review /var/log/jumptotech/sshd-auth.log. Identify the address with a multi-account pattern. Record
-    failure count, distinct account count and UTC times of its first and last failures (HH:MM:SS).
-    Discuss spraying as one hypothesis and give an alternative such as stale automation. Logs cannot
-    establish whether passwords were shared.
+  description: |-
+    **Before you start** — Filter SSH events and count both event rows and distinct accounts.
 
+    **Workplace role** — You are handling a Linux security work order during a supervised operations shift.
 
-    Complete /home/student/analysis/spray-report.txt in place, one KEY=value per line. Use exact
-    identifiers from the evidence.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Build a table of failure events by source and distinct account.
+    3. Record the matching range and state what cannot be inferred about passwords.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Demonstrate why a multi-account pattern warrants investigation without asserting password reuse.
+
+    **Case requirements and submission**
+
+    Review /var/log/jumptotech/sshd-auth.log. Identify the address with a multi-account pattern. Record failure count, distinct account count and UTC times of its first and last failures (HH:MM:SS). Discuss spraying as one hypothesis and give an alternative such as stale automation. Logs cannot establish whether passwords were shared.
+
+    Complete /home/student/analysis/spray-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
 
     Leave the original source evidence and reference notes unchanged.
-
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed
-    facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve
-    your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -98,22 +104,15 @@ requirements:
     label: Preserve the complete original sshd-auth.log
 hints:
   - level: 1
-    text: >-
-      Worked example on a different log: one source tries "FAILED user=ops", "FAILED user=ops",
-      "FAILED user=web", "SUCCESS user=dana" from a completely different address. That source only ever
-      tried two distinct accounts (ops and web) and never succeeded on either — that is a small, probably
-      ordinary amount of noise, not a spray worth flagging. The pattern this lab is actually about is one
-      single source trying several *different* accounts, a couple of times each, over a short window,
-      with none of them succeeding. Group this log's FAILED lines by source address first, then by
-      account within that source.
+    text: 'Start with the evidence: Build a table of failure events by source and distinct account.'
   - level: 2
-    text: Count events and unique accounts separately. The total number of FAILED lines from the source
-      you are investigating is one number; how many distinct account names appear in those lines is a
-      different, usually smaller number — do not confuse the two.
+    text: >-
+      Cross-check before you submit: Record the matching range and state what cannot be inferred about
+      passwords.
   - level: 3
-    text: Check the time range and one benign alternative. The first and last FAILED timestamps from that
-      one source give you the window; a scheduled job retrying a wrong credential is one honest
-      alternative explanation worth naming even if spraying is more likely.
+    text: >-
+      Test your reasoning against this common pitfall: Counting unique users in place of failure events
+      changes the finding.
 references:
   - title: "MITRE ATT&CK — T1110.003: Password Spraying"
     url: https://attack.mitre.org/techniques/T1110/003/

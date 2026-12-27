@@ -18,39 +18,34 @@ objectives:
   - Prioritize a mixed queue and defend an evidence-based escalation
   - Correlate authentication, endpoint and cloud events
   - Communicate impact, uncertainty and pending work to the next shift
+  - Defend an escalation and routine-work separation during instructor review
 task:
   summary: Simulation — Prioritize a mixed queue and defend an evidence-based escalation.
-  description: >-
-    Work in /home/student/desk. Times are UTC. Read brief.txt and the five evidence streams. Decide
-    the disposition of every alert. Complete incident.txt and handover.txt before ending the
-    session. Write a concise factual narrative and a separate actionable handover in your own words.
-    Cite evidence IDs, explain uncertainty, assign work and give a UTC deadline. No actions are
-    executed.
+  description: |-
+    **Before you start** — Combine alert triage, identity, endpoint and cloud evidence with a handoff.
 
+    **Workplace role** — You are the SOC analyst on duty and must explain your decision at shift handover.
 
-    Automatic checks cover the primary ALERT ID, SEVERITY, ACCOUNT, HOST, SESSION, REQUEST, total
-    successful BYTES, escalation OWNER, next UPDATE (HH:MM), FOLLOWUP alert requiring identity
-    review and ROUTINE alert IDs (approved changes only, comma-separated in queue order). Use exact
-    source labels. Put each heading on its own line, followed by at least one sentence of 25
-    characters or more. Begin the incident narrative with Findings and include a separate
-    Uncertainty section. Begin the handover narrative with Actions and include a separate Pending
-    section.
+    **Suggested workflow**
 
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Prioritize the incident queue and tie your chosen case to independent record IDs.
+    3. Prepare an incident record and handoff with the owner, next update and uncertainty.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
 
-    In Findings cite the successful sign-in, staging, upload and both successful cloud transfer
-    records by their exact IDs. In Pending cite the follow-up alert and its authentication record.
-    The platform checks these citations, fields, intact sources and basic section structure only. Give both reports
-    to your instructor before ending the sandbox. Instructor review is required for judgment,
-    reasoning and communication.
+    **Expected learning outcome** — Defend an escalation and routine-work separation during instructor review.
 
+    **Case requirements and submission**
 
-    Interview practice (instructor discussion) — Give a two-minute handover. What changes if the
-    recipient is later confirmed to be approved?
+    Work in /home/student/desk. Times are UTC. Read brief.txt and the five evidence streams. Decide the disposition of every alert. Complete incident.txt and handover.txt before ending the session. Write a concise factual narrative and a separate actionable handover in your own words. Cite evidence IDs, explain uncertainty, assign work and give a UTC deadline. No actions are executed.
 
+    Automatic checks cover the primary ALERT ID, SEVERITY, ACCOUNT, HOST, SESSION, REQUEST, total successful BYTES, escalation OWNER, next UPDATE (HH:MM), FOLLOWUP alert requiring identity review and ROUTINE alert IDs (approved changes only, comma-separated in queue order). Use exact source labels. Put each heading on its own line, followed by at least one sentence of 25 characters or more. Begin the incident narrative with Findings and include a separate Uncertainty section. Begin the handover narrative with Actions and include a separate Pending section.
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times,
-    observed facts, inference, a plausible alternative, confidence, authorized next action and
-    owner. Preserve your note outside the sandbox before ending it.
+    In Findings cite the successful sign-in, staging, upload and both successful cloud transfer records by their exact IDs. In Pending cite the follow-up alert and its authentication record. The platform checks these citations, fields, intact sources and basic section structure only. Give both reports to your instructor before ending the sandbox. Instructor review is required for judgment, reasoning and communication.
+
+    Interview practice (instructor discussion) — Give a two-minute handover. What changes if the recipient is later confirmed to be approved?
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -237,13 +232,17 @@ requirements:
     label: Original changes.log retained
 hints:
   - level: 1
-    text: Compare the business risk of each alert with its supporting evidence.
+    text: >-
+      Start with the evidence: Prioritize the incident queue and tie your chosen case to independent
+      record IDs.
   - level: 2
-    text: Separate approved work from unusual activity. Correlate the interactive session, device
-      process and request.
+    text: >-
+      Cross-check before you submit: Prepare an incident record and handoff with the owner, next update
+      and uncertainty.
   - level: 3
-    text: Challenge the leading hypothesis with conflicting records. Have the next analyst verify the
-      impact calculation and time budget.
+    text: >-
+      Test your reasoning against this common pitfall: A well-formed incident file can still lack
+      reasoning on impact, ownership or alternatives.
 references:
   - title: NIST Cybersecurity Framework 2.0
     url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final
