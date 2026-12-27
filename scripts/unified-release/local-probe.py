@@ -4,6 +4,7 @@ import ctypes
 import os
 from pathlib import Path
 import socket
+import sys
 
 def result(label, code):
     print(f'{label}: ' + (f'errno={code} {os.strerror(code)}' if code else 'PASS'))
@@ -11,10 +12,17 @@ def result(label, code):
 libc = ctypes.CDLL(None, use_errno=True)
 if hasattr(libc, 'sysctlbyname'):
     for name in ('kern.sysv.shmmni', 'kern.sysv.shmseg', 'net.inet.tcp.sendspace'):
-        value = ctypes.c_int()
-        size = ctypes.c_size_t(ctypes.sizeof(value))
-        if libc.sysctlbyname(name.encode(), ctypes.byref(value), ctypes.byref(size), None, 0) == 0:
-            print(f'{name}: {value.value}')
+        size = ctypes.c_size_t()
+        key = name.encode()
+        if libc.sysctlbyname(key, None, ctypes.byref(size), None, 0) != 0:
+            result(name, ctypes.get_errno())
+            continue
+        if size.value not in (4, 8):
+            print(f'{name}: unsupported value size {size.value}')
+            continue
+        buffer = ctypes.create_string_buffer(size.value)
+        if libc.sysctlbyname(key, buffer, ctypes.byref(size), None, 0) == 0:
+            print(f'{name}: {int.from_bytes(buffer.raw[:size.value], sys.byteorder)}')
         else:
             result(name, ctypes.get_errno())
 

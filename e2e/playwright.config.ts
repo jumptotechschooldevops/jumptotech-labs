@@ -43,7 +43,7 @@ export default defineConfig({
     navigationTimeout: 30_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: process.env.E2E_CAPTURE_VIDEO === '0' ? 'off' : 'retain-on-failure',
   },
   projects: [
     {

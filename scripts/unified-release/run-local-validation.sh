@@ -92,7 +92,7 @@ tail -8 "$out/restore.log"
 [[ ! -e e2e/.stack/stack.env ]] || die 'this worktree already has an E2E stack; leave it intact and use a fresh worktree'
 [[ -f node_modules/@playwright/test/cli.js ]] || die 'install locked workspace dependencies in this recovery worktree'
 [[ -x '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' ]] || die 'installed Google Chrome is required'
-export E2E_USE_MAC_CHROME=1 E2E_MOBILE=1 E2E_RELEASE_SAFETY=1 E2E_TF_ROLLOUT_MODE=closed
+export E2E_USE_MAC_CHROME=1 E2E_CAPTURE_VIDEO=0 E2E_MOBILE=1 E2E_RELEASE_SAFETY=1 E2E_TF_ROLLOUT_MODE=closed
 export E2E_WEB_PORT=${E2E_WEB_PORT:-33716} E2E_API_PORT=${E2E_API_PORT:-34716}
 export E2E_TERMINAL_PORT=${E2E_TERMINAL_PORT:-34717} E2E_POSTGRES_PORT=${E2E_POSTGRES_PORT:-55716}
 export E2E_OIDC_PORT=${E2E_OIDC_PORT:-39716}
@@ -141,12 +141,9 @@ nginx_config() (
   openssl x509 -req -in "$out/leaf.csr" -CA "$out/ca.pem" -CAkey "$out/ca.key" \
     -set_serial 9016 -days 2 -extfile "$out/leaf.ext" -out "$out/leaf.pem" >/dev/null 2>&1
   cat "$out/leaf.pem" "$out/ca.pem" >"$out/tls/fullchain.pem"
-  # Temporary fixture key. The host evidence directory enclosing this mount remains 0700.
-  chmod 644 "$out/tls/"*.pem
-  docker run --pull=never --name "jtt-r016-nginx-$nonce" --network none \
-    --mount "type=bind,source=$root/infrastructure/docker/nginx/web-tls.conf,target=/etc/nginx/conf.d/default.conf,readonly" \
-    --mount "type=bind,source=$out/tls,target=/etc/nginx/tls,readonly" \
-    -e WEB_TLS=required -e PUBLIC_ORIGIN=https://r016.invalid "$image" nginx -t
+  chmod 600 "$out/tls/privkey.pem"
+  chmod 644 "$out/tls/fullchain.pem"
+  bash scripts/unified-release/test-local-nginx.sh "$root" "$image" "$out/tls" "jtt-r016-nginx-$nonce"
 )
 set +e
 (set -e; nginx_config) >"$out/nginx.log" 2>&1
