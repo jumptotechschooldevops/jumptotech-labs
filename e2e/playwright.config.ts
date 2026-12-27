@@ -52,6 +52,9 @@ export default defineConfig({
         ...(process.env.E2E_CHROMIUM_SANDBOX === '1' ? { launchOptions: { chromiumSandbox: true } } : {}),
       },
     },
+    ...(process.env.E2E_MOBILE === '1' ? [
+      { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    ] : []),
     ...(process.env.E2E_BROWSER_MATRIX === '1' ? [
       { name: 'webkit', use: { ...devices['Desktop Safari'] } },
       { name: 'firefox', use: { ...devices['Desktop Firefox'] } },

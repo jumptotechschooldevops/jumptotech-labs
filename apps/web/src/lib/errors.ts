@@ -112,6 +112,13 @@ function known(code: string, error: ApiError, context: ErrorContext): Known | nu
   switch (code) {
     case 'ACCESS_NOT_ACTIVE':
       return accessRefusal((error.details as { accessState?: unknown } | undefined)?.accessState);
+    case 'LAB_ROLLOUT_DENIED':
+      return {
+        kind: 'access',
+        title: 'This Terraform lab is not available yet',
+        message: 'Your account is not in the current rollout. Your existing lab access and progress are unchanged.',
+        retryable: false,
+      };
     case 'LAB_NOT_IN_PLAN': {
       // The track id comes from the lab catalog; only a short slug is shown.
       const track = (error.details as { track?: unknown } | undefined)?.track;

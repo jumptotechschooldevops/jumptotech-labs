@@ -7,6 +7,7 @@ from unittest.mock import patch
 from site_driver import Site, allowed_labs, eligible_grant
 
 TF = 'TF-001'
+NEW_TF = 'TF-007'
 CYB = 'CYB-001'
 EXISTING = 'LIN-001'
 COHORT = '01000000-0000-4000-8000-000000000001'
@@ -24,7 +25,8 @@ def account(user, plan, role='STUDENT'):
 class SimulatedSite(Site):
     def __init__(self):
         self.old_labs = {TF: 'terraform', EXISTING: 'linux'}
-        self.new_labs = dict(self.old_labs, **{CYB: 'cybersecurity'})
+        self.new_labs = dict(self.old_labs, **{CYB: 'cybersecurity', NEW_TF: 'terraform'})
+        self.rollout = ({TF}, 'cohort', {COHORT})
         self.old_plans = {'existing': {'id': 'existing', 'tracks': ['terraform', 'linux']}}
         self.new_plans = dict(self.old_plans, pilot={'id': 'pilot', 'tracks': ['terraform', 'linux', 'cybersecurity']})
         self.old_accounts = {COHORT: account(COHORT, 'existing'), OTHER: account(OTHER, 'existing'),
@@ -57,7 +59,7 @@ class SiteTests(unittest.TestCase):
     def test_projection_has_terraform_and_cyber_for_cohort_preserves_instructor(self):
         plan = self.site.matrix()
         self.assertEqual(plan['before'][COHORT], [EXISTING, TF])
-        self.assertEqual(plan['after'][COHORT], [CYB, EXISTING, TF])
+        self.assertEqual(plan['after'][COHORT], [CYB, EXISTING, TF, NEW_TF])
         self.assertEqual(plan['before'][TEACHER], plan['after'][TEACHER])
         self.assertEqual(plan['before'][OTHER], plan['after'][OTHER])
 

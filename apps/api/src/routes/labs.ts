@@ -1,3 +1,4 @@
+import { DEFAULT_TERRAFORM_ROLLOUT, ROLLOUT_REASON } from '../access/terraform-rollout.js';
 /**
  * Lab catalog + Start Lab.
  *
@@ -184,10 +185,6 @@ function availabilityFor(provider: string, readiness: ProviderReadiness): LabPro
   );
 }
 
-function withAvailability<T extends { provider: string }>(lab: T, readiness: ProviderReadiness) {
-  return { ...lab, availability: availabilityFor(lab.provider, readiness) };
-}
-
 /**
  * A track is startable when *any* of its labs' providers is.
  *
@@ -232,6 +229,15 @@ export function createLabRoutes(deps: SessionRoutesDeps): Router {
   const log = deps.logger ?? (() => undefined);
   const obs = deps.obs ?? silentLogger();
   const router = Router();
+  const rollout = deps.config.terraformRollout ?? DEFAULT_TERRAFORM_ROLLOUT;
+
+  function labAvailability(lab: { id: string; track: string; provider: string },
+                           readiness: ProviderReadiness, userId?: string): LabProviderReadiness {
+    if (!rollout.permits(lab, userId)) {
+      return { provider: lab.provider, available: false, reason: ROLLOUT_REASON };
+    }
+    return availabilityFor(lab.provider, readiness);
+  }
 
   /** One Start, for the classroom view. Never throws. */
   const startEvent = (
@@ -290,7 +296,9 @@ export function createLabRoutes(deps: SessionRoutesDeps): Router {
     const labs = registry.list(readFilter(req));
     const readiness = await providerReadiness(sessions);
     sendOk(res, {
-      labs: labs.map((lab) => withAvailability(lab, readiness)),
+      labs: labs.map((lab) => ({
+        ...lab, availability: labAvailability(lab, readiness, req.user?.userId),
+      })),
       tracks: registry.tracks().map((track) => withTrackAvailability(track, readiness)),
       providers: [...readiness.values()],
       count: labs.length,
@@ -302,10 +310,16 @@ export function createLabRoutes(deps: SessionRoutesDeps): Router {
   router.get('/:id', asyncRoute(async (req, res) => {
     const def = resolveLab(req, res);
     if (!def) return;
+    if (!rollout.permits(def, req.user?.userId)) {
+      sendError(res, 403, { code: 'LAB_ROLLOUT_DENIED', message: ROLLOUT_REASON });
+      return;
+    }
     const readiness = await providerReadiness(sessions);
     sendOk(res, {
       ...toLabDetail(def, registry),
-      availability: availabilityFor(def.environment.provider, readiness),
+      availability: labAvailability(
+        { id: def.id, track: def.track, provider: def.environment.provider }, readiness, req.user?.userId,
+      ),
     });
   }));
 
@@ -327,6 +341,13 @@ export function createLabRoutes(deps: SessionRoutesDeps): Router {
         message: 'Starting new labs is paused for maintenance.',
         remediation: 'Labs that are already running keep working. Try again later.',
       });
+      return;
+    }
+
+    if (req.user && !rollout.permits(def, req.user.userId)) {
+      recordStart(def, 'access_denied', { code: 'LAB_ROLLOUT_DENIED' });
+      await startEvent(def.id, req.user.userId, { outcome: 'refused', code: 'LAB_ROLLOUT_DENIED' });
+      sendError(res, 403, { code: 'LAB_ROLLOUT_DENIED', message: ROLLOUT_REASON });
       return;
     }
 

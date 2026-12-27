@@ -105,6 +105,25 @@ class ReleaseTests(unittest.TestCase):
         self.deploy()
         self.assertEqual(self.release.calls.count('backup'), 1)
 
+    def test_partial_migration_with_changed_checksum_stops_retry_before_start(self):
+        self.release.failures.add('start-candidate')
+        with self.assertRaisesRegex(RuntimeError, 'start-candidate'):
+            self.deploy()
+        self.release.failures.clear()
+        self.release.current_ledger = {'001_progress': 'old', '002_sessions': 'wrong'}
+        with self.assertRaisesRegex(RuntimeError, 'byte-identical'):
+            self.deploy()
+        self.assertEqual(self.release.calls.count('start-candidate'), 1)
+        self.assertNotIn('publish-cohort', self.release.calls)
+
+    def test_failed_health_wait_with_unchanged_schema_rolls_back_without_opening_cohort(self):
+        self.release.failures.add('start-candidate')
+        with self.assertRaisesRegex(RuntimeError, 'start-candidate'):
+            self.deploy()
+        self.rollback()
+        self.assertIn('start-previous', self.release.calls)
+        self.assertNotIn('open-cohort', self.release.calls)
+
     def test_failed_start_resumes_without_repeating_restore(self):
         self.release.failures.add('start-candidate')
         with self.assertRaisesRegex(RuntimeError, 'start-candidate'):

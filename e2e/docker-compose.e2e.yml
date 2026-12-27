@@ -76,6 +76,8 @@ services:
       # Only the Linux provider is exercised; the others would only fail their
       # image probes or start a Docker daemon per session on a CI runner.
       TERRAFORM_PROVIDER_ENABLED: ${E2E_TF_ENABLED:-false}
+      TERRAFORM_NEW_LABS_MODE: ${E2E_TF_ROLLOUT_MODE:-open}
+      TERRAFORM_NEW_LABS_COHORT_IDS: ${E2E_TF_ROLLOUT_COHORT_IDS:-}
       TERRAFORM_SANDBOX_IMAGE: ${E2E_TF_IMAGE:-jumptotech/lab-terraform:latest}
       TERRAFORM_TF014_SANDBOX_IMAGE: ${E2E_TF014_IMAGE:-}
       ANSIBLE_PROVIDER_ENABLED: "false"
@@ -109,3 +111,12 @@ services:
   sandboxd:
     environment:
       DOCKER_TRACK_ENABLED: "false"
+
+  web:
+    volumes:
+      - type: bind
+        source: ${E2E_MAINTENANCE_DIR:?set by e2e/stack.sh}
+        target: /etc/nginx/jumptotech/maintenance
+        read_only: true
+        bind:
+          create_host_path: false

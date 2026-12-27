@@ -83,12 +83,14 @@ secret() {
 }
 
 write_env() {
+  [[ "${E2E_TF_ROLLOUT_MODE:-open}" =~ ^(closed|cohort|open)$ ]] || die "invalid test Terraform rollout mode"
+  [[ "${E2E_TF_ROLLOUT_COHORT_IDS:-}" =~ ^[0-9a-f,-]*$ ]] || die "invalid test Terraform cohort IDs"
   command -v openssl >/dev/null || die "openssl is required"
   if [[ "$LAB_CATALOG" != ./labs ]]; then
     [[ "$LAB_CATALOG" =~ ^/[a-zA-Z0-9_./-]+$ && -d "$LAB_CATALOG" ]] ||
       die "E2E_LABS_DIR must be an existing absolute path without whitespace or dotenv metacharacters"
   fi
-  mkdir -p "${STACK_DIR}"
+  mkdir -p "${STACK_DIR}/maintenance"
   local socket_gid=0
   if [[ "$(uname -s)" == "Linux" && -S /var/run/docker.sock ]]; then
     socket_gid="$(stat -c %g /var/run/docker.sock)"
@@ -107,6 +109,9 @@ write_env() {
     echo "E2E_OIDC_PORT=${OIDC_PORT}"
     echo "E2E_LINUX_SANDBOX_IMAGE=${LINUX_IMAGE}"
     echo "E2E_LABS_DIR=${LAB_CATALOG}"
+    echo "E2E_TF_ROLLOUT_MODE=${E2E_TF_ROLLOUT_MODE:-open}"
+    echo "E2E_TF_ROLLOUT_COHORT_IDS=${E2E_TF_ROLLOUT_COHORT_IDS:-}"
+    echo "E2E_MAINTENANCE_DIR=${STACK_DIR}/maintenance"
     # The private-beta capacity contract, so the five-student spec meets the
     # real ceiling rather than compose's general default of 20.
     if [[ ${E2E_TF005:-0} == 1 ]]; then

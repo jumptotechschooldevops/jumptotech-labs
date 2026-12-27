@@ -1,3 +1,4 @@
+import { DEFAULT_TERRAFORM_ROLLOUT } from './access/terraform-rollout.js';
 import { materialsEnabled } from './cyberMaterials.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { reviewEvidence, rubricFor, technicalRubric } from './assignmentEvidence.js';
@@ -343,6 +344,7 @@ export function assignmentRouter(
   registry: LabRegistry,
   sessions: SessionManager,
   paused: boolean,
+  terraformRollout = DEFAULT_TERRAFORM_ROLLOUT,
 ) {
   const router = Router();
   // Exact lookup only. Never ship the directory's email addresses or put them in URLs.
@@ -539,6 +541,9 @@ export function assignmentRouter(
                           ),
                     );
               if (write && !structural && t.id === c.id && (!staff || w.student === c.student)) {
+                if (!staff && c.action === 'start' && !w.started) {
+                  valid(selected.every((lab) => lab !== undefined && terraformRollout.permits(lab, uid)));
+                }
                 act(t, w, c, staff, now, passed, eligible, automatic);
                 const latest = w.history.at(-1);
                 if (!staff && c.action === 'submit' && latest?.kind === 'submit') {
@@ -555,7 +560,10 @@ export function assignmentRouter(
                   if (time > t.opens && (t.late || time <= state.due))
                     lastActivity = Math.max(lastActivity, time);
               const links = t.labs.filter(
-                (id, i) => allowed[i] && selected[i] && ready(selected[i]!.provider),
+                (_id, i) => {
+                  const lab = selected[i];
+                  return allowed[i] && lab !== undefined && ready(lab.provider) && terraformRollout.permits(lab, uid);
+                },
               );
               work.push({
                 ...w,

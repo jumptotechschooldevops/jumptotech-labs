@@ -245,6 +245,9 @@ services:
       # The stop-launches switch: true refuses every Start Lab, running labs keep
       # working. `prod up -d api` after changing it (operations runbook §3).
       LAB_LAUNCHES_PAUSED: ${LAB_LAUNCHES_PAUSED:-false}
+      TERRAFORM_NEW_LABS_MODE: ${TERRAFORM_NEW_LABS_MODE:-closed}
+      TERRAFORM_EXISTING_LAB_IDS: ${TERRAFORM_EXISTING_LAB_IDS:-}
+      TERRAFORM_NEW_LABS_COHORT_IDS: ${TERRAFORM_NEW_LABS_COHORT_IDS:-}
       # Lab access (docs/commercial-access.md): open | entitlement. Empty follows
       # NODE_ENV — entitlement under production, open otherwise.
       ACCESS_POLICY: ${ACCESS_POLICY:-}

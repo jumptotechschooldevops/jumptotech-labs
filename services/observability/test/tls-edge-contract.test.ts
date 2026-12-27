@@ -488,3 +488,29 @@ describe('the lifecycle is wired where operators and CI will find it', () => {
     expect(read('docs/runtime-architecture.md')).toMatch(/^## 12\. .*BETA-P0-017/m);
   });
 });
+
+describe('nginx: release maintenance flags', () => {
+  it('recognizes only normalized POST launch routes during drain', () => {
+    const maps = code(read('infrastructure/docker/nginx/maintenance-maps.conf'));
+    expect(maps).toContain('map "$request_method:$uri" $jtt_lab_launch');
+    const candidate = /"~\*(\^POST:[^"]+)"/.exec(maps)?.[1];
+    expect(candidate).toBeDefined();
+    const pattern = new RegExp(candidate!, 'i');
+    expect(pattern.test('POST:/api/labs/TF-007/start')).toBe(true);
+    expect(pattern.test('POST:/api/labs/TF-007/start/')).toBe(true);
+    for (const request of ['GET:/api/labs/TF-007/start', 'POST:/api/sessions/id/activity',
+      'DELETE:/api/sessions/id', 'GET:/terminal', 'GET:/auth/session']) {
+      expect(pattern.test(request), request).toBe(false);
+    }
+  });
+
+  it('mounts flags read-only and confines drain to the API location', () => {
+    const locations = code(read('infrastructure/docker/nginx/locations.conf'));
+    const production = code(read('docker-compose.production.yml'));
+    expect((locations.match(/maintenance\/drain/g) ?? [])).toHaveLength(1);
+    expect((locations.match(/maintenance\/freeze/g) ?? [])).toHaveLength(3);
+    expect(locations).toContain('return 503');
+    expect(locations).toContain('"LAB_LAUNCHES_PAUSED"');
+    expect(production).toMatch(/target: \/etc\/nginx\/jumptotech\/maintenance\s+read_only: true/);
+  });
+});

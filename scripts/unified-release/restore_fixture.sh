@@ -5,7 +5,15 @@ umask 077
 root=$(cd "$(dirname "$0")/../.." && pwd)
 bin=${1:?pass the absolute PostgreSQL bin directory}
 [[ $bin == /* && -x $bin/initdb && -x $bin/pg_ctl && -x $bin/psql ]]
-fixture=$(mktemp -d /tmp/jtt-r014-restore.XXXXXX)
+archive=${2:-}
+if [[ -n $archive ]]; then
+  [[ $archive == /* && -f $archive && -f $archive.sha256 ]]
+  (
+    cd "$(dirname "$archive")"
+    shasum -a 256 -c "$(basename "$archive").sha256"
+  )
+fi
+fixture=$(mktemp -d /tmp/jtt-restore.XXXXXX)
 unset PGSERVICE PGSERVICEFILE PGHOSTADDR PGOPTIONS PGPASSFILE PGPASSWORD PGDATABASE PGPORT
 export PGHOST="$fixture" PGPORT=49314 PGUSER=jtt_fixture
 "$bin/initdb" --no-sync --no-locale -D "$fixture/data" --auth-local=trust --auth-host=reject -U "$PGUSER"
@@ -14,6 +22,21 @@ export PGHOST="$fixture" PGPORT=49314 PGUSER=jtt_fixture
 trap '"$bin/pg_ctl" -D "$fixture/data" -m fast -w stop >/dev/null' EXIT
 "$bin/createdb" jtt_before
 "$bin/createdb" jtt_restored
+if [[ -n $archive ]]; then
+  "$bin/pg_restore" --no-owner --no-privileges --single-transaction --exit-on-error     -d jtt_restored "$archive"
+  "$bin/psql" -XqAt -v ON_ERROR_STOP=1 -d jtt_restored -c "
+    SELECT 'migrations=' || (SELECT count(*) FROM schema_migrations)
+        || ' progress=' || (SELECT count(*) FROM lab_progress)
+        || ' assignments=' || (SELECT count(*) FROM assignment_books);
+  "
+  "$bin/psql" -XqAt -v ON_ERROR_STOP=1 -d jtt_restored -c "
+    SELECT CASE WHEN (SELECT count(*) FROM schema_migrations) = 14
+                  AND EXISTS (SELECT 1 FROM lab_progress WHERE status = 'COMPLETED')
+                  AND EXISTS (SELECT 1 FROM assignment_books)
+                THEN 1 ELSE 0 END;" | grep -qx 1
+  printf 'PASS: authorized synthetic archive restored into an isolated database. Evidence: %s\n' "$fixture"
+  exit 0
+fi
 for migration in "$root"/services/progress/migrations/*.sql; do
   "$bin/psql" -X -q -v ON_ERROR_STOP=1 -d jtt_before -f "$migration"
 done

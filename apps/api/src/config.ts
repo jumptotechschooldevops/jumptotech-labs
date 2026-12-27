@@ -1,3 +1,4 @@
+import { loadTerraformRollout, type TerraformRollout } from './access/terraform-rollout.js';
 /**
  * API configuration.
  *
@@ -173,6 +174,7 @@ export interface ApiConfig {
    * the only earlier options were telling the cohort or taking the site down.
    */
   launchesPaused?: boolean;
+  terraformRollout?: TerraformRollout;
   /**
    * Whether lab use needs an entitlement (`ACCESS_POLICY`, docs/commercial-access.md).
    * `entitlement` under NODE_ENV=production unless set; `open` otherwise.
@@ -1238,6 +1240,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
     progress: { ...progress, databaseTransport },
     reaperIntervalSeconds: intFromEnv(env, 'CLEANUP_INTERVAL_SECONDS', 60, MAX_TIMER_SECONDS),
     launchesPaused: boolFromEnv(env, 'LAB_LAUNCHES_PAUSED', false),
+    terraformRollout: loadTerraformRollout(env),
     accessPolicy: accessPolicyFromEnv(env),
     accessPlans,
     trial: trialFromEnv(env, accessPlans),

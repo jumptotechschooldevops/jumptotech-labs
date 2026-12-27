@@ -24,6 +24,15 @@ DATA_TABLES = ('users', 'students', 'lab_progress', 'lab_attempts', 'hint_usage'
                'access_events', 'billing_customers', 'billing_checkouts',
                'billing_subscriptions', 'billing_events')
 GRANT_FIELDS = ('status', 'startsAt', 'expiresAt', 'grantedVia', 'kind', 'planId')
+LEGACY_TF = {'TF-001', 'TF-002', 'TF-003', 'TF-004', 'TF-005', 'TF-006', 'TF-011',
+             'TF-012', 'TF-016', 'TF-017', 'TF-018', 'TF-025', 'TF-026'}
+
+
+def rollout_catalog(catalog, existing, mode, cohort, user):
+    return {lab: track for lab, track in catalog.items()
+            if track != 'terraform' or lab in existing or mode == 'open'
+            or (mode == 'cohort' and user in cohort)}
+
 
 
 def indexed(rows, field):
@@ -61,7 +70,7 @@ def allowed_labs(account, plans, catalog):
     return sorted(lab for lab, track in catalog.items() if tracks == 'all' or track in tracks)
 
 
-def verify_future_access(accounts, cohort, previous_plans, candidate_plans, old_catalog, new_catalog):
+def verify_future_access(accounts, cohort, previous_plans, candidate_plans, old_catalog, catalog_for):
     now = datetime.now(timezone.utc)
     for user_id, account in accounts.items():
         if user_id in cohort:
@@ -72,7 +81,7 @@ def verify_future_access(accounts, cohort, previous_plans, candidate_plans, old_
                 continue
             projected = {'canUseLabs': True, 'state': 'ACTIVE', 'entitlement': grant}
             require(allowed_labs(projected, previous_plans, old_catalog)
-                    == allowed_labs(projected, candidate_plans, new_catalog),
+                    == allowed_labs(projected, candidate_plans, catalog_for(user_id)),
                     'current or future non-cohort grant would change lab access')
 
 
@@ -112,6 +121,16 @@ class Site:
         self.new_plans = indexed(scope['candidate_plans'], 'id')
         self.changes = scope['cohort_plans']
         require(self.changes and len(self.changes) <= 5, 'cohort outside approved size')
+        env = json.loads(release.compose('candidate', 'config', '--format', 'json', capture=True)
+                         )['services']['api']['environment']
+        mode = env.get('TERRAFORM_NEW_LABS_MODE') or 'closed'
+        extra = {value.strip() for value in (env.get('TERRAFORM_EXISTING_LAB_IDS') or '').split(',') if value.strip()}
+        cohort = {value.strip() for value in (env.get('TERRAFORM_NEW_LABS_COHORT_IDS') or '').split(',') if value.strip()}
+        require(mode == 'cohort' and cohort == set(self.changes), 'runtime Terraform cohort differs from approved cohort')
+        existing = LEGACY_TF | extra
+        require(existing == {lab for lab, track in self.old_labs.items() if track == 'terraform'},
+                'runtime Terraform baseline differs from previously available lab IDs')
+        self.rollout = (existing, mode, cohort)
         for user_id, plan in self.changes.items():
             require(re.fullmatch(r'[a-f0-9-]{36}', user_id) and user_id in self.old_accounts
                     and plan in self.new_plans, 'unapproved identity or candidate plan')
@@ -147,11 +166,14 @@ class Site:
             for user, plan_id in self.changes.items():
                 original = accounts[user]
                 accounts[user] = {**original, 'entitlement': {**eligible_grant(original), 'planId': plan_id}}
-        matrix = {'before': before, 'after': {user: allowed_labs(account, plans, self.new_labs)
+        def catalog_for(user):
+            return rollout_catalog(self.new_labs, *self.rollout, user)
+
+        matrix = {'before': before, 'after': {user: allowed_labs(account, plans, catalog_for(user))
                                              for user, account in accounts.items()},
                   'cohort': sorted(self.changes)}
         verify_access(matrix, set(self.old_labs), set(self.new_labs))
-        verify_future_access(accounts, self.changes, self.old_plans, plans, self.old_labs, self.new_labs)
+        verify_future_access(accounts, self.changes, self.old_plans, plans, self.old_labs, catalog_for)
         return matrix
 
     def change_cohort(self, restore):

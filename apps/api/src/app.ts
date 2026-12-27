@@ -586,7 +586,8 @@ export function createApp(deps: CreateAppDeps): Express {
   app.use('/api/me/learning-paths', browserCors, learningPathLimiter);
   if (deps.assignmentDb && deps.config.auth.mode === 'oidc') {
     app.use('/api/assignments', browserCors, originGuard, authenticated,
-      assignmentRouter(deps.assignmentDb, access, deps.registry, deps.sessions, !!deps.config.launchesPaused));
+      assignmentRouter(deps.assignmentDb, access, deps.registry, deps.sessions,
+        !!deps.config.launchesPaused, deps.config.terraformRollout));
   }
   if (deps.certification && courseEnabled(deps.config, deps.certification.course, process.env)) {
     app.use('/api/me/certification', browserCors, originGuard, authenticated,

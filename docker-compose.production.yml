@@ -177,6 +177,12 @@ services:
         source: ./infrastructure/docker/nginx/acme-webroot
         target: /var/www/acme
         read_only: true
+      - type: bind
+        source: ${JTT_MAINTENANCE_DIR:-./infrastructure/docker/nginx/maintenance}
+        target: /etc/nginx/jumptotech/maintenance
+        read_only: true
+        bind:
+          create_host_path: false
     healthcheck:
       # The certificate being served is the installed one, and is in date.
       test: ["CMD", "jtt-tls-preflight", "served"]

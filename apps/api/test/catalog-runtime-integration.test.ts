@@ -4562,6 +4562,7 @@ async function availability(): Promise<string> {
  */
 async function buildApp(registry: LabRegistry): Promise<Express> {
   const config = loadConfig({
+    TERRAFORM_NEW_LABS_MODE: 'open',
     TERMINAL_SESSION_SECRET: SECRET,
     LABS_DIR: catalogDirectory,
     MAX_ACTIVE_SESSIONS: '5',
