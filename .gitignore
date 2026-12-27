@@ -14,6 +14,10 @@ coverage/
 .env.*
 !.env.example
 
+# Local override of compose services (e.g. mounting CYBER_INSTRUCTOR_DIR).
+# Never committed: the real path is host-specific operator state, not source.
+docker-compose.override.yml
+
 # Generated kubeconfigs — contain client certificates for the local throwaway
 # kind cluster. Never commit credentials, even development ones.
 infrastructure/kind/generated/

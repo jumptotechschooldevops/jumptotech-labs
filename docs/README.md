@@ -71,7 +71,7 @@ fails the build for one that does not:
 | For | Document |
 |---|---|
 | today's student assignment (existing labs only) | [cybersecurity-expansion/01-first-assignment.md](cybersecurity-expansion/01-first-assignment.md) |
-| the matching instructor guide — rubric, answers, do not share with students | [cybersecurity-expansion/02-instructor-guide.md](cybersecurity-expansion/02-instructor-guide.md) |
+| the matching instructor guide — rubric, answers, do not share with students (relocated, see the linked page) | [cybersecurity-expansion/02-instructor-guide.md](cybersecurity-expansion/02-instructor-guide.md) |
 
 ### Production and the private beta
 

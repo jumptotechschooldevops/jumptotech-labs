@@ -37,6 +37,10 @@ const SKIP_DIRS = new Set([
   '.stack',
   'backups',
   'generated',
+  // Instructor-only answer keys and rubrics (JTT-CYBERSECURITY-INSTRUCTOR-PROTECTION-002):
+  // deliberately outside docs/ and not indexed in docs/README.md, so a public
+  // checkout never lists what a student should not read.
+  'instructor-protected',
 ]);
 
 function markdownFiles(dir = ''): string[] {
