@@ -261,7 +261,14 @@ case ${1:-} in
       *) exit 1 ;;
     esac
     ;;
-  image) for missing in ${FAKE_MISSING_IMAGES-}; do [ "$missing" = "$3" ] && exit 1; done; exit 0 ;;
+  image)
+    for missing in ${FAKE_MISSING_IMAGES-}; do [ "$missing" = "$3" ] && exit 1; done
+    case "$3" in
+      *-tf014|custom:dedicated)
+        printf 'sha256:%064d %s %s %s 0 0 mirror %s\n' "${FAKE_TF_ID:-2}" "${FAKE_TF_PLATFORM:-linux/amd64}" "${FAKE_TF_USER:-student}" "${FAKE_TF_PROFILE:-experimental-004-tf014}" "${FAKE_TF_MODE:-offline}" ;;
+      *lab-terraform*) printf 'sha256:%064d linux/amd64 student experimental-004-standard 0 0 mirror offline\n' 1 ;;
+    esac
+    exit 0 ;;
   ps)
     case "$*" in
       *publish=443*) printf '%s' "${FAKE_PUBLISH_443-}" ;;
@@ -370,6 +377,11 @@ fixture() {
       "$source_repo/scripts/refuse-on-production.sh" "$root/repo/scripts/"
     printf '#!/bin/sh\nexit 0\n' >"$root/repo/node_modules/.bin/tsx"
     chmod +x "$root/repo/node_modules/.bin/tsx"
+    # Fixture only. The cryptographic verifier has a separate real-key suite.
+    mkdir -p "$root/repo/release-tf005"
+    echo 'import sys; sys.exit(0 if sys.argv[1] == "production" else 1)' >"$root/repo/release-tf005/attest.py"
+    mkdir -p "$root/repo/labs/terraform/tf-014-dynamic-blocks"
+    echo 'id: TF-014' >"$root/repo/labs/terraform/tf-014-dynamic-blocks/lab.yaml"
     echo 'id: LINUX-001' >"$root/repo/labs/linux/lab.yaml"
     echo 'global: {}' >"$root/repo/infrastructure/observability/prometheus/prometheus.yml"
     echo 'apiVersion: 1' >"$root/repo/infrastructure/observability/grafana/provisioning/datasources.yml"
@@ -409,6 +421,7 @@ fixture() {
       printf '%s\n' "$value" >>"$root/secret-values"
       printf '%s=%s\n' "$name" "$value"
     done
+    printf 'TERRAFORM_SANDBOX_IMAGE_ID=sha256:%064d\nTERRAFORM_TF014_SANDBOX_IMAGE_ID=sha256:%064d\n' 1 2
     cat <<ENV
 PUBLIC_ORIGIN=https://labs.test.invalid
 ALLOWED_ORIGINS=https://labs.test.invalid
@@ -814,6 +827,40 @@ scenario 'preflight: missing sandbox images fail'
 root=$(fixture images)
 FAKE_MISSING_IMAGES=jumptotech/lab-linux:latest preflight "$root"
 check 'images.LINUX_SANDBOX_IMAGE FAIL' has_fail 'images\.LINUX_SANDBOX_IMAGE'
+
+scenario 'preflight: full Terraform release pins both images and offline profiles'
+root=$(fixture tfimages)
+preflight "$root"
+check 'default TF-014 tag' has_line '^PASS +images.TERRAFORM_TF014_SANDBOX_IMAGE .*latest-tf014'
+FAKE_MISSING_IMAGES=jumptotech/lab-terraform:latest preflight "$root"
+check 'missing standard' has_fail 'images.TERRAFORM_SANDBOX_IMAGE'
+FAKE_MISSING_IMAGES=jumptotech/lab-terraform:latest-tf014 preflight "$root"
+check 'missing dedicated' has_fail 'images.TERRAFORM_TF014_SANDBOX_IMAGE'
+FAKE_TF_PLATFORM=linux/arm64 preflight "$root"
+check 'foreign architecture' has_fail 'images.TERRAFORM_TF014_SANDBOX_IMAGE'
+FAKE_TF_ID=1 preflight "$root"
+check 'alias or replaced tag' has_fail 'images.TERRAFORM_TF014_SANDBOX_IMAGE'
+FAKE_TF_USER=root preflight "$root"
+check 'root' has_fail 'images.TERRAFORM_TF014_SANDBOX_IMAGE'
+FAKE_TF_PROFILE=wrong preflight "$root"
+check 'incompatible provider' has_fail 'images.TERRAFORM_TF014_SANDBOX_IMAGE'
+FAKE_TF_MODE=online preflight "$root"
+check 'missing offline config' has_fail 'images.TERRAFORM_TF014_SANDBOX_IMAGE'
+echo 'TERRAFORM_TF014_SANDBOX_IMAGE=custom:dedicated' >>"$root/repo/.env"
+preflight "$root"
+check 'explicit dedicated tag' has_line '^PASS +images.TERRAFORM_TF014_SANDBOX_IMAGE .*custom:dedicated'
+printf 'TERRAFORM_TF014_SANDBOX_IMAGE_ID=sha256:%064d\n' 1 >>"$root/repo/.env"
+preflight "$root"
+check 'matching pinned IDs rejected' has_fail 'images.TF014_DISTINCT'
+echo 'TERRAFORM_TF014_SANDBOX_IMAGE_ID=' >>"$root/repo/.env"
+preflight "$root"
+check 'missing approved ID' has_fail 'images.TERRAFORM_TF014_SANDBOX_IMAGE'
+root=$(fixture signature)
+echo 'raise SystemExit(1)' >"$root/repo/release-tf005/attest.py"
+preflight "$root"
+check 'signature refusal blocks release' has_fail 'images.TF_SIGNATURE'
+
+common_properties
 
 scenario 'preflight: a cluster-admin API server published beyond loopback fails, and one that cannot be read is not a PASS'
 root=$(fixture kindapi)

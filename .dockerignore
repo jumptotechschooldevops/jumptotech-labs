@@ -51,3 +51,10 @@ node_modules
 .vscode/
 e2e/test-results/
 e2e/playwright-report/
+
+# Host-only Kubernetes credentials must never enter a build context.
+**/.kube
+
+# Local Terraform build caches, private runtime fixtures and test evidence
+_004/
+apps/api/test/tf004-runtime.test.ts

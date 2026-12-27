@@ -1,16 +1,8 @@
 /**
  * TF-014 (Dynamic Blocks) — TF-EXPANSION-005.
  *
- * Resolved after three prior tasks found it blocked: `hashicorp/kubernetes`
- * was added to the sandbox's offline provider mirror (confirmed via a
- * dev-tagged image build, `jumptotech/lab-terraform:tf014-dev` — the
- * shared `:latest` tag was never touched) specifically for its genuine
- * nested blocks. The plan JSON below is genuine: produced by a real
- * `terraform plan -out=plan.tfplan` (CLI 1.14.6, then reconfirmed inside
- * the dev-tagged sandbox image, CLI 1.9.8, with `--network none`) against
- * this lab's own reference solution, exit code 0, despite a deliberately
- * unreachable provider config_path — proving the plan-only design never
- * needs a live cluster or network at runtime.
+ * The fixture represents a plan exported offline with the v1 pod resource.
+ * No live cluster or applied state is required.
  */
 import { describe, expect, it } from 'vitest';
 import { realCatalog } from '@jumptotech/lab-orchestrator/testing/real-catalog';
@@ -63,17 +55,19 @@ const INIT_DIRS = ['terraform', 'terraform/.terraform'];
  */
 const REFERENCE_PLAN_JSON = JSON.stringify({
   format_version: '1.2',
-  terraform_version: '1.14.6',
+  terraform_version: '1.17.3',
   planned_values: {
     root_module: {
       resources: [
         {
-          address: 'kubernetes_pod.app',
+          address: 'kubernetes_pod_v1.app',
           values: {
+            metadata: [{name:'app-pod'}],
             spec: [
               {
                 container: [
                   {
+                    name:'app', image:'nginx',
                     env: [
                       { name: 'LOG_LEVEL', value: 'info' },
                       { name: 'REGION', value: 'local' },
@@ -92,12 +86,34 @@ const REFERENCE_PLAN_JSON = JSON.stringify({
       ],
     },
   },
-  resource_changes: [{ address: 'kubernetes_pod.app', change: { actions: ['create'] } }],
+  resource_changes: [{ address: 'kubernetes_pod_v1.app', change: { actions: ['create'] } }],
 });
+
+const SOURCE = `resource "kubernetes_pod_v1" "app" {
+ spec {
+  container {
+   dynamic "env" {
+    for_each = var.service_env
+    content {
+     name = env.key
+     value = env.value
+    }
+   }
+   dynamic "volume_mount" {
+    iterator = vol
+    for_each = var.config_volumes
+    content {
+     name = vol.value.name
+     mount_path = vol.value.mount_path
+    }
+   }
+  }
+ }
+}`;
 
 function world(overrides: Partial<Record<string, string>> = {}): World {
   return {
-    files: { ...INIT, 'terraform/plan.json': REFERENCE_PLAN_JSON, ...overrides },
+    files: { ...INIT, 'terraform/main.tf': SOURCE, 'terraform/plan.json': REFERENCE_PLAN_JSON, ...overrides },
     dirs: INIT_DIRS,
   };
 }
@@ -116,7 +132,7 @@ describe('TF-014 — incomplete / incorrect submissions', () => {
     ['ledger-api', 'unrelated'],
     ['info', 'debug'],
     ['local', 'other'],
-    ['kubernetes_pod.app', 'kubernetes_pod.unrelated'],
+    ['kubernetes_pod_v1.app', 'kubernetes_pod_v1.unrelated'],
   ])('rejects a plan with the right keys but incorrect %s', async (expected, replacement) => {
     const changed = REFERENCE_PLAN_JSON.replaceAll(expected, replacement);
     const checks = await checksFor(world({ 'terraform/plan.json': changed }));
@@ -126,10 +142,10 @@ describe('TF-014 — incomplete / incorrect submissions', () => {
   it('fails when the env dynamic block only generated one entry instead of three', async () => {
     const incompletePlan = JSON.stringify({
       format_version: '1.2',
-      resource_changes: [{ address: 'kubernetes_pod.app', change: { actions: ['create'] } }],
+      resource_changes: [{ address: 'kubernetes_pod_v1.app', change: { actions: ['create'] } }],
       planned_values: {
         root_module: {
-          resources: [{ address: 'kubernetes_pod.app', values: { spec: [{ container: [{ env: [{ name: 'SERVICE_NAME', value: 'ledger-api' }], volume_mount: [] }] }] } }],
+          resources: [{ address: 'kubernetes_pod_v1.app', values: { spec: [{ container: [{ env: [{ name: 'SERVICE_NAME', value: 'ledger-api' }], volume_mount: [] }] }] } }],
         },
       },
     });
@@ -155,5 +171,19 @@ describe('TF-014 — filename-only submission', () => {
     const filenameOnly: World = { files: { 'terraform/plan.json': '{}' } };
     expect(await statusOf('Terraform is initialised in the terraform directory', filenameOnly)).toBe('fail');
     expect(await statusOf('The export contains the resource_changes field', filenameOnly)).toBe('fail');
+  });
+});
+
+describe('TF-014 structural evidence', () => {
+  it.each(['', '# dynamic "env" {}', SOURCE.replace('iterator = vol','iterator = wrong'),
+    SOURCE.replace('env.key','"env.key"'), SOURCE.replace('vol.value.name','vol.name'),
+    SOURCE.replace('var.service_env','local.service_env'), SOURCE.replace('dynamic "env"', 'env'),
+    SOURCE.replace('container {','container {\n env {}')])('rejects unrelated or incorrect HCL with a correct plan %#', async text => {
+    expect((await checksFor(world({'terraform/main.tf':text}))).some(c => c.status === 'fail')).toBe(true);
+  });
+  it('rejects expected strings hidden outside the pod', async () => {
+    const plan = JSON.parse(REFERENCE_PLAN_JSON);
+    plan.decoy = plan.planned_values.root_module.resources[0].values.spec.pop();
+    expect((await checksFor(world({'terraform/plan.json': JSON.stringify(plan)}))).some(c => c.status === 'fail')).toBe(true);
   });
 });

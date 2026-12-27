@@ -164,6 +164,7 @@ export function buildProviderRegistry(options: BuildProviderRegistryOptions): Pr
     provider: new TerraformLabProvider({
       runtime,
       image: config.sandbox.terraformImage,
+      ...(config.sandbox.terraformTf014Image ? { tf014Image: config.sandbox.terraformTf014Image } : {}),
       home: config.policy.sandbox.home,
       runtimeOwner: config.sandbox.runtimeOwner,
     }),
