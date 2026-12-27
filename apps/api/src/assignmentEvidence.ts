@@ -4,9 +4,16 @@ import type { LabRegistry } from '@jumptotech/lab-orchestrator';
 import curriculumReceipts from './cyberCurriculum020Receipts.json' with { type: 'json' };
 import type { PostgresDatabase } from '@jumptotech/progress';
 
-// Parsed definitions at e2235493. Changes to instructions or requirements require a new review.
+// Parsed definitions at e2235493; CYB-007 re-reviewed for JTT-CYBERSECURITY-CYB007-FIX-024
+// after the curriculum-020 candidate strengthened its check (services/verifier/src/
+// handlers/teaching-policy.ts: exact value+count match, no hardcoded Subsystem/optional
+// allowance) and made every previously-implicit setting an explicit requirement line in
+// labs/cybersecurity/cyb-007-secure-ssh-configuration-review/lab.yaml. Confirmed stricter,
+// not weaker: services/verifier/test/cybersecurity.test.ts covers correct, commented-out,
+// duplicated/overridden, and subsystem-missing/wrong-path cases for the new definition.
+// Changes to instructions or requirements require a new review.
 const reviewed = new Map([
-  ['CYB-007', '0c5a226925f6e337f5be08b00b0ebab1ee4671d634f2a09b76587452180bfe6d'],
+  ['CYB-007', 'f66030126b767a46d340913ab16445ca0174000d3e20ca846cf43bd8f1fc11dd'],
   ['CYB-012', 'd24f0d99879f0b38096088af250a9487970d3ae96b11d7e8cccf727942555a5d'],
 ]);
 // Editorial-only Curriculum-020 definitions keep the already-issued technical

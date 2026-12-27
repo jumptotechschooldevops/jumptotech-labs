@@ -120,3 +120,39 @@ it('preserves all 58 baseline receipts for exact editorial-only definitions', as
     expect(rubricFor(lab), lab.id).toBeUndefined();
   }
 });
+
+it('re-reviewed CYB-007 pin: automatic credit for correct, never for incorrect/partial/empty (JTT-CYBERSECURITY-CYB007-FIX-024)', async () => {
+  const registry = await realCatalog();
+  const lab = registry.get('CYB-007');
+  const rubric = rubricFor(lab);
+  expect(rubric, 'CYB-007 must still be a recognized reviewed pin after the strengthened check').toBeTruthy();
+  const correct = lab.requirements.map((r, i) => ({ id: checkId(r, i), status: 'pass' }));
+
+  const attempt = async (checks: typeof correct) => {
+    const query = vi.fn();
+    await captureEvidence({ query } as unknown as Parameters<typeof captureEvidence>[0], lab, 'attempt', 'session', checks);
+    return query;
+  };
+
+  // correct: every check present and passing -> evidence captured with the reviewed rubric
+  const correctQuery = await attempt(correct);
+  expect(correctQuery).toHaveBeenCalledTimes(1);
+  expect(correctQuery.mock.calls[0]![1]).toEqual(['attempt', rubric, 'CYB-007', 'session']);
+
+  // incorrect: a wrong check id in place of a real one -> rejected before any write
+  expect(await attempt([{ id: 'wrong', status: 'pass' }, ...correct.slice(1)])).not.toHaveBeenCalled();
+
+  // partial: fewer checks than the lab requires -> rejected (length mismatch)
+  expect(await attempt(correct.slice(1))).not.toHaveBeenCalled();
+
+  // empty: no submitted checks at all -> rejected
+  expect(await attempt([])).not.toHaveBeenCalled();
+
+  // a single failed or skipped check among otherwise-correct ones -> rejected
+  for (const status of ['fail', 'skipped']) {
+    expect(await attempt([{ ...correct[0]!, status }, ...correct.slice(1)])).not.toHaveBeenCalled();
+  }
+
+  // the pin is content-addressed: any edit to the reviewed CYB-007 definition invalidates it again
+  expect(rubricFor({ ...lab, title: lab.title + ' edited' })).toBeUndefined();
+});
