@@ -4,9 +4,15 @@ From the repository root with installed dependencies, use a clean disposable
 working directory for generated output. Copy the test to the root only when
 the temporary name is free. Run the file as a whole, with a single worker.
 
+As of JTT-CYBERSECURITY-INSTRUCTOR-PROTECTION-002, the fixture lives outside
+the repository's public tree at
+`instructor-protected/cybersecurity/audit/replay.test.ts.txt` (this
+worktree only; not fetched by a fresh checkout). Adjust the path below if
+running from a different location.
+
 ~~~sh
 mkdir .cyb004
-cp -n docs/cybersecurity-expansion/audit/replay.test.ts.txt cyb004-audit.test.ts
+cp -n instructor-protected/cybersecurity/audit/replay.test.ts.txt cyb004-audit.test.ts
 node_modules/.bin/vitest run cyb004-audit.test.ts --maxWorkers=1
 ~~~
 
@@ -26,7 +32,7 @@ fail. The reordered policy is its positive control.
 The browser runner is recorded as text to prevent automatic discovery.
 It requires a disposable local OIDC, Linux sandbox and database stack on
 127.0.0.1:26702 with Chromium installed at the indicated local path.
-Copy it into .cyb004 as browser.cjs and run
+Copy `instructor-protected/cybersecurity/audit/browser.cjs.txt` into .cyb004 as browser.cjs and run
 `node .cyb004/browser.cjs 1 60`. Use fresh progress records for each run.
 The commands exercise technical transitions with known answers. The script
 cannot assess reasoning. Never point it at shared or production services.

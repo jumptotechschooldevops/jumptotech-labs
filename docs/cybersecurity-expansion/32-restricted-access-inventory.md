@@ -60,3 +60,50 @@ Confirmed, by reading `apps/web/src/pages/*` and `apps/api/src/*`, that
 none of the files in the first table are served through any application
 route — the exposure is confined to direct repository access, not a web
 endpoint. No code was changed to produce this finding or this list.
+
+## Remediation performed — JTT-CYBERSECURITY-INSTRUCTOR-PROTECTION-002
+
+Isolated local worktree only; not pushed, merged, or applied to production.
+
+Ten of the files above — `02-instructor-guide.md`, `20-instructor-guide.md`,
+`21-shift-rubric.md`, `22-interview-readiness.md`, `26-instructor-debrief.md`,
+`30-instructor-rubric-consistency.md`, `audit/decisions.csv`,
+`audit/replay.test.ts.txt`, `audit/browser.cjs.txt`, and
+`docs/assignment-management/18-grading-integrity.md` — were moved out of
+this repository's public tree into `instructor-protected/` (same worktree,
+excluded from `docs/README.md`'s documentation contract and from the
+Docker build context). Each original path now holds a short tombstone
+instead of the real content; nothing was permanently deleted, and prior
+git history on this branch was not rewritten.
+
+**Not relocated, by design:** `assignment-inventory.json` and
+`docs/cyber-grading/{matrix.md,coverage.csv}`. The inventory above already
+marked these "lower-sensitivity," and `assignment-inventory.json` is read
+directly by `apps/api/test/cyber-assignments.test.ts` and
+`services/lab-orchestrator/test/learning-paths.test.ts` from this exact
+path — moving it would have broken grading tests for a file this document
+itself ranks below the main exposure. Left exactly as found.
+
+**Remaining exposure, not closed by this pass:**
+1. Git history prior to this branch's relocation commit still contains
+   every one of the ten files at their old path, in every other worktree
+   and clone of this repository, including `main`. Moving a file in a new
+   commit does not remove it from history; only a history rewrite
+   (`git filter-repo` or equivalent) would, and that was explicitly out of
+   scope here, is destructive, and needs the repository owner's decision
+   and coordination with everyone holding a clone.
+2. `CYBER_INSTRUCTOR_DIR` is wired into local dev compose
+   (`docker-compose.yml`, `.env.example`,
+   `docker-compose.override.yml.example`) but intentionally **not** into
+   `docker-compose.production.yml` — that file was left untouched per this
+   task's restriction on changing production. An operator must still set
+   `CYBER_INSTRUCTOR_DIR` to a path outside any repository checkout and
+   mount it read-only on the real production host before this protection
+   takes effect there.
+3. `22-interview-readiness.md`, `30-instructor-rubric-consistency.md`, the
+   three `audit/*` files, and `18-grading-integrity.md` are now
+   repository-exposure-free but still have no application route — they are
+   protected only by location, the same way the four materials-API files
+   were before `apps/api/src/cyberMaterials.ts` existed. Fine for now; flag
+   before anyone builds a feature that assumes they are retrievable through
+   the app.

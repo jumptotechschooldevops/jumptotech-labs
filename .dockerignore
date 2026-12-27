@@ -9,6 +9,10 @@
 infrastructure/docker/nginx/tls/
 # ACME challenge tokens: not secret, but host state, not source.
 infrastructure/docker/nginx/acme-webroot/
+# Instructor-only answer keys and rubrics (JTT-CYBERSECURITY-INSTRUCTOR-
+# PROTECTION-002). Served only via CYBER_INSTRUCTOR_DIR, never from this
+# repository, and no Dockerfile copies it — excluded anyway, defense in depth.
+instructor-protected/
 
 # Secrets and host state (private-beta security audit). The Dockerfiles copy
 # whole service directories, so a `.env` or a credential that ends up inside

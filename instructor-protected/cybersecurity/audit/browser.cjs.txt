@@ -1,0 +1,76 @@
+const {chromium}=require('playwright'),assert=require('assert'),fs=require('fs'),yaml=require('yaml')
+const origin='http://127.0.0.1:26702'
+async function login(page,user){
+ await page.goto(origin)
+ await page.getByRole('button',{name:'Sign in'}).click()
+ await page.getByLabel('Username').fill(user)
+ await page.getByRole('button',{name:'Sign in'}).click()
+ await page.getByRole('button',{name:'Sign out'}).waitFor()
+}
+async function main(){
+const browser=await chromium.launch({executablePath:process.env.HOME+'/Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell'})
+for(let n=+process.argv[2];n<=+process.argv[3];n++){
+const id=String(n).padStart(3,'0'),labId='CYB-'+id,dir=fs.readdirSync('labs/cybersecurity').find(x=>x.startsWith('cyb-'+id+'-')),lab=yaml.parse(fs.readFileSync('labs/cybersecurity/'+dir+'/lab.yaml','utf8'))
+const changes={
+5:'sudo usermod -L -s /usr/sbin/nologin sync-agent',
+7:"sudo sed -i -E '/^(PermitRootLogin|PasswordAuthentication|X11Forwarding|PermitEmptyPasswords) /s/yes/no/' /etc/ssh/sshd_config",
+8:"sudo pkill -f '[/]tmp/.hidden/xmrig'",
+10:"sudo sed -i '/attacker-persistence/d' /opt/audit/ssh/authorized_keys; sudo rm /opt/audit/jumptotech-backdoor",
+14:"sudo sed -i 's/guest.isolated=false/guest.isolated=true/' /etc/jumptotech/network-zones.conf",
+18:'mv inbox/reported-email.txt quarantine/',
+20:"sudo pkill -f '[/]tmp/.svc/collector'"}
+let cmd=changes[n]?[changes[n]]:[],rows=lab.requirements.filter(r=>r.type==='file_key_value'&&n!==14)
+function write(path,lines){return "printf '%s\\n' "+lines.map(x=>"'"+x+"'").join(' ')+" | sudo tee "+path+" >/dev/null"}
+for(let r of lab.requirements){
+if(r.type==='file_mode')cmd.push('sudo chmod '+r.mode+' '+r.path)
+if(n===12&&r.exact_lines_final)cmd.push(write(r.path,r.contains))
+if(r.teaching_policy==='restart_grant')cmd.push(write(r.path,r.contains))
+if(r.teaching_policy==='outbound')cmd.push(write(r.path,[r.contains[3],...r.contains.slice(0,3),r.contains[4]]))
+if(r.comparison==='record_lines')cmd.push(write(r.path,r.equals.split('\n')))}
+for(let f of new Set(rows.map(r=>r.path))){
+let fields=rows.filter(r=>r.path===f).map(r=>r.key+'='+r.equals)
+if(n===60)fields.push(...(f.endsWith('incident.txt')?['Findings','E3 E4 C3 C4 support restricted transfers by the observed session.','Uncertainty','Human identity remains unconfirmed.']:['Actions','Include privacy and page incident-command immediately.','Pending','Ask identity-ops to investigate Q3 and preserve C5.']))
+cmd.push(write(f,fields))}
+if(n===9)cmd.push('sudo visudo -cf /opt/audit/sudoers.d/webapp')
+const page=await browser.newPage();page.setDefaultTimeout(85000)
+let session
+const api=(p,method='GET')=>page.request.fetch(origin+'/api/'+p,{method,headers:{origin,accept:'application/json'}})
+try{
+console.log('start',id)
+await login(page,'cyb004-'+id+'-'+process.argv[2])
+await page.goto(origin+'/#/labs/'+labId)
+await page.getByRole('button',{name:/Launch lab|Continue lab/}).or(page.getByRole('link',{name:'Continue lab'})).first().click()
+await page.locator('.terminal-bar__state').filter({hasText:/Connected/}).waitFor()
+session=(await (await api('sessions')).json()).data.sessions[0].session.sessionId
+if(n===1||n===60){
+const peer=await browser.newPage()
+await login(peer,'other-student')
+for(let [suffix,method] of [['','GET'],['/terminal','POST'],['/check','POST'],['/reset','POST'],['','DELETE']]){
+ const res=await peer.request.fetch(origin+'/api/sessions/'+session+suffix,{method,headers:{origin,accept:'application/json'}})
+ assert.equal(res.status(),404)}
+await peer.close();console.log('isolation OK')}
+async function verify(pass){
+let res=page.waitForResponse(r=>r.url().endsWith('/check'))
+await page.getByRole('button',{name:'Verify',exact:true}).click()
+let result=await (await res).json()
+if(result.data?.passed!==pass)console.log(JSON.stringify(result.error||result.data.checks.filter(c=>c.status!=='pass')))
+assert.equal(result.data.passed,pass)
+await page.locator('section.verify').filter({hasText:pass?'Lab passed':'Not complete yet'}).waitFor()}
+await verify(false)
+await page.getByRole('button',{name:/Show a hint/}).first().click()
+async function run(lines){await page.locator('.terminal-surface').click();await page.keyboard.insertText(lines.join('; '));await page.keyboard.press('Enter');await page.waitForTimeout(450)}
+if(n>20){await run(cmd.slice(0,1));await verify(false);await run(cmd.slice(1))}else await run(cmd)
+await verify(true)
+await page.reload()
+await page.locator('.workspace__status').filter({hasText:'Completed'}).waitFor()
+await page.getByRole('button',{name:'End lab',exact:true}).click()
+await page.getByRole('alertdialog').getByRole('button',{name:'End lab'}).click()
+await page.getByRole('heading',{name:'Lab ended'}).waitFor()
+const progress=JSON.stringify(await (await api('me/progress')).json())
+assert(progress.match(new RegExp(labId+'","title":"[^"]+","status":"COMPLETED"')))
+console.log(id,'PASS')
+}catch(e){console.log(id,'FAIL',String(e),(await page.locator('body').innerText()).slice(-600));if(session)await api('sessions/'+session,'DELETE');process.exitCode=1}
+finally{await page.close()}
+}
+await browser.close()}
+main().catch(e=>{console.log(e);process.exit(1)})
