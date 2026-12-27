@@ -86,12 +86,17 @@ COPY services/verifier        services/verifier
 COPY services/progress        services/progress
 COPY apps/api                 apps/api
 
+# Make the copied workspace readable even when the checkout uses umask 077.
+RUN chown -R root:root /app && chmod -R a+rX,a-w /app
+COPY --chmod=0444 scripts/check-runtime-entrypoint.cjs /usr/local/lib/jtt-check-runtime-entrypoint.cjs
+
 # HOME must be writable for the non-root user; nothing else is.
 ENV HOME=/tmp \
     NODE_ENV=production \
     API_PORT=4000
 
 USER node
+RUN node /usr/local/lib/jtt-check-runtime-entrypoint.cjs /app/apps/api/src/index.ts
 EXPOSE 4000
 
 # The api transpiles its TypeScript at start (tsx), so how long it takes

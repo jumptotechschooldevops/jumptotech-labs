@@ -38,12 +38,14 @@ COPY test-support/tsconfig.json     test-support/tsconfig.json
 
 # Owns nothing it runs on: a bug in a validation-only sink cannot rewrite its
 # own source, same discipline as every other image in this repo.
-RUN chown -R root:root /app && chmod -R a-w /app
+RUN chown -R root:root /app && chmod -R a+rX,a-w /app
+COPY --chmod=0444 scripts/check-runtime-entrypoint.cjs /usr/local/lib/jtt-check-runtime-entrypoint.cjs
 
 ENV HOME=/tmp \
     PORT=18091
 
 USER node
+RUN node /usr/local/lib/jtt-check-runtime-entrypoint.cjs /app/scripts/pagerduty-sink.ts
 EXPOSE 18091
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \

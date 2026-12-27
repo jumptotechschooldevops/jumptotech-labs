@@ -120,7 +120,10 @@ COPY --from=build /app/services/lab-orchestrator/node_modules ./services/lab-orc
 
 # Neither the service nor any shell owns anything in /app, so a student cannot
 # modify the service that is hosting them.
-RUN chown -R root:root /app && chmod -R a-w /app
+RUN chown -R root:root /app && chmod -R a+rX,a-w /app
+COPY --chmod=0444 scripts/check-runtime-entrypoint.cjs /usr/local/lib/jtt-check-runtime-entrypoint.cjs
+RUN /usr/bin/setpriv --reuid=jtt-terminal --regid=jtt-terminal --clear-groups -- \
+    node /usr/local/lib/jtt-check-runtime-entrypoint.cjs /app/services/terminal/src/index.ts
 
 # HOME is the service's, not a student's: each shell gets a home of its own.
 ENV HOME=/tmp \

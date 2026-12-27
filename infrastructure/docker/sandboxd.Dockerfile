@@ -96,8 +96,10 @@ COPY services/sandboxd        services/sandboxd
 COPY --from=build /app/services/observability/node_modules ./services/observability/node_modules
 COPY --from=build /app/services/lab-orchestrator/node_modules ./services/lab-orchestrator/node_modules
 
-# The broker owns nothing it runs on: a bug in it cannot rewrite its own source.
-RUN chown -R root:root /app && chmod -R a-w /app
+# COPY retains the host's modes, including directories created under umask 077.
+# Normalize read/traverse permissions without granting writes to the broker.
+RUN chown -R root:root /app && chmod -R a+rX,a-w /app
+COPY --chmod=0444 scripts/check-runtime-entrypoint.cjs /usr/local/lib/jtt-check-runtime-entrypoint.cjs
 
 ENV HOME=/tmp \
     NODE_ENV=production \
@@ -105,6 +107,7 @@ ENV HOME=/tmp \
     SANDBOXD_BIND=0.0.0.0
 
 USER node
+RUN node /usr/local/lib/jtt-check-runtime-entrypoint.cjs /app/services/sandboxd/src/index.ts
 EXPOSE 4002
 
 # With SANDBOXD_TLS_CERT_FILE set (BETA-P0-011) the port speaks only TLS, and
