@@ -59,11 +59,22 @@ type Data = {
   groups: Group[];
   tasks: Task[];
   revision: number;
-  labs: { id: string; title: string; track: string; topic?: string; grading?: string; auto: boolean }[];
+  labs: {
+    id: string;
+    title: string;
+    track: string;
+    topic?: string;
+    grading?: string;
+    gradingMode?: 'automatic' | 'hybrid' | 'instructor_review';
+    auto: boolean;
+  }[];
   now: number;
 };
 type Command = Record<string, unknown>;
 const endpoint = '/api/assignments';
+function instructorOnly(lab: Data['labs'][number]) {
+  return lab.gradingMode === 'instructor_review' || lab.grading === 'Instructor';
+}
 const percent = (a: number, b: number) => (b ? Math.floor((a * 100) / b) + '%' : '—');
 const statuses = [
   'Assigned',
@@ -79,10 +90,12 @@ function Picker({
   label,
   items,
   selected = [],
+  onSelection,
 }: {
   label: string;
   items: { id: string; name: string; track?: string }[];
   selected?: string[];
+  onSelection?: (selected: string[]) => void;
 }) {
   const [q, set] = useState('');
   const [track, setTrack] = useState('');
@@ -90,13 +103,13 @@ function Picker({
   const tracks = [...new Set(items.flatMap((x) => (x.track ? [x.track] : [])))].sort();
   const inTrack = items.filter((x) => x.track === track);
   function toggle(ids: string[], on: boolean) {
-    choose((prev) => {
-      const next = new Set(prev);
-      for (const id of ids)
-        if (on) next.add(id);
-        else next.delete(id);
-      return next;
-    });
+    const next = new Set(picks);
+    for (const id of ids) {
+      if (on) next.add(id);
+      else next.delete(id);
+    }
+    choose(next);
+    onSelection?.([...next]);
   }
   return (
     <fieldset>
@@ -183,8 +196,21 @@ function Editor({
 }) {
   const [error, set] = useState('');
   const [zone, setZone] = useState(task.zone ?? 'America/Chicago');
+  const [selected, setSelected] = useState(task.labs ?? []);
+  const [mode, setMode] = useState(task.mode ?? '');
+  const labs = data.labs.filter((lab) => selected.includes(lab.id));
+  const requiresInstructor = labs.some(instructorOnly);
+  const allowsAutomatic = labs.length > 0 && labs.every((lab) => lab.auto);
+  const recommended = requiresInstructor ? 'Instructor'
+    : allowsAutomatic && labs.some((lab) => lab.track === 'cybersecurity') ? 'Automatic'
+    : 'Hybrid';
+  const invalidMode = (mode === 'Hybrid' && requiresInstructor) || (mode === 'Automatic' && !allowsAutomatic);
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (invalidMode) {
+      set('Choose an available grading mode for the selected labs.');
+      return;
+    }
     const f = new FormData(e.currentTarget);
     try {
       send({
@@ -192,7 +218,7 @@ function Editor({
         id: task.id,
         title: f.get('Title'),
         instructions: f.get('Instructions'),
-        mode: f.get('Mode'),
+        mode: mode || undefined,
         pass: Number(f.get('Pass')),
         limit: Number(f.get('Limit')),
         late: f.has('late'),
@@ -252,11 +278,13 @@ function Editor({
         </label>
         <label>
           Grading
-          <select name="Mode" defaultValue={task.mode ?? 'Hybrid'}>
-            {['Hybrid', 'Automatic', 'Instructor'].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
+          <select name="Mode" value={mode} onChange={(e) => { setMode(e.target.value); set(''); }}>
+            <option value="">Recommended ({recommended})</option>
+            <option disabled={requiresInstructor}>Hybrid</option>
+            <option disabled={!allowsAutomatic}>Automatic</option>
+            <option>Instructor</option>
           </select>
+          {invalidMode && <span>Choose an available mode for these labs.</span>}
         </label>
         <label>
           Passing score (%)
@@ -287,12 +315,13 @@ function Editor({
               l.title,
               l.auto
                 ? 'Auto eligible'
-                : l.grading === 'Instructor'
+                : instructorOnly(l)
                   ? 'Worksheet · instructor review'
                   : 'Partial checks · review required',
             ].join(' · '),
           }))}
           selected={task.labs}
+          onSelection={setSelected}
         />
         <Picker label="Batches" items={data.groups.filter((g) => !g.archived)} selected={task.groups} />
         <Picker label="Students" items={data.students} selected={task.students} />
@@ -1060,11 +1089,12 @@ function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
               <p>Only checks verified for this assignment count. If an older lab shows completed in Progress
                 but required here, start a new session and verify the current requirements before submitting.</p>
             )}
-            {t.labs.map((l) => (
-              <p key={l}>
+            {t.labs.map((l) => {
+              const lab = data.labs.find((entry) => entry.id === l);
+              return <p key={l}>
                 {w.passed.includes(l) ? 'Check passed' : 'Required'} · {l}{' '}
-                {data.labs.find((x) => x.id === l)?.title}
-                {data.labs.find((x) => x.id === l)?.auto === false && ' · Instructor review required'}{' '}
+                {lab?.title}
+                {t.mode !== 'Automatic' && ' · Instructor review required'}{' '}
                 {w.eligible && <a href={hrefFor({ name: 'lab', labId: l })}>Lab details</a>}{' '}
                 {w.available &&
                   w.started &&
@@ -1073,8 +1103,8 @@ function Student({ data, send }: { data: Data; send: (c: Command) => void }) {
                   ) : (
                     '· Lab runtime unavailable'
                   ))}
-              </p>
-            ))}
+              </p>;
+            })}
             {!w.eligible ? (
               <p>Contact your instructor about missing lab access.</p>
             ) : (

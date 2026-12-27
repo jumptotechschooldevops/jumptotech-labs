@@ -44,5 +44,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    ...(process.env.E2E_BROWSER_MATRIX === '1' ? [
+      { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+      { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    ] : []),
+  ],
 });

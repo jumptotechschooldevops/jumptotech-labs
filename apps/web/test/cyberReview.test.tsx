@@ -49,3 +49,22 @@ it('shows only the four authenticated material links when private storage is ena
     .toEqual(['first', 'guide', 'rubric', 'debrief']);
   expect(document.querySelector('a[href*="/docs/"]')).toBeNull();
 });
+
+it('offers a grading mode compatible with every selected Cybersecurity lab', async () => {
+  vi.mocked(request).mockResolvedValueOnce({
+    staff: true, students: [], groups: [], tasks: [], now: 3000,
+    labs: [
+      { id: 'CYB-007', track: 'cybersecurity', title: 'SSH review', auto: true, gradingMode: 'automatic' },
+      { id: 'CYB-005', track: 'cybersecurity', title: 'Account review', auto: false, gradingMode: 'instructor_review' },
+    ],
+  });
+  render(<Assignments />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Create Assignment' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /CYB-007/ }));
+  expect(screen.getByRole('option', { name: 'Recommended (Automatic)' })).toBeTruthy();
+  expect((screen.getByRole('option', { name: 'Automatic' }) as HTMLOptionElement).disabled).toBe(false);
+  fireEvent.click(screen.getByRole('checkbox', { name: /CYB-005/ }));
+  expect(screen.getByRole('option', { name: 'Recommended (Instructor)' })).toBeTruthy();
+  expect((screen.getByRole('option', { name: 'Automatic' }) as HTMLOptionElement).disabled).toBe(true);
+  expect((screen.getByRole('option', { name: 'Hybrid' }) as HTMLOptionElement).disabled).toBe(true);
+});

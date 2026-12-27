@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { realCatalog } from '@jumptotech/lab-orchestrator/testing/real-catalog';
 import { expect, it, vi } from 'vitest';
-import { act, edit, gradingTypes, summary } from '../src/assignments.js';
+import { act, catalogGradingMode, edit, gradingTypes, summary } from '../src/assignments.js';
 import { checkId } from '@jumptotech/verifier';
 import { captureEvidence, rubricFor, reviewEvidence, technicalRubric } from '../src/assignmentEvidence.js';
 
@@ -14,6 +14,7 @@ it('matches all 60 assignment rules and keeps 58 submissions pending until appro
   expect(ids).toHaveLength(60);
   expect(inventory.labs.map((l: {lab_id: string}) => l.lab_id)).toEqual(ids);
   const auto = new Set(ids.filter((id) => rubricFor(registry.get(id))));
+  const grading = new Map(ids.map((id) => [id, catalogGradingMode(registry.get(id), auto.has(id))]));
   expect([...auto]).toEqual(['CYB-007', 'CYB-012']);
   let pending = 0;
   for (const row of inventory.labs) {
@@ -35,15 +36,16 @@ it('matches all 60 assignment rules and keeps 58 submissions pending until appro
     expect(query.mock.calls[0]![1]).toEqual(['attempt', technicalRubric(lab), id, 'session']);
     expect(!!rubricFor(lab)).toBe(row.automatic_final_credit);
     const book: Parameters<typeof edit>[0] = { tasks: [], groups: [], revision: 0 };
-    const save = (gradingType: string) => edit(book, {
+    const save = (gradingType?: string) => edit(book, {
       action: 'save', title: id, instructions: '', labs: [id], groups: [], students: ['student'],
       gradingType, pass: 80, limit: 0, opens: 1, due: 100,
-    }, ['student'], ids, 1, auto);
-    if (!auto.has(id)) expect(() => save('FULLY_AUTOMATED')).toThrow(/review-only/);
-    save(row.grading_classification);
+    }, ['student'], ids, 1, auto, grading);
+    if (!auto.has(id)) expect(() => save('FULLY_AUTOMATED')).toThrow();
+    if (grading.get(id) === 'instructor_review') expect(() => save('HYBRID')).toThrow(/instructor-only/);
+    save();
     const task = book.tasks[0]!;
     expect(gradingTypes.get(task.mode)).toBe(row.grading_classification);
-    edit(book, { action: 'publish', id: task.id }, ['student'], ids, 2, auto);
+    edit(book, { action: 'publish', id: task.id }, ['student'], ids, 2, auto, grading);
     const work = task.work[0]!;
     act(task, work, { action: 'start', version: 0 }, false, 3, [], true, auto);
     act(task, work, { action: 'submit', version: 1 }, false, 4, [id], true, auto);
@@ -58,6 +60,30 @@ it('matches all 60 assignment rules and keeps 58 submissions pending until appro
   }
   expect(pending).toBe(58);
 }, 30000);
+
+it('revalidates mixed drafts at publication and requires both manifest and rubric for automation', async () => {
+  const registry = await realCatalog();
+  const reviewed = registry.get('CYB-007');
+  expect(catalogGradingMode(reviewed, false)).toBe('hybrid');
+  expect(catalogGradingMode({ ...reviewed, grading_mode: 'hybrid' }, true)).toBe('hybrid');
+  const labs = ['CYB-007', 'CYB-005'];
+  const auto = new Set(['CYB-007']);
+  const book: Parameters<typeof edit>[0] = { tasks: [], groups: [], revision: 0 };
+  const grading = new Map<string, ReturnType<typeof catalogGradingMode>>([
+    ['CYB-007', 'automatic'], ['CYB-005', 'hybrid'],
+  ]);
+  edit(book, {
+    action: 'save', title: 'Mixed', instructions: '', labs, groups: [], students: ['student'],
+    pass: 80, limit: 0, opens: 1, due: 100,
+  }, ['student'], labs, 1, auto, grading);
+  const task = book.tasks[0]!;
+  expect(task.mode).toBe('Hybrid');
+  grading.set('CYB-005', 'instructor_review');
+  expect(() => edit(book, { action: 'publish', id: task.id }, ['student'], labs, 2, auto, grading))
+    .toThrow(/instructor-only/);
+  expect(task.published).toBe(false);
+  expect(task.work).toEqual([]);
+});
 
 it('scopes citation comparisons to the correct verified extract without grading prose', async () => {
   const registry = await realCatalog();

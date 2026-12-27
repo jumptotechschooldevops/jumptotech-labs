@@ -68,12 +68,19 @@ it.runIf(process.env.RUN_DB_TESTS === '1' && !!url)(
         .map((l: { id: string }) => l.id) as string[];
       expect(labs).toHaveLength(58);
       const draft = {
-        action: 'save', title: 'Review', instructions: '', mode: 'Hybrid', pass: 80, limit: 0,
+        action: 'save', title: 'Review', instructions: '', pass: 80, limit: 0,
         labs, groups: [], students: [target], due: Date.now() + 3600000, opens: 0, revision: 0, prior: true,
       };
       const saved = await coach.post('/').send(draft).expect(200);
       const id = saved.body.data.tasks[0].id;
+      expect(saved.body.data.tasks[0].mode).toBe('Instructor');
+      expect((await db.query(
+        "SELECT book->'tasks'->0->>'mode' AS mode FROM assignment_books WHERE owner_id=$1", [owner],
+      )).rows).toEqual([{ mode: 'Instructor' }]);
       await coach.post('/').send({ id, action: 'publish', revision: 1 }).expect(200);
+      expect((await db.query(
+        "SELECT command->>'mode' AS mode FROM assignment_audit WHERE actor=$1 ORDER BY event_id", [owner],
+      )).rows).toEqual([{ mode: 'Instructor' }, { mode: 'Instructor' }]);
       await learner.post('/').send({ action: 'start', id, version: 0 }).expect(200);
       for (const lab of directory.labs.filter((item: { track: string }) => item.track === 'cybersecurity')) {
         expect(lab.grading).toBe(lab.auto ? 'Automatic' : ['CYB-005', 'CYB-060'].includes(lab.id) ? 'Instructor' : 'Partial');
@@ -98,7 +105,8 @@ it.runIf(process.env.RUN_DB_TESTS === '1' && !!url)(
       const state = async () => (await learner.get('/').expect(200)).body.data.tasks[0].work[0];
       expect((await state()).passed).toEqual([]);
       await learner.post('/').send({ action: 'submit', id, version: 1, passed: labs, verified: true, text: 'CYB-056: A1,B1,Q1' }).expect(200);
-      expect(await state()).toMatchObject({ score: 0, pending: true, complete: false });
+      expect(await state()).toMatchObject({ pending: true, complete: false });
+      expect(await state()).not.toHaveProperty('score');
       for (const lab of labs) await pass(lab, 'cybersecurity', true);
       const review = (action: string, version: number) => coach.post('/').send({
         action, version, id, student: target, score: 92, reason: 'Synthetic review', text: 'Reviewed evidence',
@@ -115,7 +123,8 @@ it.runIf(process.env.RUN_DB_TESTS === '1' && !!url)(
       expect((await state()).history.at(-1)).not.toHaveProperty('technical');
       await review('feedback', 4).expect(200);
       await review('override', 5).expect(400);
-      expect(await state()).toMatchObject({ passed: labs, pending: true, complete: false, score: 100 });
+      expect(await state()).toMatchObject({ passed: labs, pending: true, complete: false });
+      expect(await state()).not.toHaveProperty('score');
       const race = await Promise.all([review('approve', 5), review('approve', 5)]);
       expect(race.map((r) => r.status).sort()).toEqual([200, 400]);
       const result = await state();

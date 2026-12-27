@@ -182,20 +182,25 @@ export function perStudentCapacity(
       expect(w.provider.creates.calls).toBe(5);
     });
 
-    it('holds the private-beta policy: five students pressing Start twice at once fill the platform, one lab each', async () => {
+    it.each([LAB, 'CYB-007'])('admits five concurrent students to %s, one session each', async (labId) => {
       const w = await world({ maxActiveSessions: 5, maxActiveSessionsPerStudent: 1 });
       const students = owners.slice(0, 5);
       expect(new Set(students).size).toBe(5);
 
       // Every student presses Start twice, once on each instance, all at once.
       const results = await Promise.allSettled(
-        students.flatMap((student) => [w.a.start(LAB, student), w.b.start(LAB, student)]),
+        students.flatMap((student) => [w.a.start(labId, student), w.b.start(labId, student)]),
       );
 
       // Exactly one each. The platform is full only once every student holds
       // their one, so every refusal is a student's own second press.
       expect(admitted(results)).toHaveLength(5);
-      for (const student of students) expect(await w.heldBy(student)).toBe(1);
+      expect(new Set(admitted(results).map(({ session }) => session.sandboxRef)).size).toBe(5);
+      for (const student of students) {
+        const owned = await w.b.listOccupyingForOwner(student);
+        expect(owned.map(({ ownerUserId, labId }) => ({ ownerUserId, labId })))
+          .toEqual([{ ownerUserId: student, labId }]);
+      }
       expect(await w.a.activeCount()).toBe(5);
       expect(w.refusals).toEqual({ capacity: 0, student: 5 });
       expect(w.provider.creates.calls).toBe(5);

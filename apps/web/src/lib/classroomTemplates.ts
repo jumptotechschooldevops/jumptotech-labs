@@ -10,7 +10,7 @@ const plans: Plan[] = [
   {
     title: 'Cybersecurity Fundamentals',
     labs: ['CYB-001', 'CYB-002', 'CYB-003', 'CYB-004', 'CYB-005'],
-    mode: 'Hybrid',
+    mode: 'Instructor',
     instructions:
       'Prioritize the risks and classify the incidents. Cite the log evidence, record permission changes and explain how account access was restricted.',
   },

@@ -1,34 +1,26 @@
 /**
  * PLATFORM-INTEGRATION-005 Phase 2 — real browser, real sandbox, full
  * instructor/student assignment lifecycle for CYB-001, against a dedicated
- * stack (project jtt-p005, Linux provider only). Screenshots are written to
- * ../../evidence/ as proof for each major step. TEST ONLY.
+ * stack. Screenshots are written to the per-test output directory. TEST ONLY.
  */
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import { expect, test, type Page } from '@playwright/test';
 import {
   endAllSessions, expectTerminalConnected, expectTerminalOutput, mySessions, ownerContainers, runInTerminal, signIn, typeInTerminal, uniqueStudent,
 } from './support/student.js';
 import { setRole } from './support/operator.js';
 
-const EVIDENCE_DIR = path.join(process.cwd(), '..', 'evidence');
-fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-let shot = 0;
-async function snap(page: Page, label: string) {
-  shot += 1;
-  const file = path.join(EVIDENCE_DIR, `${String(shot).padStart(2, '0')}-${label}.png`);
-  await page.screenshot({ path: file, fullPage: true });
-  return file;
-}
-
-test('CYB-001 assignment lifecycle: instructor + student, real sandbox, full review cycle', async ({ browser }) => {
+test('CYB-001 assignment lifecycle: instructor + student, real sandbox, full review cycle', async ({ browser }, testInfo) => {
   test.setTimeout(900_000);
   const instructorCtx = await browser.newContext();
   const studentCtx = await browser.newContext();
   const instructor = await instructorCtx.newPage();
   const student = await studentCtx.newPage();
   const files: string[] = [];
+  async function snap(page: Page, label: string) {
+    const file = testInfo.outputPath(`${String(files.length + 1).padStart(2, '0')}-${label}.png`);
+    await page.screenshot({ path: file, fullPage: true });
+    return file;
+  }
   const instructorName = uniqueStudent('coach');
   const studentName = uniqueStudent('learner');
 
@@ -53,7 +45,8 @@ test('CYB-001 assignment lifecycle: instructor + student, real sandbox, full rev
       await instructor.getByRole('button', { name: 'Refresh' }).click();
       await instructor.getByRole('button', { name: 'Create Assignment' }).click();
       await instructor.getByLabel('Assignment title').fill('CYB-001 — Identify Security Risks (P005)');
-      await instructor.getByLabel('Deadline', { exact: false }).fill('2027-01-15T23:59');
+      const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+      await instructor.getByLabel('Deadline', { exact: false }).fill(nextWeek);
       await instructor.getByLabel(/CYB-001/).check();
       await instructor.getByLabel(new RegExp(`E2E ${studentName}`)).check();
       files.push(await snap(instructor, 'assignment-draft-filled'));
@@ -74,6 +67,15 @@ test('CYB-001 assignment lifecycle: instructor + student, real sandbox, full rev
       await student.goto('/#/assignments');
       await expect(student.getByRole('heading', { name: 'CYB-001 — Identify Security Risks (P005)' })).toBeVisible({ timeout: 30_000 });
       files.push(await snap(student, 'student-sees-assignment'));
+      const desktop = student.viewportSize()!;
+      for (const width of [360, 390]) {
+        await student.setViewportSize({ width, height: 844 });
+        await expect(student.getByRole('button', { name: 'Start assignment' })).toBeVisible();
+        const overflow = await student.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        expect(overflow, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(0);
+        files.push(await snap(student, `assignment-${width}`));
+      }
+      await student.setViewportSize(desktop);
     });
 
     // Step 6: start assignment

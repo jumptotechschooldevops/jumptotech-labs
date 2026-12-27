@@ -75,6 +75,36 @@ export const assignmentKey = (id: string) =>
     .digest('hex');
 // Expand only after verifying that PASS covers the complete exercise.
 const trusted = new Set(['LINUX-001', 'LINUX-002', 'LINUX-003']);
+type GradingMode = 'automatic' | 'hybrid' | 'instructor_review';
+
+export function catalogGradingMode(
+  lab: ReturnType<LabRegistry['get']>,
+  approvedForAutomatic: boolean,
+): GradingMode {
+  // Older private catalogs defaulted these worksheets to automatic in the parser.
+  const legacyWorksheet = lab.grading_mode === 'automatic' && ['CYB-005', 'CYB-060'].includes(lab.id);
+  if (lab.grading_mode === 'instructor_review' || legacyWorksheet) return 'instructor_review';
+  return lab.grading_mode === 'automatic' && approvedForAutomatic ? 'automatic' : 'hybrid';
+}
+
+function checkGradingMode(
+  mode: string,
+  labs: string[],
+  automatic: ReadonlySet<string>,
+  grading: ReadonlyMap<string, GradingMode>,
+  automaticError = 'Select Hybrid or Instructor for review-only labs.',
+) {
+  valid(['Automatic', 'Hybrid', 'Instructor'].includes(mode));
+  valid(
+    mode === 'Instructor' || labs.every((id) => grading.get(id) !== 'instructor_review'),
+    'Select Instructor for labs that require instructor-only grading.',
+  );
+  valid(
+    mode !== 'Automatic' || labs.every((id) => automatic.has(id)),
+    automaticError,
+  );
+}
+
 export const gradingTypes = new Map([
   ['Automatic', 'FULLY_AUTOMATED'],
   ['Hybrid', 'HYBRID'],
@@ -137,6 +167,7 @@ export function edit(
   catalog: string[],
   now: number,
   automatic: ReadonlySet<string> = trusted,
+  grading: ReadonlyMap<string, GradingMode> = new Map(),
 ) {
   const { action, id } = c;
   if (action === 'group' || action === 'archiveGroup') {
@@ -164,13 +195,14 @@ export function edit(
     const type = c.gradingType === undefined ? undefined : line(c.gradingType);
     const mapped = [...gradingTypes].find(([, value]) => value === type)?.[0];
     valid(type === undefined || (mapped && (c.mode === undefined || c.mode === mapped)));
-    const mode = line(mapped ?? c.mode);
     valid(c.certificationTarget === undefined);
-    valid(labs.length && ['Automatic', 'Hybrid', 'Instructor'].includes(mode));
-    valid(
-      mode !== 'Automatic' || labs.every((l) => automatic.has(l)),
-      'Select Hybrid or Instructor for review-only labs.',
-    );
+    valid(labs.length);
+    const recommended =
+      labs.some((id) => grading.get(id) === 'instructor_review') ? 'Instructor'
+        : labs.some((id) => grading.has(id)) && labs.every((id) => automatic.has(id)) ? 'Automatic'
+        : 'Hybrid';
+    const mode = line(mapped ?? (c.mode === undefined ? recommended : c.mode));
+    checkGradingMode(mode, labs, automatic, grading);
     const zone = c.zone ?? 'America/Chicago';
     valid(
       typeof zone === 'string' &&
@@ -213,10 +245,7 @@ export function edit(
     return;
   }
   valid(action === 'publish' && !t.published && t.labs.every((l) => catalog.includes(l)));
-  valid(
-    t.mode !== 'Automatic' || t.labs.every((l) => automatic.has(l)),
-    'Review the grading mode before publishing.',
-  );
+  checkGradingMode(t.mode, t.labs, automatic, grading, 'Review the grading mode before publishing.');
   t.opens = Math.max(now, t.opens);
   valid(t.due > t.opens, 'Update the deadline before publishing.');
   const audience = new Set(t.students);
@@ -358,6 +387,7 @@ export function assignmentRouter(
           valid(['start', 'submit'].includes(c.action) && c.student === undefined && c.score === undefined);
       }
       const automatic = new Set(trusted);
+      const gradingModes = new Map<string, GradingMode>();
       const rubrics = new Map<string, string>();
       const labs = registry
         .list()
@@ -367,12 +397,14 @@ export function assignmentRouter(
             const lab = registry.get(id);
             const receipt = technicalRubric(lab);
             if (receipt) rubrics.set(id, receipt);
-            if (rubricFor(lab)) automatic.add(id);
+            const mode = catalogGradingMode(lab, !!rubricFor(lab));
+            gradingModes.set(id, mode);
+            if (mode === 'automatic') automatic.add(id);
           }
+          const gradingMode = gradingModes.get(id) ?? (automatic.has(id) ? 'automatic' : 'hybrid');
           const grading = automatic.has(id)
             ? 'Automatic'
-            : track === 'cybersecurity' &&
-                ['CYB-005', 'CYB-060'].includes(id)
+            : gradingMode === 'instructor_review'
               ? 'Instructor'
               : 'Partial';
           return {
@@ -383,6 +415,7 @@ export function assignmentRouter(
             topic: topicTitle,
             auto: automatic.has(id),
             grading,
+            gradingMode,
             gradingType: gradingTypes.get(grading === 'Partial' ? 'Hybrid' : grading),
           };
         });
@@ -435,6 +468,7 @@ export function assignmentRouter(
             labs.map((l) => l.id),
             now,
             automatic,
+            gradingModes,
           );
           own.revision++;
           changed = books[0];
@@ -547,6 +581,10 @@ export function assignmentRouter(
           }
         if (write) {
           valid(changed, 'Assignment unavailable.');
+          const taskId = c.id ?? (c.action === 'group' ? own?.groups : own?.tasks)?.at(-1)?.id;
+          const gradingMode = ['save', 'publish'].includes(String(c.action))
+            ? own?.tasks.find((task) => task.id === taskId)?.mode
+            : undefined;
           const audience = [...new Set(changed.book.tasks.flatMap((t) => t.work.map((w) => w.student)))];
           await tx.query('UPDATE assignment_books SET book=$2,recipients=$3 WHERE owner_id=$1', [
             changed.owner_id,
@@ -557,7 +595,8 @@ export function assignmentRouter(
             user.userId,
             JSON.stringify({
               action: c.action,
-              id: c.id ?? (c.action === 'group' ? own?.groups : own?.tasks)?.at(-1)?.id,
+              id: taskId,
+              mode: gradingMode,
               student: staff ? c.student : self,
               score: ['override', 'approve'].includes(String(c.action)) ? c.score : undefined,
               reason: c.action === 'override' ? c.reason : undefined,
