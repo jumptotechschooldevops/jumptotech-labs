@@ -84,6 +84,12 @@ services:
         source: ./e2e/fixtures/kubeconfig-unavailable.yaml
         target: /etc/jumptotech/kubeconfig.yaml
         read_only: true
+      - type: bind
+        source: ${E2E_LABS_DIR:-./labs}
+        target: /app/labs
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       oidc:
         condition: service_healthy

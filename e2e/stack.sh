@@ -43,6 +43,7 @@ TERMINAL_PORT="${E2E_TERMINAL_PORT:-34701}"
 POSTGRES_PORT="${E2E_POSTGRES_PORT:-55700}"
 OIDC_PORT="${E2E_OIDC_PORT:-39700}"
 LINUX_IMAGE="${E2E_LINUX_SANDBOX_IMAGE:-jumptotech/lab-linux:e2e}"
+LAB_CATALOG="${E2E_LABS_DIR:-./labs}"
 READY_TIMEOUT_SECONDS="${E2E_READY_TIMEOUT_SECONDS:-300}"
 
 log() { printf '[e2e-stack] %s\n' "$*"; }
@@ -83,6 +84,10 @@ secret() {
 
 write_env() {
   command -v openssl >/dev/null || die "openssl is required"
+  if [[ "$LAB_CATALOG" != ./labs ]]; then
+    [[ "$LAB_CATALOG" =~ ^/[a-zA-Z0-9_./-]+$ && -d "$LAB_CATALOG" ]] ||
+      die "E2E_LABS_DIR must be an existing absolute path without whitespace or dotenv metacharacters"
+  fi
   mkdir -p "${STACK_DIR}"
   local socket_gid=0
   if [[ "$(uname -s)" == "Linux" && -S /var/run/docker.sock ]]; then
@@ -101,6 +106,7 @@ write_env() {
     echo "POSTGRES_PORT=${POSTGRES_PORT}"
     echo "E2E_OIDC_PORT=${OIDC_PORT}"
     echo "E2E_LINUX_SANDBOX_IMAGE=${LINUX_IMAGE}"
+    echo "E2E_LABS_DIR=${LAB_CATALOG}"
     # The private-beta capacity contract, so the five-student spec meets the
     # real ceiling rather than compose's general default of 20.
     echo "MAX_ACTIVE_SESSIONS=5"
@@ -158,6 +164,10 @@ cmd_up() {
   docker version --format '{{.Server.Version}}' >/dev/null 2>&1 || die "the Docker daemon is not responding"
   if project_running; then
     [[ -f "${ENV_FILE}" ]] || die "project ${PROJECT} is running but ${ENV_FILE} is missing; run 'bash e2e/stack.sh down' first"
+    local mounted_catalog
+    mounted_catalog="$(sed -n 's/^E2E_LABS_DIR=//p' "${ENV_FILE}")"
+    [[ "${mounted_catalog:-./labs}" == "$LAB_CATALOG" ]] ||
+      die "project ${PROJECT} already uses a different catalog; choose another isolated project and worktree"
     log "project ${PROJECT} already running; reusing it"
   else
     for port in "${WEB_PORT}" "${API_PORT}" "${TERMINAL_PORT}" "${POSTGRES_PORT}" "${OIDC_PORT}"; do
@@ -205,6 +215,7 @@ cmd_run() {
     E2E_API_URL="http://127.0.0.1:${API_PORT}" \
     E2E_RUNTIME_OWNER_ID="${OWNER}" \
     E2E_PROJECT="${PROJECT}" \
+    E2E_PILOT_CATALOG="$([[ "$LAB_CATALOG" != ./labs ]] && echo 1 || echo 0)" \
       npx playwright test --config e2e/playwright.config.ts "$@"
   ) || status=$?
   return "${status}"

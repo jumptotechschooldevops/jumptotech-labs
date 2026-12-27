@@ -453,6 +453,35 @@ backup
 expect 'a stale lock: replaced, and the backup runs' succeeded
 
 new_case
+mkdir "$BACKUP_DIR/.db-backup.lock"
+backup
+expect 'a lock awaiting its PID: refused as an unverified lock' failed
+expect 'a lock awaiting its PID: left in place' test -d "$BACKUP_DIR/.db-backup.lock"
+expect 'a lock awaiting its PID: nothing dumped' bash -c '! grep -q "^pg_dump " "$FAKE_LOG"'
+
+new_case
+mkdir "$BACKUP_DIR/.db-backup.lock"
+printf '%s\n' "$$" >"$BACKUP_DIR/.db-backup.lock/pid"
+cat >"$case_dir/deny-signal-probe.sh" <<'EOF'
+kill() {
+  printf '%s\n' 'kill: Operation not permitted' >&2
+  return 1
+}
+EOF
+run env BASH_ENV="$case_dir/deny-signal-probe.sh" "$repo/scripts/db-backup.sh"
+expect 'an inaccessible PID: refused as an unverified lock' failed
+expect 'an inaccessible PID: reports why the lock remains' says 'cannot establish whether backup pid'
+expect 'an inaccessible PID: preserves its owner' test -f "$BACKUP_DIR/.db-backup.lock/pid"
+expect 'an inaccessible PID: nothing dumped' bash -c '! grep -q "^pg_dump " "$FAKE_LOG"'
+
+new_case
+mkdir -p "$BACKUP_DIR/.db-backup.lock/reaping"
+printf '99999999\n' >"$BACKUP_DIR/.db-backup.lock/pid"
+backup
+expect 'a concurrent lock recovery: refused' failed
+expect 'a concurrent lock recovery: another owner retains the marker' test -d "$BACKUP_DIR/.db-backup.lock/reaping"
+
+new_case
 unset JTT_DB_CONTAINER
 backup
 expect 'no compose postgres container running: refused' says 'found 0'

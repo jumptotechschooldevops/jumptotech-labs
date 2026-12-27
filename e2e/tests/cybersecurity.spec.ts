@@ -1,7 +1,25 @@
 import { expect, test } from '@playwright/test';
 import {
-  apiSend, endAllSessions, expectTerminalConnected, mySessions, runInTerminal, signIn, uniqueStudent,
+  apiGet, apiSend, endAllSessions, expectTerminalConnected, mySessions, runInTerminal, signIn, uniqueStudent,
 } from './support/student.js';
+
+test('the restricted Cybersecurity catalog lists ten labs and denies access outside it', async ({ page, context }) => {
+  test.skip(process.env.E2E_PILOT_CATALOG !== '1', 'Requires the isolated restricted catalog');
+  await signIn(page, uniqueStudent('cyber-pilot'));
+  const catalog = await apiGet(context, '/api/labs?track=cybersecurity');
+  expect(catalog.status()).toBe(200);
+  const ids = Array.from({ length: 10 }, (_, i) => 'CYB-' + String(i + 1).padStart(3, '0'));
+  const labs: { id: string }[] = (await catalog.json()).data.labs;
+  expect(labs.map(({ id }) => id).sort()).toEqual(ids);
+  for (const id of ids) {
+    expect((await apiGet(context, '/api/labs/' + id)).status(), id).toBe(200);
+  }
+  for (const id of ['CYB-011', 'CYB-060']) {
+    expect((await apiGet(context, '/api/labs/' + id)).status(), id).toBe(404);
+    expect((await apiSend(context, 'POST', '/api/labs/' + id + '/start')).status(), id).toBe(404);
+  }
+  expect(await mySessions(context)).toHaveLength(0);
+});
 
 test('CYB-007 rejects commented settings and keeps the completed session private', async ({ page, context, browser }) => {
   const peer = await browser.newContext({ baseURL: process.env.E2E_BASE_URL });

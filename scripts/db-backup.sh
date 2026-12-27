@@ -138,12 +138,17 @@ jtt_require_command docker
 partial=
 sidecar=
 lock_dir=
+lock_recovery=
 cleanup() {
   local status=$?
   jtt_container_unstage
   if [ -n "$partial" ]; then rm -f "$partial"; fi
   if [ -n "$sidecar" ]; then rm -f "$sidecar"; fi
-  if [ -n "$lock_dir" ]; then rm -rf "$lock_dir"; fi
+  if [ -n "$lock_recovery" ]; then rmdir "$lock_recovery" 2>/dev/null || true; fi
+  if [ -n "$lock_dir" ]; then
+    rm -f "$lock_dir/pid"
+    rmdir "$lock_dir" || jtt_log "could not remove the backup lock directory"
+  fi
   if [ "$status" -ne 0 ]; then
     jtt_log "backup FAILED (exit $status)"
     jtt_record_status backup failure
@@ -194,16 +199,40 @@ done <<EOF
 $mounts
 EOF
 
-# One run at a time. A lock whose holder is gone is stale and is replaced.
+# Bash's signal-zero probe works without process-list access. Only ESRCH in
+# the C locale proves absence. Permission and unfamiliar errors keep the lock.
+require_gone_holder() {
+  local holder=$1 probe
+  if ! [[ $holder =~ ^[1-9][0-9]{0,9}$ ]] || (( holder > 2147483647 )); then
+    jtt_die "cannot establish the backup lock holder; leaving the lock in place"
+  fi
+  if probe=$(LC_ALL=C kill -0 "$holder" 2>&1); then
+    jtt_die "another backup (pid $holder) is running against $backup_dir"
+  fi
+  case $probe in
+    *"No such process") ;;
+    *) jtt_die "cannot establish whether backup pid $holder is gone; leaving the lock in place" ;;
+  esac
+}
+
+# One run at a time. Serialize reclamation before removing the stale PID file.
 take_lock() {
   local dir="$backup_dir/.db-backup.lock" holder
   if ! mkdir "$dir" 2>/dev/null; then
+    [[ -d "$dir" && ! -L "$dir" && -f "$dir/pid" && ! -L "$dir/pid" ]] ||
+      jtt_die "cannot establish the backup lock holder; leaving the lock in place"
     holder=$(cat "$dir/pid" 2>/dev/null || true)
-    if [[ $holder =~ ^[0-9]+$ ]] && ps -p "$holder" >/dev/null 2>&1; then
-      jtt_die "another backup (pid $holder) is running against $backup_dir"
-    fi
-    jtt_log "replacing a stale lock left by pid ${holder:-unknown}"
-    rm -rf "$dir"
+    require_gone_holder "$holder"
+    mkdir "$dir/reaping" 2>/dev/null || jtt_die "another process is checking the backup lock"
+    lock_recovery="$dir/reaping"
+    [[ $(cat "$dir/pid" 2>/dev/null || true) == "$holder" ]] ||
+      jtt_die "backup lock holder changed; leaving the lock in place"
+    require_gone_holder "$holder"
+    jtt_log "replacing a stale lock left by pid $holder"
+    rm -f "$dir/pid"
+    rmdir "$lock_recovery"
+    lock_recovery=
+    rmdir "$dir" || jtt_die "could not remove the stale backup lock directory"
     mkdir "$dir" || jtt_die "could not take the backup lock"
   fi
   lock_dir=$dir

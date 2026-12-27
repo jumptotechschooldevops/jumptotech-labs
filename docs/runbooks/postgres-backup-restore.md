@@ -133,7 +133,11 @@ A file with that name exists only after all of these steps pass:
 
 Any failure removes the partial file and the in-container copy, leaves the
 directory as it was, and exits non-zero. A lock (`.db-backup.lock`) prevents
-concurrent runs. A stale lock, whose process is gone, is replaced.
+concurrent runs. The backup checks the lock holder with signal 0. It replaces
+the lock only when the OS confirms the PID is absent. Missing owner
+information, a denied probe or another recovery in progress leaves the lock
+in place. For an interrupted recovery, first confirm on the backup host that
+no writer or recovery process is active before clearing its lock.
 
 ## 4. PRIVATE-BETA TARGETS
 
