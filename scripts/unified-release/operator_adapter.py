@@ -50,8 +50,12 @@ class Adapter:
 
     def driver(self, verb, *args):
         executable = checked_file(self.control['driver'])
+        env = clean_env()
+        for name in ('JTT_RELEASE_ACTION', 'JTT_RELEASE_MANIFEST_SHA256'):
+            if name in os.environ:
+                env[name] = os.environ[name]
         result = run(executable, verb, self.release.path, *args,
-                     cwd=self.release.new, env=clean_env(), capture=True)
+                     cwd=self.release.new, env=env, capture=True)
         data = json.loads(result)
         require(isinstance(data, dict), 'driver did not return a JSON object')
         return data

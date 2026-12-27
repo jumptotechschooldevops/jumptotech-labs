@@ -190,7 +190,7 @@ class Release:
 
     def postgres_read(self, container, query, database=None):
         return run('docker', 'exec', '-u', 'postgres', '-e',
-                   'PGOPTIONS=-c default_transaction_read_only=on', container, 'sh', '-c',
+                   'PGOPTIONS=-c default_transaction_read_only=on -c TimeZone=UTC', container, 'sh', '-c',
                    'exec psql -XqAt -F "|" -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" '
                    '-d "${1:-$POSTGRES_DB}" -c "$2"', 'sh', database or '', query, capture=True)
 
