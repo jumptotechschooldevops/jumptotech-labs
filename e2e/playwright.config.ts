@@ -45,7 +45,13 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(process.env.E2E_CHROMIUM_SANDBOX === '1' ? { launchOptions: { chromiumSandbox: true } } : {}),
+      },
+    },
     ...(process.env.E2E_BROWSER_MATRIX === '1' ? [
       { name: 'webkit', use: { ...devices['Desktop Safari'] } },
       { name: 'firefox', use: { ...devices['Desktop Firefox'] } },

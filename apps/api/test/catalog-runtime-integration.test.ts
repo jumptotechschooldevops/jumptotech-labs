@@ -32,6 +32,8 @@
  * LINUX_SANDBOX_IMAGE / TERRAFORM_SANDBOX_IMAGE / ANSIBLE_SANDBOX_IMAGE /
  * CICD_SANDBOX_IMAGE to run against private tags. Skips itself, with the
  * reason, when either is missing.
+ * CYBER_RUNTIME_SCOPE=pilot|all60 selects only Cybersecurity and requires
+ * only the Linux image. A failed runtime preflight fails a scoped sweep.
  *
  * ```bash
  * RUN_INTEGRATION_TESTS=1 npx vitest run test/catalog-runtime-integration.test.ts --root apps/api
@@ -58,7 +60,7 @@ import {
   InMemorySessionStore,
   KubernetesClient,
   SessionManager,
-  type LabRegistry,
+  LabRegistry,
 } from '@jumptotech/lab-orchestrator';
 import { realCatalog } from '@jumptotech/lab-orchestrator/testing/real-catalog';
 import { createApp } from '../src/app.js';
@@ -69,6 +71,18 @@ const exec = promisify(execFile);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const SECRET = 'catalog-runtime-integration-secret';
 const ENABLED = process.env.RUN_INTEGRATION_TESTS === '1';
+const CYBER_SCOPE = process.env.CYBER_RUNTIME_SCOPE;
+if (CYBER_SCOPE && !['pilot', 'all60'].includes(CYBER_SCOPE)) {
+  throw new Error('CYBER_RUNTIME_SCOPE must be pilot or all60');
+}
+if (CYBER_SCOPE && (!ENABLED || !process.env.RUNTIME_OWNER_ID)) {
+  throw new Error('A Cybersecurity runtime sweep requires RUN_INTEGRATION_TESTS=1 and a dedicated RUNTIME_OWNER_ID');
+}
+const LABS_DIR = CYBER_SCOPE === 'pilot' ? process.env.CYBER_RUNTIME_LABS_DIR : path.join(repoRoot, 'labs');
+if (!LABS_DIR || !path.isAbsolute(LABS_DIR)) {
+  throw new Error('The Cybersecurity pilot sweep requires an absolute CYBER_RUNTIME_LABS_DIR');
+}
+const catalogDirectory = LABS_DIR;
 
 const IMAGES = {
   linux: process.env.LINUX_SANDBOX_IMAGE ?? DEFAULT_LINUX_SANDBOX_IMAGE,
@@ -77,7 +91,7 @@ const IMAGES = {
   cicd: process.env.CICD_SANDBOX_IMAGE ?? DEFAULT_CICD_SANDBOX_IMAGE,
 } as const;
 type ContainerProvider = keyof typeof IMAGES;
-const PROVIDERS = Object.keys(IMAGES) as ContainerProvider[];
+const PROVIDERS: ContainerProvider[] = CYBER_SCOPE ? ['linux'] : Object.keys(IMAGES) as ContainerProvider[];
 
 const runtime = new DockerCliRuntime();
 const HOME = '/home/student';
@@ -4532,7 +4546,7 @@ async function availability(): Promise<string> {
   } catch (error) {
     return `no container runtime is reachable (${(error as Error).message})`;
   }
-  for (const image of Object.values(IMAGES)) {
+  for (const image of PROVIDERS.map((provider) => IMAGES[provider])) {
     if (!(await runtime.imageExists(image))) {
       return `sandbox image '${image}' is not built — run: npm run sandbox:build`;
     }
@@ -4549,13 +4563,20 @@ async function availability(): Promise<string> {
 async function buildApp(registry: LabRegistry): Promise<Express> {
   const config = loadConfig({
     TERMINAL_SESSION_SECRET: SECRET,
-    LABS_DIR: path.join(repoRoot, 'labs'),
+    LABS_DIR: catalogDirectory,
     MAX_ACTIVE_SESSIONS: '5',
     MAX_ACTIVE_SESSIONS_PER_STUDENT: '1',
     LINUX_SANDBOX_IMAGE: IMAGES.linux,
     TERRAFORM_SANDBOX_IMAGE: IMAGES.terraform,
     ANSIBLE_SANDBOX_IMAGE: IMAGES.ansible,
     CICD_SANDBOX_IMAGE: IMAGES.cicd,
+    ...(CYBER_SCOPE ? {
+      RUNTIME_OWNER_ID: process.env.RUNTIME_OWNER_ID,
+      TERRAFORM_PROVIDER_ENABLED: 'false',
+      ANSIBLE_PROVIDER_ENABLED: 'false',
+      CICD_PROVIDER_ENABLED: 'false',
+      DOCKER_TRACK_ENABLED: 'false',
+    } : {}),
   } as NodeJS.ProcessEnv);
 
   // A cluster is never touched: no lab in this sweep is a Kubernetes lab.
@@ -4600,10 +4621,11 @@ async function leftovers(sessionId: string): Promise<string[]> {
 beforeAll(async () => {
   skipReason = await availability();
   if (skipReason) {
+    if (CYBER_SCOPE) throw new Error(skipReason);
     console.log(`[catalog-runtime] skipped — ${skipReason}`);
     return;
   }
-  catalog = await realCatalog();
+  catalog = await sweepCatalog();
   app = await buildApp(catalog);
 }, 120_000);
 
@@ -4612,11 +4634,21 @@ afterAll(async () => {
 }, 300_000);
 
 /** Lab ids per provider, read from disk so a new lab joins the sweep by existing. */
+let catalogPromise: Promise<LabRegistry> | undefined;
+function sweepCatalog() {
+  return (catalogPromise ??= CYBER_SCOPE !== 'pilot' ? realCatalog() : (async () => {
+    const registry = new LabRegistry(catalogDirectory);
+    await registry.load();
+    if (registry.loadErrors.length) throw new Error('The pilot catalog failed to load');
+    return registry;
+  })());
+}
+
 async function labsFor(provider: ContainerProvider): Promise<string[]> {
-  const registry = await realCatalog();
+  const registry = await sweepCatalog();
   return registry
     .all()
-    .filter((lab) => lab.environment.provider === provider)
+    .filter((lab) => lab.environment.provider === provider && (!CYBER_SCOPE || lab.track === 'cybersecurity'))
     .map((lab) => lab.id)
     .sort();
 }
@@ -4624,6 +4656,13 @@ async function labsFor(provider: ContainerProvider): Promise<string[]> {
 const LAB_IDS = Object.fromEntries(
   await Promise.all(PROVIDERS.map(async (p) => [p, await labsFor(p)] as const)),
 ) as Record<ContainerProvider, string[]>;
+if (CYBER_SCOPE) {
+  const count = CYBER_SCOPE === 'pilot' ? 10 : 60;
+  const ids = Array.from({ length: count }, (_, i) => 'CYB-' + String(i + 1).padStart(3, '0'));
+  if (LAB_IDS.linux.join(',') !== ids.join(',') || ids.some((id) => !SOLUTIONS[id])) {
+    throw new Error(`The runtime sweep requires all ${count} expected Cybersecurity definitions and fixtures`);
+  }
+}
 
 describe.runIf(ENABLED)('every container-backed lab on a real runtime', () => {
   for (const provider of PROVIDERS) {

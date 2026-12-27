@@ -16,6 +16,7 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import {
   LAB_ID,
+  CYB_001_SOLUTION,
   LINUX_001_SOLUTION,
   endAllSessions,
   expectTerminalConnected,
@@ -34,6 +35,9 @@ interface Student {
 
 test('five students work at the same time on isolated labs; a sixth is refused until one ends', async ({ browser }) => {
   test.setTimeout(900_000);
+  const pilot = process.env.E2E_PILOT_CATALOG === '1';
+  const labId = pilot ? 'CYB-001' : LAB_ID;
+  const solution = pilot ? CYB_001_SOLUTION : LINUX_001_SOLUTION;
   const students: Student[] = [];
   const all: BrowserContext[] = [];
 
@@ -45,7 +49,7 @@ test('five students work at the same time on isolated labs; a sixth is refused u
         const page = await context.newPage();
         const name = uniqueStudent(`five-${i}`);
         await signIn(page, name);
-        await page.goto(`/#/labs/${LAB_ID}`);
+        await page.goto(`/#/labs/${labId}`);
         await expect(page.getByRole('button', { name: 'Launch lab' })).toBeEnabled();
         students.push({ name, context, page });
       }
@@ -60,7 +64,7 @@ test('five students work at the same time on isolated labs; a sixth is refused u
       for (const { context } of students) {
         const sessions = await mySessions(context);
         expect(sessions).toHaveLength(1);
-        expect(sessions[0]).toMatchObject({ labId: LAB_ID, status: 'ACTIVE' });
+        expect(sessions[0]).toMatchObject({ labId, status: 'ACTIVE' });
         ids.add(sessions[0]!.sessionId);
       }
       expect(ids.size).toBe(5);
@@ -77,12 +81,13 @@ test('five students work at the same time on isolated labs; a sixth is refused u
 
     await test.step('verification runs for all five at the same time, and each result is its own', async () => {
       // Students 1–3 finish the task; 4 and 5 do not.
-      for (const { page } of students.slice(0, 3)) await runInTerminal(page, LINUX_001_SOLUTION);
+      for (const { page } of students.slice(0, 3)) await runInTerminal(page, solution);
       await Promise.all(students.map(({ page }) => page.getByRole('button', { name: 'Verify', exact: true }).click()));
       await Promise.all(
         students.map(({ page }, i) =>
           expect(page.locator('section.verify')).toContainText(
-            i < 3 ? 'Lab passed — every check passes' : 'Not complete yet — 1 of 5 checks passing',
+            i < 3 ? 'Lab passed — every check passes'
+              : pilot ? 'Not complete yet' : 'Not complete yet — 1 of 5 checks passing',
             { timeout: 120_000 },
           ),
         ),
@@ -95,7 +100,7 @@ test('five students work at the same time on isolated labs; a sixth is refused u
 
     await test.step('a sixth student is told every environment is in use', async () => {
       await signIn(sixthPage, uniqueStudent('five-6'));
-      await sixthPage.goto(`/#/labs/${LAB_ID}`);
+      await sixthPage.goto(`/#/labs/${labId}`);
       await sixthPage.getByRole('button', { name: 'Launch lab' }).click();
       await expect(sixthPage.getByText('All lab environments are in use').first()).toBeVisible({ timeout: 60_000 });
       await expect(sixthPage.getByText('LAB_CAPACITY_REACHED').first()).toBeVisible();

@@ -25,6 +25,14 @@ export const LAB_TITLE = 'Files and Directories';
 export const LINUX_001_SOLUTION =
   'mkdir -p ~/project/archive && touch ~/project/config.txt ~/project/app.log && mv ~/project/app.log ~/project/archive/';
 
+export const CYB_001_SOLUTION = [
+  'sudo chmod 600 /opt/finance-app/release-notes.txt',
+  'sudo chmod -s /opt/finance-app/scripts/backup.sh',
+  'sudo chmod 750 /opt/finance-app/scripts/backup.sh',
+  'sudo chmod 600 /opt/finance-app/config/app.env',
+  'printf "WORLD_WRITABLE_FILE=release-notes.txt\\nSUID_SCRIPT=backup.sh\\nEXPOSED_CREDENTIAL_FILE=app.env\\n" > /home/student/findings/risk-report.txt',
+].join(' && ');
+
 /**
  * Sign in through the real flow: app → /auth/login → provider login page →
  * /auth/callback → HttpOnly cookie → app. No cookie is injected.

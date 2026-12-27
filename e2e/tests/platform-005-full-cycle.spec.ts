@@ -5,7 +5,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import {
-  endAllSessions, expectTerminalConnected, expectTerminalOutput, mySessions, ownerContainers, runInTerminal, signIn, typeInTerminal, uniqueStudent,
+  CYB_001_SOLUTION, endAllSessions, expectTerminalConnected, mySessions, ownerContainers, runInTerminal, signIn, uniqueStudent,
 } from './support/student.js';
 import { setRole } from './support/operator.js';
 
@@ -95,19 +95,14 @@ test('CYB-001 assignment lifecycle: instructor + student, real sandbox, full rev
 
     // Step 9: complete the lab
     await test.step('9. complete the defensive-permissions lab in the real sandbox', async () => {
-      await runInTerminal(student, 'sudo chmod 600 /opt/finance-app/release-notes.txt');
-      await runInTerminal(student, 'sudo chmod -s /opt/finance-app/scripts/backup.sh && sudo chmod 750 /opt/finance-app/scripts/backup.sh');
-      await runInTerminal(student, 'sudo chmod 600 /opt/finance-app/config/app.env');
-      await typeInTerminal(student,
-        'printf "WORLD_WRITABLE_FILE=release-notes.txt\\nSUID_SCRIPT=backup.sh\\nEXPOSED_CREDENTIAL_FILE=app.env\\n" > /home/student/findings/risk-report.txt');
-      await expectTerminalOutput(student, '$');
+      await runInTerminal(student, CYB_001_SOLUTION);
       files.push(await snap(student, 'terminal-fixes-applied'));
     });
 
     // Step 10: verify
     await test.step('10. verify all technical checks', async () => {
       await student.getByRole('button', { name: 'Verify', exact: true }).click();
-      await expect(student.locator('section.verify, .verify')).toContainText(/Saved to your progress|passed/i, { timeout: 60_000 });
+      await expect(student.locator('section.verify')).toContainText('Saved to your progress', { timeout: 60_000 });
       files.push(await snap(student, 'verify-passed'));
     });
 
