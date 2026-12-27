@@ -75,6 +75,7 @@ export interface OidcClientConfig {
   clientSecret: string;
   redirectUri: string;
   scopes: string[];
+  requiredAcr?: string;
   /** Overrides discovery entirely. Used by tests and by non-discoverable IdPs. */
   metadata?: OidcProviderMetadata;
   /** Injected in tests. */
@@ -208,6 +209,7 @@ export class OidcBrowserClient {
     url.searchParams.set('nonce', nonce);
     url.searchParams.set('code_challenge', codeChallengeFor(codeVerifier));
     url.searchParams.set('code_challenge_method', 'S256');
+    if (this.#config.requiredAcr) url.searchParams.set('acr_values', this.#config.requiredAcr);
 
     return { url: url.href, state, nonce, codeVerifier };
   }

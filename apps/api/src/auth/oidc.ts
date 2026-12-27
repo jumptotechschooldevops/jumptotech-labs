@@ -55,6 +55,8 @@ export interface OidcConfig {
   clockToleranceSeconds?: number;
   /** Claims that must be present in addition to `exp`, e.g. `iat` for an ID token. */
   requiredClaims?: string[];
+  /** Exact provider-defined assurance level, when the deployment requires one. */
+  requiredAcr?: string;
   /**
    * The client id an ID token must have been issued to. When set, a token with
    * several audiences must carry `azp`, and any `azp` present must equal this.
@@ -221,6 +223,10 @@ export class OidcTokenVerifier implements TokenVerifier {
       if ((multipleAudiences && azp === undefined) || (azp !== undefined && azp !== this.#config.authorizedParty)) {
         throw new AuthError('AUTH_INVALID_TOKEN', 'The credentials supplied are not valid.');
       }
+    }
+
+    if (this.#config.requiredAcr !== undefined && payload.acr !== this.#config.requiredAcr) {
+      throw new AuthError('AUTH_INVALID_TOKEN', 'The credentials supplied are not valid.');
     }
 
     const subject = payload.sub;

@@ -219,6 +219,7 @@ services:
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
       OIDC_AUDIENCE: ${OIDC_AUDIENCE:-}
+      OIDC_REQUIRED_ACR: ${OIDC_REQUIRED_ACR:-}
       OIDC_SCOPES: ${OIDC_SCOPES:-openid profile email}
       OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI:-}
       # The browser session cookie. `Secure` is derived — on unless the app URL

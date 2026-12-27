@@ -94,7 +94,7 @@ export interface AuthConfig {
    */
   mode: 'oidc' | 'development';
   /** Present when `mode` is `oidc`. */
-  oidc: { issuer: string; clientId: string; audience: string; jwksUri?: string } | null;
+  oidc: { issuer: string; clientId: string; audience: string; jwksUri?: string; requiredAcr?: string } | null;
   /**
    * The confidential-client half, present only when the browser sign-in flow is
    * configured (PLATFORM-010).
@@ -930,6 +930,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
   const issuer = strFromEnv(env, 'OIDC_ISSUER', '');
   const audience = strFromEnv(env, 'OIDC_AUDIENCE', '');
   const jwksUri = strFromEnv(env, 'OIDC_JWKS_URI', '');
+  const requiredAcr = strFromEnv(env, 'OIDC_REQUIRED_ACR', '');
+  if (requiredAcr && (authMode !== 'oidc' || /[\s\x00-\x1f\x7f]/.test(requiredAcr))) {
+    throw new Error('OIDC_REQUIRED_ACR requires OIDC and one authentication context value.');
+  }
 
   const observability = loadObservabilityConfig({ service: 'api', defaultPort: 9400, env });
 
@@ -1153,6 +1157,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
               clientId: strFromEnv(env, 'OIDC_CLIENT_ID', ''),
               audience,
               ...(jwksUri ? { jwksUri } : {}),
+              ...(requiredAcr ? { requiredAcr } : {}),
             }
           : null,
       /*

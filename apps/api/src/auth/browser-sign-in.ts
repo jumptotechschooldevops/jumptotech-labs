@@ -23,6 +23,7 @@ export function buildBrowserSignIn(
   if (!auth.oidc || !auth.browserFlow) return { client: null, idTokenVerifier: null };
 
   const fetchImpl = options.fetchImpl ? { fetchImpl: options.fetchImpl } : {};
+  const assurance = auth.oidc.requiredAcr ? { requiredAcr: auth.oidc.requiredAcr } : {};
 
   return {
     // The secret is read here and never leaves the process except in the
@@ -33,6 +34,7 @@ export function buildBrowserSignIn(
       clientSecret: auth.browserFlow.clientSecret,
       redirectUri: auth.browserFlow.redirectUri,
       scopes: auth.browserFlow.scopes,
+      ...assurance,
       ...fetchImpl,
     }),
     /*
@@ -50,6 +52,7 @@ export function buildBrowserSignIn(
       ...(auth.oidc.jwksUri ? { jwksUri: auth.oidc.jwksUri } : {}),
       requiredClaims: ['iat'],
       authorizedParty: auth.oidc.clientId,
+      ...assurance,
       ...fetchImpl,
       ...(options.onJwksFetch ? { onJwksFetch: options.onJwksFetch } : {}),
     }),
