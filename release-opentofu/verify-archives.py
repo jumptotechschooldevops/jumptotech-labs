@@ -27,9 +27,29 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def archive_manifests(outer):
+    try:
+        manifest = outer.extractfile("manifest.json")
+    except KeyError:
+        def blob(info):
+            algorithm, identifier = info["digest"].split(":")
+            require(algorithm == "sha256" and re.fullmatch("[0-9a-f]{64}", identifier), "invalid OCI blob path")
+            entry = outer.getmember(f"blobs/sha256/{identifier}")
+            require(entry.isfile() and entry.size == info["size"]
+                    and digest(outer.extractfile(entry)) == identifier, "invalid OCI blob integrity")
+            return entry.name
+
+        index = json.load(outer.extractfile("index.json"))
+        for descriptor in index["manifests"]:
+            image = json.load(outer.extractfile(blob(descriptor)))
+            yield {"Config": blob(image["config"]), "Layers": [blob(layer) for layer in image["layers"]]}
+    else:
+        yield from json.load(manifest)
+
+
 def read_images(archive, forbid_digest=None):
     with tarfile.open(archive) as outer:
-        for image in json.load(outer.extractfile("manifest.json")):
+        for image in archive_manifests(outer):
             with outer.extractfile(image["Config"]) as config_file:
                 config_bytes = config_file.read()
                 config = json.loads(config_bytes)

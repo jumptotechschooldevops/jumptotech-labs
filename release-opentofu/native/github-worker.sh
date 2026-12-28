@@ -1,0 +1,72 @@
+#!/bin/bash
+# This entry point prepares an ephemeral GitHub VM, never an operator host.
+set -euo pipefail
+umask 022
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted &&
+   "${RUNNER_OS:-}" == Linux && "${RUNNER_ARCH:-}" == X64 &&
+   "$(uname -sm)" == 'Linux x86_64' && "${SLOT_INDEX:-}" =~ ^[12]$ &&
+   "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ && "${APPROVED_HEAD:-}" =~ ^[0-9a-f]{40}$ ]]
+here=$(cd "$(dirname "$0")" && pwd -P)
+repo=$(cd "$here/../.." && pwd -P)
+source "$here/pins.sh"
+[[ "$(git -C "$repo" rev-parse HEAD)" == "$APPROVED_HEAD" ]]
+git -C "$repo" diff --quiet HEAD --
+[[ ! -e /var/tmp/tf024 && ! -L /var/tmp/tf024 && ! -e /run/tf024 ]]
+! getent passwd tfbuild >/dev/null
+[[ -z "$(find /proc/sys/fs/binfmt_misc -maxdepth 1 -iname '*qemu*' -print)" ]]
+
+if ! command -v newuidmap >/dev/null || ! command -v apparmor_parser >/dev/null; then
+    sudo -n apt-get update -q
+    sudo -n apt-get install -y --no-install-recommends uidmap apparmor
+fi
+command -v dockerd >/dev/null
+command -v docker >/dev/null
+stage="$RUNNER_TEMP/opentofu-native-${SLOT_INDEX}"
+bash "$here/stage-public.sh" "$stage" "${DB_DIGEST:?}" "${DB_BYTES:?}"
+git -C "$repo" rev-parse HEAD 'HEAD^{tree}' > "$stage/revision"
+printf '%s\n' "$SOURCE_EPOCH" > "$stage/source-date-epoch"
+sudo -n mv "$stage" /var/tmp/tf024
+sudo -n chown -R root:root /var/tmp/tf024
+sudo -n chmod 0755 /var/tmp/tf024
+
+# Same user, namespace, AppArmor and rootless admission controls as TF-064.
+sudo -n systemctl mask --now docker.socket docker.service containerd.service
+sudo -n bash -c 'cd /var/tmp/tf024 && bash tools/install-rootlesskit.sh'
+sudo -n useradd --create-home --shell /usr/sbin/nologin --user-group tfbuild
+for file in /etc/subuid /etc/subgid; do
+    awk -F: '$1=="tfbuild" && $3>=65536 {ok=1} END {exit !ok}' "$file"
+done
+test "$(id -Gn tfbuild)" = tfbuild
+sudo -n install -d -m 0700 -o tfbuild -g tfbuild /var/tmp/tf024/work
+sudo -n cp /var/tmp/tf024/tools/{preflight.sh,isolate.sh} /var/tmp/tf024/
+sudo -n iptables -I OUTPUT -m owner --uid-owner tfbuild -j REJECT
+trap 'sudo -n iptables -D OUTPUT -m owner --uid-owner tfbuild -j REJECT' EXIT
+
+set +e
+sudo -n systemd-run --unit="opentofu-native-$SLOT_INDEX" --quiet --wait --collect --service-type=exec \
+    -p User=tfbuild -p Group=tfbuild -p RuntimeDirectory=tf024 -p RuntimeDirectoryMode=0700 \
+    -p RuntimeDirectoryPreserve=no -p PrivateIPC=yes -p TemporaryFileSystem=/dev/shm:rw,mode=1777 \
+    -p PrivateNetwork=yes -p ProtectSystem=strict -p TemporaryFileSystem=/tmp:rw,mode=1777 \
+    -p AppArmorProfile=tf055-worker -p ReadOnlyPaths=/sys \
+    -p 'ReadWritePaths=/home/tfbuild /var/tmp/tf024/work /run/tf024' \
+    -p 'InaccessiblePaths=-/dev/kmsg -/run/containerd -/run/docker.sock -/var/lib/cloud -/root -/home/runner -/run/dbus -/run/systemd/private' \
+    -p KillMode=control-group -p RuntimeMaxSec=2100 -p TimeoutStopSec=15 \
+    /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin "BUILD_INDEX=$SLOT_INDEX" "PAIR_ID=$GITHUB_RUN_ID" bash /var/tmp/tf024/isolate.sh build
+status=$?
+set -e
+if ((status != 0)); then
+    sudo -n journalctl --no-pager -u "opentofu-native-$SLOT_INDEX.service" -o cat \
+        -g '^tf024-step-[a-z0-9-]+$' -n 32 || true
+    exit "$status"
+fi
+! pgrep -u tfbuild >/dev/null
+test ! -e /run/tf024
+# Public workflow outputs contain hashes only. Cloud inputs, full OCI archives,
+# credentials, and private acceptance fixtures are never uploaded by this job.
+receipt=$(sudo -n journalctl --quiet --no-pager -u "opentofu-native-$SLOT_INDEX.service" -o cat \
+    -g '^\{"candidate":' -n 1)
+jq -e --arg sha "$APPROVED_HEAD" --arg run "$GITHUB_RUN_ID" --argjson slot "$SLOT_INDEX" \
+    '.candidate==$sha and .run==$run and .slot==$slot and .platform=="linux/amd64" and .vulnerabilities==0' \
+    >/dev/null <<< "$receipt"
+printf 'receipt=%s\n' "$receipt" >> "$GITHUB_OUTPUT"
+printf '%s\n' "$receipt"

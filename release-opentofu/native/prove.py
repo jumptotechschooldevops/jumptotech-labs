@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Emit public, non-secret build receipts. Independent validation is separate."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import sys
+import tarfile
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def sha(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+
+
+def oci(archive, profile):
+    with tarfile.open(archive, "r:") as tar:
+        names = [entry.name for entry in tar]
+        require(len(names) == len(set(names)), "duplicate OCI path")
+        (descriptor,) = json.load(tar.extractfile("index.json"))["manifests"]
+
+        def payload(info):
+            digest = info["digest"]
+            require(re.fullmatch(r"sha256:[a-f0-9]{64}", digest), "OCI descriptor")
+            member = tar.getmember("blobs/sha256/" + digest[7:])
+            require(member.isfile() and member.size == info["size"], "OCI blob metadata")
+            with tar.extractfile(member) as stream:
+                require(hashlib.file_digest(stream, "sha256").hexdigest() == digest[7:], "OCI blob checksum")
+            return member
+
+        manifest = json.load(tar.extractfile(payload(descriptor)))
+        config = json.load(tar.extractfile(payload(manifest["config"])))
+        require((config["architecture"], config["os"]) == ("amd64", "linux"), "OCI platform")
+        labels = config["config"]["Labels"]
+        require(labels["io.jtt.iac.profile"] == profile and labels["io.jtt.iac.cli-build"] == "jtt-security-2",
+                "OCI runtime profile")
+        for layer in manifest["layers"]:
+            payload(layer)
+        return {"manifest": descriptor["digest"], "config": manifest["config"]["digest"],
+                "layers": [item["digest"] for item in manifest["layers"]], "archive_sha256": sha(archive)}
+
+
+def results(path, kind, providers):
+    rows = read(path)["Results"]
+    require(rows and not any(row.get("Vulnerabilities") for row in rows), f"empty or nonzero scan: {path.name}")
+    go = [row for row in rows if row.get("Type") == "gobinary"]
+    if kind == "image":
+        require(len(go) == 1 and go[0]["Target"] == "usr/local/bin/tofu"
+                and any(row.get("Class") == "os-pkgs" for row in rows), "wrong runtime scan targets")
+    else:
+        require({row["Target"] for row in go} == {f"terraform-provider-{p}" for p in providers},
+                "wrong provider scan targets")
+
+
+def sbom_digest(path):
+    value = read(path)
+    require(value["bomFormat"] == "CycloneDX" and value["components"], "missing SBOM")
+    # Random scanner BOM references and timestamps are not package identities.
+    # Compare the component inventory, including hashes, PURLs and licenses.
+    components = [{k: row.get(k) for k in ("type", "group", "name", "version", "purl", "hashes", "licenses")}
+                  for row in value["components"]]
+    return hashlib.sha256(canonical(sorted(components, key=canonical))).hexdigest()
+
+
+def main():
+    root, work = map(Path, sys.argv[1:3])
+    index, run = sys.argv[3:]
+    require(index in ("1", "2") and re.fullmatch(r"[0-9]+", run), "invalid worker coordinates")
+    commit, tree = (root/"revision").read_text().splitlines()
+    require(all(re.fullmatch(r"[0-9a-f]{40}", field) for field in (commit, tree)), "invalid revision")
+    different_host = hashlib.sha256(run.encode() + Path("/etc/machine-id").read_bytes()).hexdigest()
+    profiles = {}
+    for profile, providers in {"standard": ("local", "random"), "tf014": ("kubernetes",)}.items():
+        evidence = work/"proof"/profile
+        document = oci(work/f"{profile}.tar", profile)
+        for kind in ("image", "providers"):
+            results(evidence/f"{kind}.json", kind, providers)
+            rescan = read(evidence/f"{kind}.rescan.json").get("Results", [])
+            require(rescan and not any(row.get("Vulnerabilities") for row in rescan), "failed SBOM rescan")
+            document[f"{kind}_sbom_sha256"] = sbom_digest(evidence/f"{kind}.cdx.json")
+        profiles[profile] = document
+    print(json.dumps({"schema": 1, "run": run, "slot": int(index), "host": different_host,
+                      "candidate": commit, "tree": tree, "platform": "linux/amd64",
+                      "public_input_sha256": sha(root/"inputs.sha256"), "cli_sha256": sha(work/"bin/tofu"),
+                      "trivy_db_sha256": sha(root/"db/db/trivy.db"), "vulnerabilities": 0, "images": profiles},
+                     sort_keys=True, separators=(",", ":")))
+
+
+if __name__ == "__main__":
+    main()

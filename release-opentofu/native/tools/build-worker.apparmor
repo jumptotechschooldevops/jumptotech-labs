@@ -1,0 +1,26 @@
+# The transient worker needs procfs statistics but must never write host sysctl.
+# Mount, user namespace, and exec permissions support rootless Docker and runc.
+# The unit's filesystem, network, device and socket restrictions still apply.
+abi <abi/4.0>,
+#include <tunables/global>
+
+profile tf055-worker flags=(attach_disconnected,mediate_deleted) {
+  file,
+  capability,
+  network,
+  mount,
+  umount,
+  remount,
+  pivot_root,
+  ptrace,
+  signal,
+  unix,
+  dbus,
+  userns,
+
+  deny @{PROC}/sys/** w,
+  deny @{PROC}/sysrq-trigger rwklx,
+  deny @{PROC}/kcore rwklx,
+  change_profile -> docker-default,
+  change_profile -> &tf055-build,
+}

@@ -1,0 +1,101 @@
+name: OpenTofu independent native pair
+
+on:
+  pull_request:
+    types: [labeled]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opentofu-native-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  inputs:
+    if: >-
+      github.event.label.name == 'opentofu-native-approved' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'release/opentofu-tf001-tf050' &&
+      github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      digest: ${{ steps.db.outputs.digest }}
+      size: ${{ steps.db.outputs.size }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - id: db
+        name: Pin a single public Trivy database layer
+        run: |
+          value=$(bash release-opentofu/native/pin-db.sh)
+          read -r digest size <<< "$value"
+          printf 'digest=%s\nsize=%s\n' "$digest" "$size" >> "$GITHUB_OUTPUT"
+
+  native-a:
+    name: Native AMD64 A
+    needs: inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    outputs:
+      receipt: ${{ steps.build.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - id: build
+        name: Independent isolated build A
+        env:
+          SLOT_INDEX: '1'
+          APPROVED_HEAD: ${{ github.event.pull_request.head.sha }}
+          DB_DIGEST: ${{ needs.inputs.outputs.digest }}
+          DB_BYTES: ${{ needs.inputs.outputs.size }}
+        run: bash release-opentofu/native/github-worker.sh
+
+  native-b:
+    name: Native AMD64 B
+    needs: inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    outputs:
+      receipt: ${{ steps.build.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - id: build
+        name: Independent isolated build B
+        env:
+          SLOT_INDEX: '2'
+          APPROVED_HEAD: ${{ github.event.pull_request.head.sha }}
+          DB_DIGEST: ${{ needs.inputs.outputs.digest }}
+          DB_BYTES: ${{ needs.inputs.outputs.size }}
+        run: bash release-opentofu/native/github-worker.sh
+
+  compare:
+    name: Compare native results
+    needs: [native-a, native-b]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Compare OCI descriptors and independent receipts
+        env:
+          A: ${{ needs.native-a.outputs.receipt }}
+          B: ${{ needs.native-b.outputs.receipt }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          umask 077
+          printf '%s\n' "$A" > "$RUNNER_TEMP/a.json"
+          printf '%s\n' "$B" > "$RUNNER_TEMP/b.json"
+          python3 -B release-opentofu/native/compare-receipts.py \
+            "$RUNNER_TEMP/a.json" "$RUNNER_TEMP/b.json" "$GITHUB_RUN_ID" "$HEAD_SHA"
