@@ -68,6 +68,11 @@ objectives:
 task:
   summary: Build one reusable configuration, demonstrate that tfvars alone does not isolate state, then apply all three environments with independent Terraform workspaces.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory of your lab environment. It already
     contains `versions.tf` and an `environments/` directory with
     `dev.tfvars`, `stage.tfvars`, and `prod.tfvars`. Every check in this lab

@@ -64,6 +64,11 @@ objectives:
 task:
   summary: Pin the Terraform CLI and provider versions an already-seeded configuration needs, then apply it.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory of your lab environment. It already
     contains `main.tf`, using both the `local` and `random` providers — but
     no `versions.tf` declaring what it needs. Every check in this lab

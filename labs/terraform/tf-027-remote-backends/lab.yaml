@@ -60,6 +60,11 @@ objectives:
 task:
   summary: Write a structured, accurate analysis of why and how a team moves Terraform state to a remote backend, and write a syntactically correct (never-initialized) S3 backend block.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     This lab never runs `terraform init` against a real backend - there is
     no remote storage reachable from this offline sandbox, and pretending
     otherwise would teach the wrong lesson. Everything here is read, not

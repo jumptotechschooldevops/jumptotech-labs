@@ -92,6 +92,11 @@ objectives:
 task:
   summary: Diagnose the dependency lock file's checksum mismatch and regenerate it correctly, without disabling provider integrity verification.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. It already contains `versions.tf`,
     `main.tf`, and a committed `.terraform.lock.hcl` whose recorded
     checksum does not match this environment's actual provider package.

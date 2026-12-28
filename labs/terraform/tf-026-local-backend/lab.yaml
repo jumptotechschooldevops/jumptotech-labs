@@ -98,6 +98,11 @@ task:
     backend, keeping the state it already holds, then apply a change and see
     it land in the new file.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Your lab environment has a `terraform` directory holding `versions.tf`, a
     `main.tf` declaring `random_pet.deployment_id` and `local_file.inventory`,
     and — unusually for these labs — a `terraform.tfstate` that is already

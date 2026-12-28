@@ -97,6 +97,11 @@ objectives:
 task:
   summary: Stop this repository from committing Terraform state again, and write a complete incident response for the credential it already exposed.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     The lab root contains the disposable training repository's current
     files: `terraform.tfstate` (holding a plaintext, synthetic database
     password — it is a training fixture, never a real value),

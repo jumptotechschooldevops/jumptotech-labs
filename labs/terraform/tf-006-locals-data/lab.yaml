@@ -76,6 +76,11 @@ task:
     Replace the hand-written slug with a local value, and the transcribed
     settings with a data source.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Your lab environment has a `terraform` directory holding `versions.tf`, a
     `main.tf` that builds the service manifest, and `platform.json` — the file
     the platform team owns. Read all three before changing anything.

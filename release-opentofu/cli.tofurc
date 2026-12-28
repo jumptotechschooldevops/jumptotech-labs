@@ -1,0 +1,9 @@
+provider_installation {
+  filesystem_mirror {
+    path = "/opt/terraform/mirror"
+    include = [
+      "registry.opentofu.org/hashicorp/*",
+      "registry.terraform.io/hashicorp/*",
+    ]
+  }
+}

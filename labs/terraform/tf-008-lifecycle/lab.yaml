@@ -96,6 +96,11 @@ objectives:
 task:
   summary: Add lifecycle rules to three resources so Terraform's plans match what the team actually intends, then prove each one with a real plan.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory of your lab environment. It already
     contains the compliance environment's configuration and a `versions.tf`,
     and every check in this lab looks at that directory.

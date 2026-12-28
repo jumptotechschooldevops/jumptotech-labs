@@ -90,6 +90,11 @@ task:
     Rename one resource and stop managing another, both without destroying
     anything, then prove it from a plan.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Your lab environment has a `terraform` directory holding `versions.tf` and
     a `main.tf` declaring three `local_file` resources — `legacy_report`,
     `metrics` and `scratch_notes`. Nothing has been applied. Work in that

@@ -88,6 +88,11 @@ objectives:
 task:
   summary: Diagnose which workspace is holding the wrong environment's values, recover production to its correct configuration, and write a concrete preventive control.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. It already contains `versions.tf`,
     `main.tf`, and `environments/staging.tfvars` /
     `environments/production.tfvars`. Two workspaces already exist with

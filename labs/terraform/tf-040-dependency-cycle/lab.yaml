@@ -78,6 +78,11 @@ objectives:
 task:
   summary: Fix the dependency cycle between the primary and secondary ledger records without deleting either resource or losing the pairing information both are meant to record.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. It already contains `versions.tf`
     and a `main.tf` declaring `local_file.primary` and
     `local_file.secondary`, each reading the other's `filename` attribute

@@ -74,6 +74,11 @@ objectives:
 task:
   summary: Generate a pod's env and volume_mount blocks from two input collections, using dynamic blocks — one with the default iterator, one with a custom one.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory of your lab environment. It already
     contains `versions.tf`, declaring the `hashicorp/kubernetes` provider —
     used here only for its genuine nested-block schema. This lab never

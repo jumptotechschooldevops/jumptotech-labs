@@ -73,6 +73,11 @@ task:
     Replace the loose variables with one typed structure that accepts the
     platform team's data, and build the manifest from it.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Your lab environment has a `terraform` directory holding `versions.tf`, a
     `main.tf` with the loose variables, and `terraform.tfvars` — the platform
     team's file. Read the tfvars first: it is the shape you have to accept, and

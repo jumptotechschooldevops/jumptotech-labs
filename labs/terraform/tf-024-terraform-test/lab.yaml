@@ -100,6 +100,11 @@ objectives:
 task:
   summary: Write a terraform test suite for the seeded module, with genuine positive and negative scenarios.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory of your lab environment. It already
     contains `main.tf` and `versions.tf` — a module taking `service_name`
     and `replica_count`, each with a `validation` rule, that writes a

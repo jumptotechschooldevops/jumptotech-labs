@@ -88,6 +88,11 @@ objectives:
 task:
   summary: Diagnose and repair a Terraform configuration that will not apply, until it produces the intended settings, runbook, and audit policy.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory of your lab environment. It holds the
     ledger service's configuration exactly as it was left, and every check
     in this lab looks at that directory.

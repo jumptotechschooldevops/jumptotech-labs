@@ -82,6 +82,11 @@ objectives:
 task:
   summary: Build the deployment described in the spec from scratch, answer three technical questions, and write a jargon-free stakeholder summary.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. It already contains
     `versions.tf` — nothing else. Build the configuration described in
     the spec above entirely yourself: declare `environment` (string,

@@ -52,6 +52,11 @@ objectives:
 task:
   summary: Build a three-tier local environment (config, app, audit) with typed variables, a locals-derived naming convention, correct implicit dependencies, a check block, and four outputs.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. `versions.tf` already declares the
     providers this lab needs - do not change it.
 
