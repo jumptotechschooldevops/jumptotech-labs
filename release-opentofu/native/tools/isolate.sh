@@ -32,8 +32,8 @@ worker_mount_namespace=$(readlink /proc/self/ns/mnt)
  bash -euc '
   worker_mount_namespace=$1
   shift
-  # Docker uses /run/docker/plugins. RootlessKit copy-up imports an existing
-  # system /run/docker as a symlink. Replace only that link in the child tmpfs.
+  # Docker plugins and containerd shim sockets need private directories.
+  # Copy-up may link those paths to the masked or read-only host directories.
   child_mount_namespace=$(readlink /proc/self/ns/mnt)
   if [[ $EUID != 0 || -z $child_mount_namespace || $child_mount_namespace == "$worker_mount_namespace" ]]; then
    printf "%s\n" "rootless plugin directory: invalid child mount namespace" >&2
@@ -43,10 +43,12 @@ worker_mount_namespace=$(readlink /proc/self/ns/mnt)
    printf "%s\n" "rootless plugin directory: invalid /run filesystem" >&2
    exit 1
   fi
-  if [[ -L /run/docker ]]; then
-   unlink /run/docker
-  fi
-  mkdir -m 0700 /run/docker
+  for runtime_dir in /run/docker /run/containerd; do
+   if [[ -L $runtime_dir ]]; then
+    unlink -- "$runtime_dir"
+   fi
+   mkdir -m 0700 -- "$runtime_dir"
+  done
   exec dockerd "$@"
  ' _ "$worker_mount_namespace" "${daemon_args[@]}" >"$HOME/engine.log" 2>&1 &
 pid=$!
