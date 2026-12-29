@@ -85,6 +85,11 @@ objectives:
 task:
   summary: Apply the two-resource rollout, observe which one is genuinely stuck versus merely slow, and write a diagnosis naming the stuck resource with supporting evidence.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. It already contains `versions.tf`
     and a `main.tf` declaring two `terraform_data` resources,
     `healthy_rollout` and `stuck_rollout`, each running a `local-exec`

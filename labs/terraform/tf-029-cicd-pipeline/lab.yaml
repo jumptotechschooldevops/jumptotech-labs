@@ -62,6 +62,11 @@ objectives:
 task:
   summary: Write ci/pipeline.sh scripting the fmt-check/init/validate/plan/export sequence a real pipeline runs, then run it for real and produce a genuine plan.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the lab environment's root. The `terraform` directory already
     contains `versions.tf` and `main.tf` - a small, valid configuration
     you do not need to change.

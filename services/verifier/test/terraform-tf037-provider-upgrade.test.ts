@@ -4,7 +4,7 @@
  * Genuine fixture: `terraform init` against the starter `versions.tf`
  * (`random ~> 4.0`) genuinely fails offline — "no available releases
  * match the given constraints ~> 4.0" — confirmed by hand on the real
- * CLI before this lab shipped. The fixed constraint (`~> 3.6.0`) applies
+ * CLI before this lab shipped. The fixed constraint (`~> 3.9.0`) applies
  * cleanly against this lab's own reference solution.
  */
 import { describe, expect, it } from 'vitest';
@@ -56,11 +56,11 @@ terraform {
   required_providers {
     local = {
       source  = "hashicorp/local"
-      version = "~> 2.5.0"
+      version = "~> 2.9.0"
     }
     random = {
       source  = "hashicorp/random"
-      version = "~> 3.6.0"
+      version = "~> 3.9.0"
     }
   }
 }
@@ -133,7 +133,7 @@ describe('TF-037 — wrong-shaped fixes rejected', () => {
   });
 
   it('fails when the student replaces the random constraint with a wildcard instead of a real pessimistic pin', async () => {
-    const wildcard = FIXED_VERSIONS.replace('"~> 3.6.0"', '">= 0.0.0"');
+    const wildcard = FIXED_VERSIONS.replace('"~> 3.9.0"', '">= 0.0.0"');
     expect(
       await statusOf(
         "The random provider's own constraint is a genuine, resolvable pessimistic pin",

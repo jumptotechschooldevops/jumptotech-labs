@@ -78,6 +78,11 @@ task:
     Replace the hand-typed manifest with one computed from the service
     catalogue.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Your lab environment has a `terraform` directory holding `versions.tf`,
     `manifest.tftpl`, and a `main.tf` with the catalogue and the stale manifest.
     Read the template first — it names the four values it expects, and those

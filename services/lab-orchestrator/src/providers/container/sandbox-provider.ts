@@ -328,6 +328,11 @@ export class ContainerLabProvider implements LabProvider {
     return this.#image;
   }
 
+  // Only trusted provider code chooses an image, never a lab file or request.
+  protected imageForLab(_labId: string): string {
+    return this.#image;
+  }
+
   get home(): string {
     return this.#home;
   }
@@ -398,6 +403,7 @@ export class ContainerLabProvider implements LabProvider {
       }
     }
 
+    const image = this.imageForLab(context.labId);
     const capAdd = this.#capabilitiesFor(context);
     const peer = this.#peer(context);
 
@@ -407,7 +413,7 @@ export class ContainerLabProvider implements LabProvider {
       await this.#runtime.remove(ref).catch(() => undefined);
       await this.#runtime.create({
         name: ref,
-        image: this.#image,
+        image,
         hostname: this.#hostname,
         user: this.#containerUser ?? context.policy.sandbox.user,
         workdir: this.#home,
@@ -450,7 +456,7 @@ export class ContainerLabProvider implements LabProvider {
         environment: this.#environment(context, 'error', { message: createStep.detail }),
         steps,
         error: this.#toLabError(createStep.error, 'PROVISION_FAILED', {
-          remediation: `Check that Docker is running and that '${this.#image}' exists: npm run sandbox:build`,
+          remediation: `Check that Docker is running and that '${image}' exists: npm run sandbox:build`,
         }),
       };
     }
@@ -1368,8 +1374,9 @@ export class ContainerLabProvider implements LabProvider {
     extra: Partial<EnvironmentInfo> = {},
   ): EnvironmentInfo {
     const ref = sandboxRefOf(context);
+    const image = this.imageForLab(context.labId);
     return {
-      environmentId: `${this.name}:${this.#image}/${ref}#${context.labId}`,
+      environmentId: `${this.name}:${image}/${ref}#${context.labId}`,
       provider: this.name,
       providerId: this.id,
       phase,
@@ -1377,7 +1384,7 @@ export class ContainerLabProvider implements LabProvider {
       sandboxKind: this.sandboxKind,
       namespace: ref,
       sessionId: context.sessionId,
-      image: this.#image,
+      image,
       ...extra,
     };
   }
@@ -1416,7 +1423,7 @@ export class ContainerLabProvider implements LabProvider {
       if (probe.timedOut) throw new SandboxNotAnsweringError(TOOLING_PROBE_TIMEOUT_MS);
       if (probe.exitCode !== 0) {
         throw new Error(
-          `'${binary}' is not usable inside ${this.#image}: ${probe.stderr.trim() || `exit ${probe.exitCode}`}`,
+          `'${binary}' is not usable inside ${this.imageForLab(context.labId)}: ${probe.stderr.trim() || `exit ${probe.exitCode}`}`,
         );
       }
       /*

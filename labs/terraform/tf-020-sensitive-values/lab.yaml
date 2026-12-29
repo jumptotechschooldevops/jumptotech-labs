@@ -61,6 +61,11 @@ objectives:
 task:
   summary: Mark a database password sensitive end to end, and observe exactly what Terraform does and does not hide.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory of your lab environment. It already
     contains `versions.tf`. Every check in this lab looks at that
     directory.

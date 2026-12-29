@@ -70,6 +70,11 @@ objectives:
 task:
   summary: Create a managed file, drift it by hand, read what terraform plan reports, and reconcile it back to the configuration.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory of your lab environment. It already
     contains `versions.tf`. Every check in this lab looks at that
     directory.
@@ -168,7 +173,7 @@ references:
   - title: Terraform — Purpose of Terraform state
     url: https://developer.hashicorp.com/terraform/language/state/purpose
   - title: local_file resource
-    url: https://registry.terraform.io/providers/hashicorp/local/2.5.2/docs/resources/file
+    url: https://registry.terraform.io/providers/hashicorp/local/2.9.1/docs/resources/file
 
 skills:
   - terraform.drift.detect

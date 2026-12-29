@@ -74,6 +74,11 @@ objectives:
 task:
   summary: Build one reusable module and call it three times — dev, staging, production — each with its own environment and replica count.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. It already contains `versions.tf`.
     There is no starter `main.tf` and no starter module — write both.
 
@@ -92,6 +97,10 @@ task:
     `environment` and `replicas` values: dev gets 1 replica, staging
     gets 2, production gets 4. Apply, and confirm all three manifest
     files exist with the right content.
+    At the lab root, outside the Terraform directory, write your own
+    `DECISIONS.md` in English. Explain the module design, how it keeps
+    environments independent and how you verified that independence.
+    Use your own observations and omit sensitive values.
 
 setup:
   files:

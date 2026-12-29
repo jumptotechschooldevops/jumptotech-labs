@@ -58,6 +58,11 @@ objectives:
 task:
   summary: Apply the starter configuration as-is first (simulating already-running legacy infrastructure), then extract the two real resources into a module using moved blocks, and surgically remove the orphaned third resource from state without destroying its file.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. First, run `terraform init` and
     `terraform apply` on the configuration exactly as given - this
     simulates infrastructure that has already been running for a while,

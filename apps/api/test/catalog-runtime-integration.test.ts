@@ -29,7 +29,7 @@
  *
  * Requirements: Docker and the four sandbox images (`npm run sandbox:build`).
  * The images default to the canonical tags; set all four of
- * LINUX_SANDBOX_IMAGE / TERRAFORM_SANDBOX_IMAGE / ANSIBLE_SANDBOX_IMAGE /
+ * LINUX_SANDBOX_IMAGE / TERRAFORM_SANDBOX_IMAGE / TERRAFORM_TF014_SANDBOX_IMAGE / ANSIBLE_SANDBOX_IMAGE /
  * CICD_SANDBOX_IMAGE to run against private tags. Skips itself, with the
  * reason, when either is missing.
  *
@@ -76,6 +76,7 @@ const IMAGES = {
   ansible: process.env.ANSIBLE_SANDBOX_IMAGE ?? DEFAULT_ANSIBLE_SANDBOX_IMAGE,
   cicd: process.env.CICD_SANDBOX_IMAGE ?? DEFAULT_CICD_SANDBOX_IMAGE,
 } as const;
+const TF014_IMAGE = process.env.TERRAFORM_TF014_SANDBOX_IMAGE;
 type ContainerProvider = keyof typeof IMAGES;
 const PROVIDERS = Object.keys(IMAGES) as ContainerProvider[];
 
@@ -2269,8 +2270,8 @@ terraform {
   }
 
   required_providers {
-    local  = { source = "hashicorp/local", version = "2.5.2" }
-    random = { source = "hashicorp/random", version = "3.6.3" }
+    local  = { source = "hashicorp/local", version = "2.9.1" }
+    random = { source = "hashicorp/random", version = "3.9.1" }
   }
 }
 EOF
@@ -2879,7 +2880,7 @@ async function availability(): Promise<string> {
   } catch (error) {
     return `no container runtime is reachable (${(error as Error).message})`;
   }
-  for (const image of Object.values(IMAGES)) {
+  for (const image of [...Object.values(IMAGES), ...(TF014_IMAGE ? [TF014_IMAGE] : [])]) {
     if (!(await runtime.imageExists(image))) {
       return `sandbox image '${image}' is not built — run: npm run sandbox:build`;
     }
@@ -2901,6 +2902,7 @@ async function buildApp(registry: LabRegistry): Promise<Express> {
     MAX_ACTIVE_SESSIONS_PER_STUDENT: '1',
     LINUX_SANDBOX_IMAGE: IMAGES.linux,
     TERRAFORM_SANDBOX_IMAGE: IMAGES.terraform,
+    ...(TF014_IMAGE ? { TERRAFORM_TF014_SANDBOX_IMAGE: TF014_IMAGE } : {}),
     ANSIBLE_SANDBOX_IMAGE: IMAGES.ansible,
     CICD_SANDBOX_IMAGE: IMAGES.cicd,
   } as NodeJS.ProcessEnv);

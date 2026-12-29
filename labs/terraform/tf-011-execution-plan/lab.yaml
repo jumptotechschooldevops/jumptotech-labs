@@ -72,6 +72,11 @@ task:
     Take a configuration through two review rounds, saving and exporting the
     plan each time, and applying the saved plan.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Your lab environment has a `terraform` directory containing `versions.tf`
     and a `main.tf` with one `local_file` resource already written. Nothing has
     been applied. Work in that directory.

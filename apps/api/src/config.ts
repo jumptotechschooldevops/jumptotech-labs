@@ -405,6 +405,7 @@ export interface SandboxProviderConfig {
   linuxImage: string;
   terraformEnabled: boolean;
   terraformImage: string;
+  terraformTf014Image?: string;
   ansibleEnabled: boolean;
   ansibleImage: string;
   cicdEnabled: boolean;
@@ -1219,6 +1220,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
       linuxEnabled: boolFromEnv(env, 'LINUX_PROVIDER_ENABLED', true),
       linuxImage: strFromEnv(env, 'LINUX_SANDBOX_IMAGE', DEFAULT_LINUX_SANDBOX_IMAGE),
       terraformEnabled: boolFromEnv(env, 'TERRAFORM_PROVIDER_ENABLED', true),
+      ...(env.TERRAFORM_TF014_SANDBOX_IMAGE?.trim()
+        ? { terraformTf014Image: env.TERRAFORM_TF014_SANDBOX_IMAGE.trim() }
+        : {}),
       terraformImage: strFromEnv(env, 'TERRAFORM_SANDBOX_IMAGE', DEFAULT_TERRAFORM_SANDBOX_IMAGE),
       ansibleEnabled: boolFromEnv(env, 'ANSIBLE_PROVIDER_ENABLED', true),
       ansibleImage: strFromEnv(env, 'ANSIBLE_SANDBOX_IMAGE', DEFAULT_ANSIBLE_SANDBOX_IMAGE),

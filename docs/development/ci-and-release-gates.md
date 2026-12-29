@@ -119,7 +119,8 @@ Enforcement above), not something the workflow decides.
 ## 3. Supply-chain policy
 
 **GitHub Actions.** Only `actions/*` and `github/*`, referenced by major tag
-(`@v7`). A third-party action is a review decision and would be pinned by commit
+(`@v7`). The OpenTofu native build workflow pins checkout to the reviewed v7 commit
+`3d3c42e5aac5ba805825da76410c181273ba90b1`. A third-party action is a review decision and would be pinned by commit
 SHA. Every checkout sets `persist-credentials: false` (nothing pushes; a token in
 `.git/config` would be readable by the dependency scripts `npm ci` runs). No
 workflow grants a write permission at workflow level; CodeQL's job asks for

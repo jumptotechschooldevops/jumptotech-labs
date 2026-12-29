@@ -62,11 +62,11 @@ terraform {
   required_providers {
     local = {
       source  = "hashicorp/local"
-      version = "~> 2.5"
+      version = "~> 2.9"
     }
     random = {
       source  = "hashicorp/random"
-      version = "~> 3.6"
+      version = "~> 3.9"
     }
   }
 }
@@ -139,8 +139,8 @@ describe('TF-021 — relevant keywords in comments do not pass', () => {
 
   it('a provider mentioned only in a comment does not satisfy required_providers', async () => {
     const noRandomBlock = REFERENCE_VERSIONS.replace(
-      /random = \{\s*source\s*=\s*"hashicorp\/random"\s*version\s*=\s*"~> 3\.6"\s*\}/,
-      '// random = { source = "hashicorp/random", version = "~> 3.6" }',
+      /random = \{\s*source\s*=\s*"hashicorp\/random"\s*version\s*=\s*"~> 3\.9"\s*\}/,
+      '// random = { source = "hashicorp/random", version = "~> 3.9" }',
     );
     expect(
       await statusOf(
@@ -153,7 +153,7 @@ describe('TF-021 — relevant keywords in comments do not pass', () => {
 
 describe('TF-021 — incorrect / missing constraints', () => {
   it('fails when the provider version constraint does not match the mirror', async () => {
-    const wrongVersion = REFERENCE_VERSIONS.replace('version = "~> 2.5"', 'version = "~> 1.0"');
+    const wrongVersion = REFERENCE_VERSIONS.replace('version = "~> 2.9"', 'version = "~> 1.0"');
     expect(
       await statusOf(
         "required_providers pins local to a version compatible with this sandbox's mirror",

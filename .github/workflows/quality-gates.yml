@@ -76,6 +76,10 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # This release PR retains diagnostics only in standard Actions logs.
+  JTT_LOG_ONLY_DIAGNOSTICS: ${{ github.event_name == 'pull_request' && github.head_ref == 'release/opentofu-tf001-tf050' && github.event.pull_request.head.repo.full_name == github.repository }}
+
 # Without this, a `run:` block is `bash -e {0}`: no pipefail, so the status of
 # `a | b` is b's alone and a failing `a` passes. Naming the shell makes it
 # `bash --noprofile --norc -eo pipefail {0}` for every step. Diagnostics and
@@ -108,7 +112,8 @@ jobs:
           # reads on a laptop. A literal here is a second source of truth that
           # drifts silently.
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
@@ -333,7 +338,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
@@ -392,7 +398,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install kind and kubectl
         run: |
@@ -474,7 +481,7 @@ jobs:
         run: npm run verify:network-policy -- --write-attestation --run-id "ci${{ github.run_id }}"
 
       - name: Diagnostics
-        if: failure()
+        if: failure() && env.JTT_LOG_ONLY_DIAGNOSTICS != 'true'
         env:
           KUBECONFIG: infrastructure/kind/generated/kubeconfig-host.yaml
         run: |
@@ -486,13 +493,22 @@ jobs:
           kind export logs /tmp/kind-logs --name "$LAB_CLUSTER_NAME" || true
 
       - name: Upload cluster logs
-        if: failure()
+        if: failure() && env.JTT_LOG_ONLY_DIAGNOSTICS != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: kind-logs-${{ github.run_id }}
           path: /tmp/kind-logs
           retention-days: 7
           if-no-files-found: ignore
+
+      - name: Summarize cluster status
+        if: failure() && env.JTT_LOG_ONLY_DIAGNOSTICS == 'true'
+        env:
+          KUBECONFIG: infrastructure/kind/generated/kubeconfig-host.yaml
+        run: |
+          kubectl get pods -A -o json 2>/dev/null | python3 -B test-support/ci-diagnostic-summary.py pods || true
+          kubectl get events -A --field-selector type=Warning -o json 2>/dev/null |
+            python3 -B test-support/ci-diagnostic-summary.py events || true
 
       - name: Leaked lab namespaces
         if: always()
@@ -526,7 +542,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
@@ -592,13 +609,19 @@ jobs:
   # Its own runner, because it runs five sessions at once.
   catalog-runtime:
     needs: gates
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
 
     env:
       RUNTIME_OWNER_ID: ci-${{ github.run_id }}-catalog
       JTT_TEST_RUN_ID: cicat${{ github.run_id }}
       RUN_INTEGRATION_TESTS: '1'
+      LINUX_SANDBOX_IMAGE: jumptotech/lab-linux:catalog
+      TERRAFORM_SANDBOX_IMAGE: jumptotech/lab-opentofu:catalog-standard
+      TERRAFORM_TF014_SANDBOX_IMAGE: jumptotech/lab-opentofu:catalog-tf014
+      ANSIBLE_SANDBOX_IMAGE: jumptotech/lab-ansible:catalog
+      CICD_SANDBOX_IMAGE: jumptotech/lab-cicd:catalog
+      SANDBOX_PREBUILT_OPENTOFU: '1'
 
     steps:
       - uses: actions/checkout@v7
@@ -607,10 +630,20 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
+
+      - name: Build verified OpenTofu images on this runner
+        run: |
+          database=$(bash release-opentofu/native/pin-db.sh)
+          read -r DB_DIGEST DB_BYTES <<< "$database"
+          export DB_DIGEST DB_BYTES
+          export APPROVED_HEAD
+          APPROVED_HEAD=$(git rev-parse HEAD)
+          SLOT_INDEX=1 bash release-opentofu/native/github-worker.sh catalog
 
       - name: Build the sandbox images
         run: npm run sandbox:build
@@ -664,7 +697,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
@@ -734,7 +768,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
@@ -825,7 +860,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install kind and kubectl
         run: |
@@ -893,7 +929,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
@@ -943,7 +980,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
@@ -991,7 +1029,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
@@ -1000,10 +1039,17 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Browser UX suite
-        run: npm run test:e2e:ux
+        run: |
+          if [[ "$JTT_LOG_ONLY_DIAGNOSTICS" == true ]]; then
+            umask 077
+            PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/jtt-playwright-ux.json" \
+              npm run test:e2e:ux -- --reporter=json >/dev/null 2>&1
+          else
+            npm run test:e2e:ux
+          fi
 
       - name: Upload Playwright report
-        if: failure()
+        if: failure() && env.JTT_LOG_ONLY_DIAGNOSTICS != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: browser-ux-${{ github.run_id }}
@@ -1011,6 +1057,10 @@ jobs:
             e2e/playwright-report-ux
             e2e/test-results-ux
           retention-days: 7
+
+      - name: Summarize Browser UX failures
+        if: failure() && env.JTT_LOG_ONLY_DIAGNOSTICS == 'true'
+        run: python3 -B test-support/ci-diagnostic-summary.py browser "$RUNNER_TEMP/jtt-playwright-ux.json" ux
 
   # --- Real-browser E2E (Playwright) -----------------------------------------
   #
@@ -1044,7 +1094,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' && 'npm' || '' }}
+          package-manager-cache: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
 
       - name: Install
         run: npm ci
@@ -1053,17 +1104,29 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Start the stack and wait until it is usable
-        run: bash e2e/stack.sh up
+        run: |
+          if [[ "$JTT_LOG_ONLY_DIAGNOSTICS" == true ]]; then
+            bash e2e/stack.sh up >/dev/null 2>&1
+          else
+            bash e2e/stack.sh up
+          fi
 
       - name: Browser E2E suite
         run: |
+          reporter=()
+          if [[ "$JTT_LOG_ONLY_DIAGNOSTICS" == true ]]; then
+            umask 077
+            export PLAYWRIGHT_JSON_OUTPUT_FILE="$RUNNER_TEMP/jtt-playwright-e2e.json"
+            reporter=(--reporter=json)
+            exec >/dev/null 2>&1
+          fi
           E2E_BASE_URL=http://127.0.0.1:33700 \
           E2E_API_URL=http://127.0.0.1:34700 \
           E2E_RUNTIME_OWNER_ID="$E2E_PROJECT" \
-            npx playwright test --config e2e/playwright.config.ts
+            npx playwright test --config e2e/playwright.config.ts "${reporter[@]}"
 
       - name: Diagnostics
-        if: failure()
+        if: failure() && env.JTT_LOG_ONLY_DIAGNOSTICS != 'true'
         run: |
           bash e2e/stack.sh status || true
           bash e2e/stack.sh logs || true
@@ -1071,7 +1134,7 @@ jobs:
 
       # Traces, screenshots and videos of test-only students on a throwaway stack.
       - name: Upload Playwright report
-        if: failure()
+        if: failure() && env.JTT_LOG_ONLY_DIAGNOSTICS != 'true'
         uses: actions/upload-artifact@v7
         with:
           name: browser-e2e-${{ github.run_id }}
@@ -1079,6 +1142,13 @@ jobs:
             e2e/playwright-report
             e2e/test-results
           retention-days: 7
+
+      - name: Summarize Browser E2E failures
+        if: failure() && env.JTT_LOG_ONLY_DIAGNOSTICS == 'true'
+        run: |
+          python3 -B test-support/ci-diagnostic-summary.py browser "$RUNNER_TEMP/jtt-playwright-e2e.json" tests
+          docker ps -a --filter "label=com.docker.compose.project=$E2E_PROJECT" --format '{{.State}}' 2>/dev/null |
+            python3 -B test-support/ci-diagnostic-summary.py docker || true
 
       - name: Tear down
         if: always()

@@ -47,6 +47,11 @@ objectives:
 task:
   summary: Build a network module, then an environment module that calls it, then call the environment module once from the root.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory of your lab environment. It already
     contains `versions.tf`. Every check in this lab looks at that
     directory and the modules you create inside it.

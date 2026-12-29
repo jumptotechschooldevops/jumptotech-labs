@@ -69,6 +69,11 @@ objectives:
 task:
   summary: Follow a deployment runbook that applies a saved plan, discover it silently deployed stale values, and fix it by replanning against the current configuration.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. It already contains `versions.tf`
     and a `main.tf` declaring `local_file.deployment_manifest` at version
     `1.0.0`, 2 replicas.

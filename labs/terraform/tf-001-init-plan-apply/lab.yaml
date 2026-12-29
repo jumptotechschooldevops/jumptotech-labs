@@ -48,6 +48,11 @@ task:
     Write a small local Terraform configuration in the terraform directory and
     take it through init, plan and apply.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Your lab environment has a `terraform` directory containing a `versions.tf`
     that already declares the providers you may use. Do your work in that
     directory.

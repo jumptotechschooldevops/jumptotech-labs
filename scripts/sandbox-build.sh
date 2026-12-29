@@ -18,18 +18,14 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LINUX_IMAGE="${LINUX_SANDBOX_IMAGE:-jumptotech/lab-linux:latest}"
 TERRAFORM_IMAGE="${TERRAFORM_SANDBOX_IMAGE:-jumptotech/lab-terraform:latest}"
+TF014_IMAGE="${TERRAFORM_TF014_SANDBOX_IMAGE:-${TERRAFORM_IMAGE}-tf014}"
 ANSIBLE_IMAGE="${ANSIBLE_SANDBOX_IMAGE:-jumptotech/lab-ansible:latest}"
 CICD_IMAGE="${CICD_SANDBOX_IMAGE:-jumptotech/lab-cicd:latest}"
 
 # Every tag, or none of them.
 #
-# This script builds all three images, and the Terraform one is built FROM the
-# Linux one. Setting only `LINUX_SANDBOX_IMAGE` — the natural thing to do when
-# testing a Linux change — therefore built a private Linux tag and then quietly
-# overwrote the shared `jumptotech/lab-terraform:latest` that every other
-# worktree runs from. Refusing the half-configured case is the whole point:
-# a shared tag must never be rewritten by accident.
-#
+# All four tags must be private together. A partial override would replace
+# the other tracks' shared latest tags, including the Terraform sandbox.
 # Counted rather than compared pairwise so that adding a fourth image cannot
 # reintroduce the gap by being left out of the condition.
 __set_count=0
@@ -57,6 +53,13 @@ if [[ "${__set_count}" -ne 0 ]] && [[ "${__set_count}" -ne 4 ]]; then
   exit 1
 fi
 
+if [[ "$TF014_IMAGE" == "$TERRAFORM_IMAGE" || "$TF014_IMAGE" == "$LINUX_IMAGE" ||
+      "$TF014_IMAGE" == "$ANSIBLE_IMAGE" || "$TF014_IMAGE" == "$CICD_IMAGE" ||
+      ( -n "${TERRAFORM_TF014_SANDBOX_IMAGE:-}" && "$__set_count" != 4 ) ]]; then
+  echo "TF-014 needs a separate image tag. Supply all sandbox tags for custom builds." >&2
+  exit 1
+fi
+
 if ! command -v docker >/dev/null 2>&1; then
   echo "docker not found on PATH. Install Docker Desktop (or another runtime) first." >&2
   exit 1
@@ -67,18 +70,40 @@ if ! docker version --format '{{.Server.Version}}' >/dev/null 2>&1; then
   exit 1
 fi
 
+if [[ ${SANDBOX_PREBUILT_OPENTOFU:-0} == 1 ]]; then
+  if [[ "$__set_count" != 4 || -z ${TERRAFORM_TF014_SANDBOX_IMAGE:-} ]]; then
+    echo "Prebuilt OpenTofu requires explicit tags for all sandbox images." >&2
+    exit 1
+  fi
+  for profile in standard tf014; do
+    case "$profile" in standard) image=$TERRAFORM_IMAGE ;; tf014) image=$TF014_IMAGE ;; esac
+    actual=$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "io.jtt.iac.runtime"}} {{index .Config.Labels "io.jtt.iac.cli-build"}} {{index .Config.Labels "io.jtt.iac.profile"}}')
+    if [[ "$actual" != "linux/amd64 opentofu-1.13.14 jtt-security-2 $profile" ]]; then
+      echo "Incorrect OpenTofu image for profile $profile: $image" >&2
+      exit 1
+    fi
+  done
+fi
+
 echo "==> Building ${LINUX_IMAGE}"
 docker build \
   --file "${REPO_ROOT}/infrastructure/docker/sandbox-linux.Dockerfile" \
   --tag "${LINUX_IMAGE}" \
   "${REPO_ROOT}"
 
-echo "==> Building ${TERRAFORM_IMAGE}"
-docker build \
-  --file "${REPO_ROOT}/infrastructure/docker/sandbox-terraform.Dockerfile" \
-  --build-arg "SANDBOX_LINUX_IMAGE=${LINUX_IMAGE}" \
-  --tag "${TERRAFORM_IMAGE}" \
-  "${REPO_ROOT}"
+if [[ ${SANDBOX_PREBUILT_OPENTOFU:-0} != 1 ]]; then
+  echo "==> Building ${TERRAFORM_IMAGE}"
+  docker build \
+    --file "${REPO_ROOT}/infrastructure/docker/sandbox-terraform.Dockerfile" \
+    --tag "${TERRAFORM_IMAGE}" \
+    "${REPO_ROOT}"
+
+  echo "==> Building ${TF014_IMAGE}"
+  docker build --target tf014 \
+    --file "${REPO_ROOT}/infrastructure/docker/sandbox-terraform.Dockerfile" \
+    --tag "${TF014_IMAGE}" \
+    "${REPO_ROOT}"
+fi
 
 echo "==> Building ${ANSIBLE_IMAGE}"
 docker build \
@@ -94,7 +119,7 @@ docker build \
 
 echo
 echo "Sandbox images ready:"
-for image in "${LINUX_IMAGE}" "${TERRAFORM_IMAGE}" "${ANSIBLE_IMAGE}" "${CICD_IMAGE}"; do
+for image in "${LINUX_IMAGE}" "${TERRAFORM_IMAGE}" "${TF014_IMAGE}" "${ANSIBLE_IMAGE}" "${CICD_IMAGE}"; do
   docker image ls --format '  {{.Repository}}:{{.Tag}}  {{.Size}}' "${image}"
 done
 echo

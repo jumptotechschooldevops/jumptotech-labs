@@ -86,6 +86,11 @@ objectives:
 task:
   summary: Find and close the unmarked sensitive-value leak in this configuration, confirm the fix with a real apply, and write an incident note on the exposure window and remaining risk.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Work in the `terraform` directory. It already contains `versions.tf`
     and a `main.tf` publishing `database_password_output`. Run
     `terraform init` and `terraform apply`, and read the real output —

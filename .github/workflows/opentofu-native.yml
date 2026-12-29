@@ -1,0 +1,134 @@
+name: OpenTofu independent native pair
+
+on:
+  pull_request:
+    types: [labeled]
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  NATIVE_OCI_CERT_DER_B64: ${{ vars.NATIVE_OCI_CERT_DER_B64 }}
+  # PR #230 owner-verified transport recipient. The revision fixes the pin.
+  NATIVE_OCI_CERT_SHA256: f87134c3e8817b0cb47084d18f7bc3b65086b94e7914ab96601694a7b532ac92
+  NATIVE_OCI_RELAY_URL: ${{ vars.NATIVE_OCI_RELAY_URL }}
+
+concurrency:
+  group: opentofu-native-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  inputs:
+    if: >-
+      github.event.label.name == 'opentofu-native-approved' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.head.ref == 'release/opentofu-tf001-tf050' &&
+      github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      digest: ${{ steps.db.outputs.digest }}
+      size: ${{ steps.db.outputs.size }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Validate the pinned public artifact recipient
+        run: |
+          python3 -B release-opentofu/native/send-relay.py --validate-url "$NATIVE_OCI_RELAY_URL"
+          bash release-opentofu/native/tools/transport-cert.sh "$RUNNER_TEMP/opentofu-recipient.pem"
+      - id: db
+        name: Pin a single public Trivy database layer
+        run: |
+          value=$(bash release-opentofu/native/pin-db.sh)
+          read -r digest size <<< "$value"
+          printf 'digest=%s\nsize=%s\n' "$digest" "$size" >> "$GITHUB_OUTPUT"
+
+  native-a:
+    name: Native AMD64 A
+    needs: inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      receipt: ${{ steps.build.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - id: build
+        name: Independent isolated build A
+        env:
+          SLOT_INDEX: '1'
+          APPROVED_HEAD: ${{ github.event.pull_request.head.sha }}
+          DB_DIGEST: ${{ needs.inputs.outputs.digest }}
+          DB_BYTES: ${{ needs.inputs.outputs.size }}
+        run: bash release-opentofu/native/github-worker.sh
+      - name: Send encrypted native archives and scan evidence A
+        run: python3 -B release-opentofu/native/send-relay.py A "$NATIVE_OCI_RELAY_URL" "$RUNNER_TEMP/opentofu-native.cms"
+      - name: Remove staging envelope
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/opentofu-native.cms"
+
+  native-b:
+    name: Native AMD64 B
+    needs: inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      receipt: ${{ steps.build.outputs.receipt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - id: build
+        name: Independent isolated build B
+        env:
+          SLOT_INDEX: '2'
+          APPROVED_HEAD: ${{ github.event.pull_request.head.sha }}
+          DB_DIGEST: ${{ needs.inputs.outputs.digest }}
+          DB_BYTES: ${{ needs.inputs.outputs.size }}
+        run: bash release-opentofu/native/github-worker.sh
+      - name: Send encrypted native archives and scan evidence B
+        run: python3 -B release-opentofu/native/send-relay.py B "$NATIVE_OCI_RELAY_URL" "$RUNNER_TEMP/opentofu-native.cms"
+      - name: Remove staging envelope
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/opentofu-native.cms"
+
+  compare:
+    name: Compare native results
+    needs: [native-a, native-b]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Compare OCI descriptors and independent receipts
+        env:
+          A: ${{ needs.native-a.outputs.receipt }}
+          B: ${{ needs.native-b.outputs.receipt }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s\n' "$A" > "$RUNNER_TEMP/a.json"
+          printf '%s\n' "$B" > "$RUNNER_TEMP/b.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/1/jobs?per_page=100" \
+            > "$RUNNER_TEMP/native-jobs.json"
+          python3 -B release-opentofu/native/compare-receipts.py \
+            "$RUNNER_TEMP/a.json" "$RUNNER_TEMP/b.json" "$GITHUB_RUN_ID" "$HEAD_SHA" "$RUNNER_TEMP/native-jobs.json"

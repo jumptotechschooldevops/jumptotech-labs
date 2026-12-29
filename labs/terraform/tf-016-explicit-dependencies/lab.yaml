@@ -82,6 +82,11 @@ task:
     State the ordering Terraform cannot see, and add a resource whose ordering
     it can.
   description: >
+    This lab runs OpenTofu. Use `tofu` in the terminal, for example
+    `tofu init`, `tofu plan` or `tofu apply` when instructed. The equivalent
+    Terraform commands use the same arguments with `terraform` in place of
+    `tofu`. Keep the `terraform {}` HCL block and existing filenames.
+
     Your lab environment has a `terraform` directory holding `versions.tf`
     and a `main.tf` with two resources — a migration marker and an
     application manifest. Read it first, and note that both read
