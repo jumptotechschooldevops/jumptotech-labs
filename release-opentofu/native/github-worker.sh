@@ -37,7 +37,8 @@ if [[ $mode == native ]]; then
     bash "$here/tools/transport-cert.sh" "$stage/transport.pem"
     chmod 0644 "$stage/transport.pem"
 fi
-git -C "$repo" rev-parse HEAD 'HEAD^{tree}' > "$stage/revision"
+tree=$(git -C "$repo" rev-parse 'HEAD^{tree}')
+printf '%s\n' "$APPROVED_HEAD" "$tree" > "$stage/revision"
 printf '%s\n' "$SOURCE_EPOCH" > "$stage/source-date-epoch"
 sudo -n mv "$stage" /var/tmp/tf024
 sudo -n chown -R root:root /var/tmp/tf024
@@ -80,8 +81,10 @@ fi
 ! pgrep -u tfbuild >/dev/null
 test ! -e /run/tf024
 # Public outputs contain only evidence hashes and GitHub runner metadata.
-receipt=$(sudo -n journalctl --quiet --no-pager -u "opentofu-native-$SLOT_INDEX.service" -o cat \
-    -g '^\{"candidate":' -n 1)
+sudo -n journalctl --sync
+receipt=$(sudo -n journalctl --quiet --no-pager -u "opentofu-native-$SLOT_INDEX.service" \
+    --since "@$started" -o json --output-fields=MESSAGE |
+    python3 -B "$here/read-receipt.py" journal "$APPROVED_HEAD" "$tree" "$GITHUB_RUN_ID" "$SLOT_INDEX")
 jq -e --arg sha "$APPROVED_HEAD" --arg run "$GITHUB_RUN_ID" --argjson slot "$SLOT_INDEX" \
     '.schema==2 and .candidate==$sha and .run==$run and .slot==$slot and .platform=="linux/amd64" and
      .vulnerabilities==0 and (.boot_sha256 | strings | test("^[a-f0-9]{64}$"))' \
