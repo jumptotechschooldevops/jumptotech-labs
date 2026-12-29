@@ -10,7 +10,8 @@ permissions:
 
 env:
   NATIVE_OCI_CERT_DER_B64: ${{ vars.NATIVE_OCI_CERT_DER_B64 }}
-  NATIVE_OCI_CERT_SHA256: ${{ vars.NATIVE_OCI_CERT_SHA256 }}
+  # PR #230 owner-verified transport recipient. The revision fixes the pin.
+  NATIVE_OCI_CERT_SHA256: f87134c3e8817b0cb47084d18f7bc3b65086b94e7914ab96601694a7b532ac92
 
 concurrency:
   group: opentofu-native-pr-${{ github.event.pull_request.number }}
