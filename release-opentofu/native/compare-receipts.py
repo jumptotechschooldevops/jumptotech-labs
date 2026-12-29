@@ -15,9 +15,9 @@ expected_run, expected_head = sys.argv[3:]
 for expected_slot, row in ((1, left), (2, right)):
     require(row["slot"] == expected_slot and row["run"] == expected_run and row["candidate"] == expected_head,
             "wrong run, slot or Git head")
-    require(row["schema"] == 1 and row["platform"] == "linux/amd64" and row["vulnerabilities"] == 0,
-            "wrong platform or nonzero vulnerability findings")
-    require(re.fullmatch(r"[a-f0-9]{64}", row["host"]), "invalid host receipt")
+    require(row["schema"] == 2 and row["platform"] == "linux/amd64" and row["vulnerabilities"] == 0,
+            "wrong receipt schema, platform or nonzero vulnerability findings")
+    require(re.fullmatch(r"[a-f0-9]{64}", row.get("boot_sha256", "")), "invalid boot receipt")
     for key in ("public_input_sha256", "cli_sha256", "trivy_db_sha256"):
         require(re.fullmatch(r"[a-f0-9]{64}", row[key]), f"invalid {key}")
     require(set(row["images"]) == {"standard", "tf014"}, "wrong OCI profiles")
@@ -30,13 +30,13 @@ for expected_slot, row in ((1, left), (2, right)):
 
 
 def comparable(row):
-    shared = {k: v for k, v in row.items() if k not in {"host", "slot", "images"}}
+    shared = {k: v for k, v in row.items() if k not in {"boot_sha256", "slot", "images"}}
     shared["images"] = {name: {k: v for k, v in image.items() if k != "archive_sha256"}
                         for name, image in row["images"].items()}
     return shared
 
 
-require(left["host"] != right["host"], "both jobs report the same machine")
+require(left["boot_sha256"] != right["boot_sha256"], "both jobs report the same VM boot")
 require(comparable(left) == comparable(right), "native results differ")
 print(json.dumps({"result": "matching-native-amd64-receipts", "candidate": expected_head, "run": expected_run,
                   "images": comparable(left)["images"],

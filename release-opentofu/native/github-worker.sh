@@ -79,7 +79,8 @@ test ! -e /run/tf024
 receipt=$(sudo -n journalctl --quiet --no-pager -u "opentofu-native-$SLOT_INDEX.service" -o cat \
     -g '^\{"candidate":' -n 1)
 jq -e --arg sha "$APPROVED_HEAD" --arg run "$GITHUB_RUN_ID" --argjson slot "$SLOT_INDEX" \
-    '.candidate==$sha and .run==$run and .slot==$slot and .platform=="linux/amd64" and .vulnerabilities==0' \
+    '.schema==2 and .candidate==$sha and .run==$run and .slot==$slot and .platform=="linux/amd64" and
+     .vulnerabilities==0 and (.boot_sha256 | strings | test("^[a-f0-9]{64}$"))' \
     >/dev/null <<< "$receipt"
 if [[ $mode == native ]]; then
     printf 'receipt=%s\n' "$receipt" >> "$GITHUB_OUTPUT"

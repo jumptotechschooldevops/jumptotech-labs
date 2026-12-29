@@ -27,6 +27,12 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
 
 
+def boot_receipt(run, boot_id):
+    require(re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", boot_id),
+            "missing or invalid Linux boot ID")
+    return hashlib.sha256(f"jtt-native-boot-v2\n{run}\n{boot_id}".encode()).hexdigest()
+
+
 def oci(archive, profile, *, layout=None):
     with tarfile.open(archive, "r:") as tar:
         names = [entry.name for entry in tar]
@@ -96,7 +102,8 @@ def main():
     require(index in ("1", "2") and re.fullmatch(r"[0-9]+", run), "invalid worker coordinates")
     commit, tree = (root/"revision").read_text().splitlines()
     require(all(re.fullmatch(r"[0-9a-f]{40}", field) for field in (commit, tree)), "invalid revision")
-    different_host = hashlib.sha256(run.encode() + Path("/etc/machine-id").read_bytes()).hexdigest()
+    # A cloned runner image can carry the same /etc/machine-id into separate VMs.
+    boot_hash = boot_receipt(run, Path("/proc/sys/kernel/random/boot_id").read_text().rstrip("\n"))
     profiles = {}
     for profile, providers in {"standard": ("local", "random"), "tf014": ("kubernetes",)}.items():
         evidence = work/"proof"/profile
@@ -107,7 +114,7 @@ def main():
             require(rescan and not any(row.get("Vulnerabilities") for row in rescan), "failed SBOM rescan")
             document[f"{kind}_sbom_sha256"] = sbom_digest(evidence/f"{kind}.cdx.json")
         profiles[profile] = document
-    print(json.dumps({"schema": 1, "run": run, "slot": int(index), "host": different_host,
+    print(json.dumps({"schema": 2, "run": run, "slot": int(index), "boot_sha256": boot_hash,
                       "candidate": commit, "tree": tree, "platform": "linux/amd64",
                       "public_input_sha256": sha(root/"inputs.sha256"), "cli_sha256": sha(work/"bin/tofu"),
                       "trivy_db_sha256": sha(root/"db/db/trivy.db"), "vulnerabilities": 0, "images": profiles},
