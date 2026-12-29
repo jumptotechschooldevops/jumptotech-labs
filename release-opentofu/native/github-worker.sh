@@ -25,6 +25,7 @@ command -v dockerd >/dev/null
 command -v docker >/dev/null
 command -v containerd >/dev/null
 command -v runc >/dev/null
+uname -sr
 docker --version
 dockerd --version
 containerd --version
@@ -50,6 +51,7 @@ sudo -n cp /var/tmp/tf024/tools/{preflight.sh,isolate.sh} /var/tmp/tf024/
 sudo -n iptables -I OUTPUT -m owner --uid-owner tfbuild -j REJECT
 trap 'sudo -n iptables -D OUTPUT -m owner --uid-owner tfbuild -j REJECT' EXIT
 
+started=$(date +%s)
 set +e
 sudo -n systemd-run --unit="opentofu-native-$SLOT_INDEX" --quiet --wait --collect --service-type=exec \
     -p User=tfbuild -p Group=tfbuild -p RuntimeDirectory=tf024 -p RuntimeDirectoryMode=0700 \
@@ -65,6 +67,9 @@ set -e
 if ((status != 0)); then
     sudo -n journalctl --no-pager -u "opentofu-native-$SLOT_INDEX.service" -o cat \
         -g '^tf024-(step-[a-z0-9-]+$|(daemon|driver)-diag )' -n 90 || true
+    sudo -n journalctl --no-pager -k --since "@$started" -o cat \
+        -g 'apparmor="DENIED".*profile="[^"]*tf055-(build|worker)[^"]*"' -n 20 |
+        grep -oE '(operation|class|info|profile|comm|requested_mask|denied_mask)="[[:alnum:] _./&()-]{1,80}"|error=-[0-9]+' || true
     exit "$status"
 fi
 ! pgrep -u tfbuild >/dev/null

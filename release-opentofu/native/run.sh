@@ -33,17 +33,22 @@ for image in alpine debian; do
     rm -- "$r/$image-imported.tar"
 done
 step opentofu-compile
-docker run --rm -i --pull never --platform linux/amd64 --network none --cap-drop ALL \
+compile_stderr=$(mktemp "$r/compile-stderr.XXXXXXXX.log")
+if docker run --rm -i --pull never --platform linux/amd64 --network none --cap-drop ALL \
     --security-opt no-new-privileges --security-opt 'apparmor=&tf055-build' \
     -e GOTOOLCHAIN=local -e GOWORK=off -e GOENV=off -e CGO_ENABLED=0 -e GOMAXPROCS=2 \
     -e GOCACHE=/tmp/go-cache -e GOMODCACHE=/tmp/modules -e GOSUMDB=off \
     -e GOPROXY=file:///input/modules/cache/download \
-    -v "$base:/input:ro" -v "$r/bin:/output" opentofu-native:debian bash -se <<'COMPILE'
+    -v "$base:/input:ro" -v "$r/bin:/output" opentofu-native:debian bash -se 2>"$compile_stderr" <<'COMPILE'
 set -o pipefail
+printf '%s\n' tf024-step-opentofu-compile-container-entered
 grep -Exq '(tf055-build//&tf055-worker|tf055-worker//&tf055-build) \(enforce\)' /proc/self/attr/current
+printf '%s\n' tf024-step-opentofu-compile-apparmor-enforced
 export PATH=/input/tools/go/bin:$PATH
 go version | grep -Fx 'go version go1.27.5 linux/amd64'
+printf '%s\n' tf024-step-opentofu-compile-go-ready
 for module in tofu terraform-provider-local terraform-provider-random terraform-provider-kubernetes; do
+    printf 'tf024-step-opentofu-compile-%s\n' "$module"
     cd "/input/sources/$module"
     target=.
     flags="-X github.com/hashicorp/terraform/version.dev=no"
@@ -58,6 +63,24 @@ for module in tofu terraform-provider-local terraform-provider-random terraform-
     fi
 done
 COMPILE
+then
+    rm -- "$compile_stderr"
+else
+    status=$?
+    step "opentofu-compile-exit-$status"
+    rootless_diagnostics "$compile_stderr" || true
+    rm -f -- "$compile_stderr"
+    # Report only fixed paths and metadata from the public pinned inputs.
+    stat -Lc 'tf024-daemon-diag compiler mode=%a uid=%u gid=%g' "$base/tools/go/bin/go" >&2 || true
+    for path in "$base/tools/go/bin/go" "$r/bin" "$HOME"; do
+        options=$(findmnt --noheadings --output VFS-OPTIONS --target "$path" 2>/dev/null) || continue
+        [[ $options =~ ^[a-z0-9_,=-]+$ ]] || continue
+        printf 'tf024-daemon-diag mount %s %s\n' "$path" "$options" >&2
+    done
+    docker image inspect opentofu-native:debian --format 'tf024-daemon-diag build-image {{.Os}}/{{.Architecture}} user={{json .Config.User}}' >&2 || true
+    rootless_diagnostics "$HOME/engine.log" || true
+    exit "$status"
+fi
 (cd "$r"; awk '$2 ~ /^bin\/terraform-provider-(local|random|kubernetes)$/ {print}' "$base/provider-binaries.sha256" | sha256sum -c -)
 
 step opentofu-offline-oci

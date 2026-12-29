@@ -16,7 +16,7 @@ for name in sys.argv[1:]:
         lines = log.read(24576).decode(errors="replace").splitlines()
     for line in lines[-20:]:
         line = re.sub(r"\x1b\[[\d;]*[ -/]*[@-~]", "", line)
-        if not re.search(r"\b(error|fatal|failed|denied|invalid|cannot|unknown|unable|permission|refused|no such)\b", line, re.I):
+        if not re.search(r"\b(error|fatal|failed|denied|invalid|cannot|unknown|unable|permission|refused|no such|not found|not executable)\b", line, re.I):
             continue
         if re.search(r"authorization|bearer|credential|token|passwd|password|secret|private.key|[?&]X-Amz-", line, re.I):
             line = "[redacted]"
