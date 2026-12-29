@@ -32,6 +32,11 @@ containerd --version
 runc --version
 stage="$RUNNER_TEMP/opentofu-native-${SLOT_INDEX}"
 bash "$here/stage-public.sh" "$stage" "${DB_DIGEST:?}" "${DB_BYTES:?}"
+if [[ $mode == native ]]; then
+    [[ "${RUNNER_NAME:-}" =~ ^GitHub\ Actions\ [0-9]+$ ]]
+    bash "$here/tools/transport-cert.sh" "$stage/transport.pem"
+    chmod 0644 "$stage/transport.pem"
+fi
 git -C "$repo" rev-parse HEAD 'HEAD^{tree}' > "$stage/revision"
 printf '%s\n' "$SOURCE_EPOCH" > "$stage/source-date-epoch"
 sudo -n mv "$stage" /var/tmp/tf024
@@ -74,8 +79,7 @@ if ((status != 0)); then
 fi
 ! pgrep -u tfbuild >/dev/null
 test ! -e /run/tf024
-# Public workflow outputs contain hashes only. Cloud inputs, full OCI archives,
-# credentials, and private acceptance fixtures are never uploaded by this job.
+# Public outputs contain only evidence hashes and GitHub runner metadata.
 receipt=$(sudo -n journalctl --quiet --no-pager -u "opentofu-native-$SLOT_INDEX.service" -o cat \
     -g '^\{"candidate":' -n 1)
 jq -e --arg sha "$APPROVED_HEAD" --arg run "$GITHUB_RUN_ID" --argjson slot "$SLOT_INDEX" \
@@ -83,6 +87,19 @@ jq -e --arg sha "$APPROVED_HEAD" --arg run "$GITHUB_RUN_ID" --argjson slot "$SLO
      .vulnerabilities==0 and (.boot_sha256 | strings | test("^[a-f0-9]{64}$"))' \
     >/dev/null <<< "$receipt"
 if [[ $mode == native ]]; then
+    runner_boot=$(PYTHONPATH="$here" python3 -B -c 'from pathlib import Path; from prove import boot_receipt; import sys; print(boot_receipt(sys.argv[1], Path("/proc/sys/kernel/random/boot_id").read_text().rstrip("\n")))' "$GITHUB_RUN_ID")
+    [[ $(jq -er '.boot_sha256' <<< "$receipt") == "$runner_boot" ]]
+    sealed=/var/tmp/tf024/work/_004/native.cms
+    for item in /var/tmp/tf024/work /var/tmp/tf024/work/_004 "$sealed"; do
+        ! sudo -n test -L "$item"
+    done
+    sudo -n test -f "$sealed"
+    test ! -e "$RUNNER_TEMP/opentofu-native.cms"
+    sudo -n install -m 0600 -o "$(id -u)" -g "$(id -g)" -- "$sealed" "$RUNNER_TEMP/opentofu-native.cms"
+    [[ $(stat -c %s "$RUNNER_TEMP/opentofu-native.cms") -le 240000000 ]]
+    transport_sha=$(sha256sum "$RUNNER_TEMP/opentofu-native.cms" | cut -d ' ' -f 1)
+    receipt=$(jq -c --arg name "$RUNNER_NAME" --arg sha "$transport_sha" --arg cert "$NATIVE_OCI_CERT_SHA256" \
+        '. + {runner_name:$name, transport_sha256:$sha, transport_certificate_sha256:$cert}' <<< "$receipt")
     printf 'receipt=%s\n' "$receipt" >> "$GITHUB_OUTPUT"
     printf '%s\n' "$receipt"
 else

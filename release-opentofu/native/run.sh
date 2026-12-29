@@ -129,7 +129,10 @@ done
 step opentofu-proof
 python3 "$base/prove.py" "$base" "$r" "$BUILD_INDEX" "$PAIR_ID"
 
-if [[ $mode == catalog ]]; then
+if [[ $mode == native ]]; then
+    step opentofu-seal-native
+    bash "$base/tools/seal-native.sh" "$r" "$base/transport.pem"
+else
     step opentofu-catalog-export
     for profile in standard tf014; do
         manifest=$(tar -xOf "$r/$profile.tar" index.json | jq -er '.manifests[0].digest')

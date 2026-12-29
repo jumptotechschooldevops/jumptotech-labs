@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  NATIVE_OCI_CERT_DER_B64: ${{ vars.NATIVE_OCI_CERT_DER_B64 }}
+  NATIVE_OCI_CERT_SHA256: ${{ vars.NATIVE_OCI_CERT_SHA256 }}
+
 concurrency:
   group: opentofu-native-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: false
@@ -29,6 +33,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
+      - name: Validate the pinned public artifact recipient
+        run: bash release-opentofu/native/tools/transport-cert.sh "$RUNNER_TEMP/opentofu-recipient.pem"
       - id: db
         name: Pin a single public Trivy database layer
         run: |
@@ -56,6 +62,17 @@ jobs:
           DB_DIGEST: ${{ needs.inputs.outputs.digest }}
           DB_BYTES: ${{ needs.inputs.outputs.size }}
         run: bash release-opentofu/native/github-worker.sh
+      - name: Retain encrypted native archives and scan evidence A
+        uses: actions/upload-artifact@v7
+        with:
+          name: opentofu-native-${{ github.run_id }}-a
+          path: ${{ runner.temp }}/opentofu-native.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Remove staging envelope
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/opentofu-native.cms"
 
   native-b:
     name: Native AMD64 B
@@ -77,12 +94,26 @@ jobs:
           DB_DIGEST: ${{ needs.inputs.outputs.digest }}
           DB_BYTES: ${{ needs.inputs.outputs.size }}
         run: bash release-opentofu/native/github-worker.sh
+      - name: Retain encrypted native archives and scan evidence B
+        uses: actions/upload-artifact@v7
+        with:
+          name: opentofu-native-${{ github.run_id }}-b
+          path: ${{ runner.temp }}/opentofu-native.cms
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Remove staging envelope
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/opentofu-native.cms"
 
   compare:
     name: Compare native results
     needs: [native-a, native-b]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -93,9 +124,17 @@ jobs:
           A: ${{ needs.native-a.outputs.receipt }}
           B: ${{ needs.native-b.outputs.receipt }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           umask 077
           printf '%s\n' "$A" > "$RUNNER_TEMP/a.json"
           printf '%s\n' "$B" > "$RUNNER_TEMP/b.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/1/jobs?per_page=100" \
+            > "$RUNNER_TEMP/native-jobs.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" |
+            jq -e --arg prefix "opentofu-native-$GITHUB_RUN_ID" '
+              [.artifacts[] | select(.expired==false and .size_in_bytes>0 and .size_in_bytes<=240100000) | .name]
+              | sort == [($prefix+"-a"), ($prefix+"-b")]' >/dev/null
           python3 -B release-opentofu/native/compare-receipts.py \
-            "$RUNNER_TEMP/a.json" "$RUNNER_TEMP/b.json" "$GITHUB_RUN_ID" "$HEAD_SHA"
+            "$RUNNER_TEMP/a.json" "$RUNNER_TEMP/b.json" "$GITHUB_RUN_ID" "$HEAD_SHA" "$RUNNER_TEMP/native-jobs.json"
