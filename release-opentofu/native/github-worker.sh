@@ -21,6 +21,12 @@ if ! command -v newuidmap >/dev/null || ! command -v apparmor_parser >/dev/null;
 fi
 command -v dockerd >/dev/null
 command -v docker >/dev/null
+command -v containerd >/dev/null
+command -v runc >/dev/null
+docker --version
+dockerd --version
+containerd --version
+runc --version
 stage="$RUNNER_TEMP/opentofu-native-${SLOT_INDEX}"
 bash "$here/stage-public.sh" "$stage" "${DB_DIGEST:?}" "${DB_BYTES:?}"
 git -C "$repo" rev-parse HEAD 'HEAD^{tree}' > "$stage/revision"
@@ -56,7 +62,7 @@ status=$?
 set -e
 if ((status != 0)); then
     sudo -n journalctl --no-pager -u "opentofu-native-$SLOT_INDEX.service" -o cat \
-        -g '^tf024-step-[a-z0-9-]+$' -n 32 || true
+        -g '^tf024-(step-[a-z0-9-]+$|(daemon|driver)-diag )' -n 90 || true
     exit "$status"
 fi
 ! pgrep -u tfbuild >/dev/null

@@ -262,13 +262,18 @@ describe('the workflows', () => {
     .map((file) => [file, read(`.github/workflows/${file}`)] as const);
 
   it('use only GitHub-maintained actions', () => {
-    // The supply-chain policy (docs/development/ci-and-release-gates.md): major
-    // tags of actions/* and github/* only. A third-party action is a decision
-    // to make in review, with a pinned SHA, not a line to slip in.
+    // The release workflow pins the reviewed checkout commit. Other workflows
+    // permit only major tags of GitHub-maintained actions.
+    const nativeCheckout = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1';
     const foreign = files.flatMap(([file, text]) =>
       [...text.matchAll(/uses:\s*([^\s#]+)/g)]
         .map(([, action]) => action!)
-        .filter((action) => !/^(actions|github)\/[A-Za-z0-9_.\/-]+@v\d+$/.test(action))
+        .filter((action) => {
+          if (file === 'opentofu-native.yml' && action.startsWith('actions/checkout@')) {
+            return action !== nativeCheckout;
+          }
+          return !/^(actions|github)\/[A-Za-z0-9_.\/-]+@v\d+$/.test(action);
+        })
         .map((action) => `${file}: ${action}`),
     );
     expect(foreign).toEqual([]);

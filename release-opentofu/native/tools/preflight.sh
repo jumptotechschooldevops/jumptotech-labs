@@ -3,6 +3,31 @@ step() {
  printf 'tf024-step-%s\n' "$1" >&2
 }
 
+rootless_diagnostics() {
+ python3 - "$@" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+for name in sys.argv[1:]:
+    path = Path(name)
+    with path.open("rb") as log:
+        log.seek(max(0, path.stat().st_size - 24576))
+        lines = log.read(24576).decode(errors="replace").splitlines()
+    for line in lines[-20:]:
+        line = re.sub(r"\x1b\[[\d;]*[ -/]*[@-~]", "", line)
+        if not re.search(r"\b(error|fatal|failed|denied|invalid|cannot|unknown|unable|permission|refused|no such)\b", line, re.I):
+            continue
+        if re.search(r"authorization|bearer|credential|token|passwd|password|secret|private.key|[?&]X-Amz-", line, re.I):
+            line = "[redacted]"
+        else:
+            line = re.sub(r"(?:https?|ssh)://\S+|(?:AKIA|ASIA)[A-Z0-9]{16}", "[redacted]", line)
+            line = re.sub(r"/home/(?!tfbuild(?:/|\b))[^/\s\"']+", "/home/[redacted]", line)
+        line = re.sub(r"[^ -~]", " ", line)
+        print(f"tf024-daemon-diag {path.name}: {line[:400]}", file=sys.stderr)
+PY
+}
+
 socket_blocked() {
  python3 - "$1" <<'PY'
 import errno
