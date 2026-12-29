@@ -28,6 +28,10 @@ concurrency:
 # Nothing at workflow level; the job asks for exactly what analysis needs.
 permissions: {}
 
+env:
+  JTT_LOG_ONLY_DIAGNOSTICS: ${{ github.event_name == 'pull_request' && github.head_ref == 'release/opentofu-tf001-tf050' && github.event.pull_request.head.repo.full_name == github.repository }}
+  CODEQL_ACTION_DEBUG_ARTIFACTS: ${{ github.event_name == 'pull_request' && github.head_ref == 'release/opentofu-tf001-tf050' && github.event.pull_request.head.repo.full_name == github.repository && 'false' || '' }}
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
@@ -87,6 +91,8 @@ jobs:
       with:
         languages: ${{ matrix.language }}
         build-mode: ${{ matrix.build-mode }}
+        dependency-caching: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS == 'true' && 'false' || '' }}
+        trap-caching: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS == 'true' && 'false' || '' }}
         # If you wish to specify custom queries, you can do so here or in a config file.
         # By default, queries listed here will override any specified in a config file.
         # Prefix the list here with "+" to use these queries and those in the config file.
@@ -115,3 +121,4 @@ jobs:
       uses: github/codeql-action/analyze@v4
       with:
         category: "/language:${{matrix.language}}"
+        upload-database: ${{ env.JTT_LOG_ONLY_DIAGNOSTICS != 'true' }}
