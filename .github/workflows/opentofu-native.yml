@@ -12,6 +12,7 @@ env:
   NATIVE_OCI_CERT_DER_B64: ${{ vars.NATIVE_OCI_CERT_DER_B64 }}
   # PR #230 owner-verified transport recipient. The revision fixes the pin.
   NATIVE_OCI_CERT_SHA256: f87134c3e8817b0cb47084d18f7bc3b65086b94e7914ab96601694a7b532ac92
+  NATIVE_OCI_RELAY_URL: ${{ vars.NATIVE_OCI_RELAY_URL }}
 
 concurrency:
   group: opentofu-native-pr-${{ github.event.pull_request.number }}
@@ -35,7 +36,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - name: Validate the pinned public artifact recipient
-        run: bash release-opentofu/native/tools/transport-cert.sh "$RUNNER_TEMP/opentofu-recipient.pem"
+        run: |
+          [[ "$NATIVE_OCI_RELAY_URL" =~ ^https://[a-z0-9-]+\.trycloudflare\.com$ ]]
+          bash release-opentofu/native/tools/transport-cert.sh "$RUNNER_TEMP/opentofu-recipient.pem"
       - id: db
         name: Pin a single public Trivy database layer
         run: |
@@ -48,6 +51,9 @@ jobs:
     needs: inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 55
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       receipt: ${{ steps.build.outputs.receipt }}
     steps:
@@ -63,14 +69,8 @@ jobs:
           DB_DIGEST: ${{ needs.inputs.outputs.digest }}
           DB_BYTES: ${{ needs.inputs.outputs.size }}
         run: bash release-opentofu/native/github-worker.sh
-      - name: Retain encrypted native archives and scan evidence A
-        uses: actions/upload-artifact@v7
-        with:
-          name: opentofu-native-${{ github.run_id }}-a
-          path: ${{ runner.temp }}/opentofu-native.cms
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
+      - name: Send encrypted native archives and scan evidence A
+        run: python3 -B release-opentofu/native/send-relay.py A "$NATIVE_OCI_RELAY_URL" "$RUNNER_TEMP/opentofu-native.cms"
       - name: Remove staging envelope
         if: always()
         run: rm -f -- "$RUNNER_TEMP/opentofu-native.cms"
@@ -80,6 +80,9 @@ jobs:
     needs: inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 55
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       receipt: ${{ steps.build.outputs.receipt }}
     steps:
@@ -95,14 +98,8 @@ jobs:
           DB_DIGEST: ${{ needs.inputs.outputs.digest }}
           DB_BYTES: ${{ needs.inputs.outputs.size }}
         run: bash release-opentofu/native/github-worker.sh
-      - name: Retain encrypted native archives and scan evidence B
-        uses: actions/upload-artifact@v7
-        with:
-          name: opentofu-native-${{ github.run_id }}-b
-          path: ${{ runner.temp }}/opentofu-native.cms
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 0
+      - name: Send encrypted native archives and scan evidence B
+        run: python3 -B release-opentofu/native/send-relay.py B "$NATIVE_OCI_RELAY_URL" "$RUNNER_TEMP/opentofu-native.cms"
       - name: Remove staging envelope
         if: always()
         run: rm -f -- "$RUNNER_TEMP/opentofu-native.cms"
@@ -133,9 +130,5 @@ jobs:
           printf '%s\n' "$B" > "$RUNNER_TEMP/b.json"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/1/jobs?per_page=100" \
             > "$RUNNER_TEMP/native-jobs.json"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" |
-            jq -e --arg prefix "opentofu-native-$GITHUB_RUN_ID" '
-              [.artifacts[] | select(.expired==false and .size_in_bytes>0 and .size_in_bytes<=240100000) | .name]
-              | sort == [($prefix+"-a"), ($prefix+"-b")]' >/dev/null
           python3 -B release-opentofu/native/compare-receipts.py \
             "$RUNNER_TEMP/a.json" "$RUNNER_TEMP/b.json" "$GITHUB_RUN_ID" "$HEAD_SHA" "$RUNNER_TEMP/native-jobs.json"
