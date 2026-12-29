@@ -6,6 +6,7 @@ umask 022
 here=$(cd "$(dirname "$0")" && pwd -P)
 repo=$(cd "$here/../.." && pwd -P)
 source "$here/pins.sh"
+source "$here/tools/base-image.sh"
 out=$1
 [[ "$out" == /* && "$2" =~ ^sha256:[0-9a-f]{64}$ && "$3" =~ ^[0-9]+$ ]] || exit 2
 db_digest=$2 db_bytes=$3
@@ -82,10 +83,13 @@ while read -r sha channel apk; do
 done < "$repo/release-tf022/apk.lock"
 public_base() {
     local type=$1 reference=$2
+    local tag="opentofu-native:$type"
     sudo docker pull --platform linux/amd64 "$reference"
-    sudo docker save "$reference" -o "$out/$type.tar"
+    sudo docker tag "$reference" "$tag"
+    [[ $(sudo docker image inspect "$tag" --format '{{.Os}}/{{.Architecture}}') == linux/amd64 ]]
+    sudo docker save --platform linux/amd64 "$tag" -o "$out/$type.tar"
     sudo chmod 0644 "$out/$type.tar"
-    sudo docker image inspect "$reference" --format '{{.Id}}' > "$out/$type.id"
+    base_config_sha256 "$out/$type.tar" > "$out/$type.config.sha256"
 }
 public_base alpine "$ALPINE_REF"
 public_base debian "$DEBIAN_REF"
@@ -115,6 +119,7 @@ cp "$repo/release-opentofu/cli.tofurc" "$out/cli.tofurc"
 cp "$repo/release-tf004/binaries.sha256" "$out/provider-binaries.sha256"
 (
     cd "$out"
+    sha256sum alpine.tar debian.tar > base-transfer.sha256
     sha256sum go.tgz opentofu-src.tgz tools/{trivy,rootlesskit} Runtime.Dockerfile cli.tofurc \
-        sources/tofu/{go.mod,go.sum} db/db/trivy.db apk/*.apk > inputs.sha256
+        sources/tofu/{go.mod,go.sum} db/db/trivy.db {alpine,debian}.config.sha256 apk/*.apk > inputs.sha256
 )

@@ -257,6 +257,7 @@ describe('every integration suite', () => {
 
   it('runs the catalog sweep with the verified standard and TF-014 OpenTofu images', () => {
     const job = workflow.slice(workflow.indexOf('\n  catalog-runtime:'), workflow.indexOf('\n  networking-integration:'));
+    expect(job).toContain('runs-on: ubuntu-24.04');
     expect(job).toContain('TERRAFORM_SANDBOX_IMAGE: jumptotech/lab-opentofu:catalog-standard');
     expect(job).toContain('TERRAFORM_TF014_SANDBOX_IMAGE: jumptotech/lab-opentofu:catalog-tf014');
     expect(job).toContain("SANDBOX_PREBUILT_OPENTOFU: '1'");

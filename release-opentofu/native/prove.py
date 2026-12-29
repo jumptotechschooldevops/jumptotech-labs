@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shutil
 import sys
 import tarfile
 
@@ -26,19 +27,24 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
 
 
-def oci(archive, profile):
+def oci(archive, profile, *, layout=None):
     with tarfile.open(archive, "r:") as tar:
         names = [entry.name for entry in tar]
         require(len(names) == len(set(names)), "duplicate OCI path")
-        (descriptor,) = json.load(tar.extractfile("index.json"))["manifests"]
+        index_member = tar.getmember("index.json")
+        require(index_member.isfile(), "OCI index must be a regular file")
+        (descriptor,) = json.load(tar.extractfile(index_member))["manifests"]
+        verified = {}
 
         def payload(info):
             digest = info["digest"]
             require(re.fullmatch(r"sha256:[a-f0-9]{64}", digest), "OCI descriptor")
-            member = tar.getmember("blobs/sha256/" + digest[7:])
+            name = "blobs/sha256/" + digest[7:]
+            member = tar.getmember(name)
             require(member.isfile() and member.size == info["size"], "OCI blob metadata")
             with tar.extractfile(member) as stream:
                 require(hashlib.file_digest(stream, "sha256").hexdigest() == digest[7:], "OCI blob checksum")
+            verified[name] = member
             return member
 
         manifest = json.load(tar.extractfile(payload(descriptor)))
@@ -49,6 +55,15 @@ def oci(archive, profile):
                 "OCI runtime profile")
         for layer in manifest["layers"]:
             payload(layer)
+        if layout is not None:
+            marker = tar.getmember("oci-layout")
+            require(marker.isfile() and json.load(tar.extractfile(marker))["imageLayoutVersion"] == "1.0.0",
+                    "OCI layout marker")
+            layout.mkdir(mode=0o700)
+            (layout / "blobs" / "sha256").mkdir(parents=True)
+            for name, member in {"index.json": index_member, "oci-layout": marker, **verified}.items():
+                with tar.extractfile(member) as source, (layout / name).open("xb") as dest:
+                    shutil.copyfileobj(source, dest)
         return {"manifest": descriptor["digest"], "config": manifest["config"]["digest"],
                 "layers": [item["digest"] for item in manifest["layers"]], "archive_sha256": sha(archive)}
 
@@ -100,4 +115,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) == 5 and sys.argv[1] == "unpack-oci":
+        oci(Path(sys.argv[2]), sys.argv[3], layout=Path(sys.argv[4]))
+    else:
+        main()

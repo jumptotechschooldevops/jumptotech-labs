@@ -1,11 +1,13 @@
 #!/bin/bash
 # Invoked by the same rootless worker wrapper as TF-064 on a disposable VM.
-set -euo pipefail
+set -Eeuo pipefail
 umask 022
 mode=${1:-native}
 [[ $# -le 1 && ( $mode == native || $mode == catalog ) ]]
 base=/var/tmp/tf024
 source "$base/tools/preflight.sh"
+source "$base/tools/base-image.sh"
+trap 'status=$?; step "opentofu-command-failed-line-$LINENO-exit-$status"' ERR
 step opentofu-native
 check_isolation
 check_driver
@@ -15,14 +17,20 @@ check_snapshotter
 [[ "${BUILD_INDEX:-}" =~ ^[12]$ && "${PAIR_ID:-}" =~ ^[0-9]+$ ]]
 cd "$base"
 sha256sum -c inputs.sha256
+sha256sum -c base-transfer.sha256
 r="$base/work/_004"
 mkdir "$r"
 mkdir "$r/bin" "$r/proof"
 for image in alpine debian; do
+    step "opentofu-base-import-$image"
+    tag="opentofu-native:$image"
+    expected=$(cat "$base/$image.config.sha256")
+    [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
     docker load -i "$base/$image.tar"
-    id=$(cat "$base/$image.id")
-    [[ "$id" =~ ^sha256:[0-9a-f]{64}$ && "$(docker image inspect "$id" --format '{{.Id}} {{.Os}}/{{.Architecture}}')" == "$id linux/amd64" ]]
-    docker tag "$id" "opentofu-native:$image"
+    [[ $(docker image inspect "$tag" --format '{{.Os}}/{{.Architecture}}') == linux/amd64 ]]
+    docker save --platform linux/amd64 -o "$r/$image-imported.tar" "$tag"
+    [[ $(base_config_sha256 "$r/$image-imported.tar") == "$expected" ]]
+    rm -- "$r/$image-imported.tar"
 done
 step opentofu-compile
 docker run --rm -i --pull never --platform linux/amd64 --network none --cap-drop ALL \
@@ -73,25 +81,27 @@ updated,expires=map(lambda name:datetime.datetime.fromisoformat(p[name]), ("Upda
 assert p["Version"]==2 and updated <= now < expires and now-updated < datetime.timedelta(hours=24)
 PY
 for profile in standard tf014; do
-    id=$(tar -xOf "$r/$profile.tar" index.json | jq -er 'select((.manifests|length)==1) | .manifests[0].digest')
-    docker load -i "$r/$profile.tar"
+    step "opentofu-trivy-$profile"
+    layout="$r/$profile-layout"
+    python3 "$base/prove.py" unpack-oci "$r/$profile.tar" "$profile" "$layout"
     mkdir "$r/proof/$profile"
     trivy="$base/tools/trivy"
     # Exclude all network analyzers in the worker and require explicit targets.
-    flags=(--offline-scan --skip-db-update --skip-java-db-update --parallel 1 --scanners vuln --format json)
-    "$trivy" image "${flags[@]}" --image-src docker "$id" --output "$r/proof/$profile/image.json"
+    flags=(--offline-scan --skip-db-update --skip-java-db-update --scanners vuln --format json)
+    "$trivy" image "${flags[@]}" --parallel 1 --input "$layout" --output "$r/proof/$profile/image.json"
     case "$profile" in standard) providers=(local random);; tf014) providers=(kubernetes);; esac
     mkdir "$r/$profile-binaries"
     for provider in "${providers[@]}"; do
         unzip -p "$r/$profile/mirror/registry.opentofu.org/hashicorp/$provider/"*.zip "terraform-provider-${provider}_v*" > "$r/$profile-binaries/terraform-provider-$provider"
         chmod 0500 "$r/$profile-binaries/terraform-provider-$provider"
     done
-    "$trivy" rootfs "${flags[@]}" "$r/$profile-binaries" --output "$r/proof/$profile/providers.json"
+    "$trivy" rootfs "${flags[@]}" --parallel 1 "$r/$profile-binaries" --output "$r/proof/$profile/providers.json"
     for target in image providers; do
         stem="$r/proof/$profile/$target"
         "$trivy" convert -f cyclonedx -o "$stem.cdx.json" "$stem.json"
-        "$trivy" sbom "${flags[@]}" --output "$stem.rescan.json" "$stem.cdx.json"
+        GOMAXPROCS=1 "$trivy" sbom "${flags[@]}" --output "$stem.rescan.json" "$stem.cdx.json"
     done
+    rm -r -- "$layout"
 done
 step opentofu-proof
 python3 "$base/prove.py" "$base" "$r" "$BUILD_INDEX" "$PAIR_ID"
@@ -101,6 +111,7 @@ if [[ $mode == catalog ]]; then
     for profile in standard tf014; do
         manifest=$(tar -xOf "$r/$profile.tar" index.json | jq -er '.manifests[0].digest')
         tag="jumptotech/lab-opentofu:catalog-$profile"
+        docker load -i "$r/$profile.tar"
         docker tag "$manifest" "$tag"
         docker save -o "$r/catalog-$profile.tar" "$tag"
     done
