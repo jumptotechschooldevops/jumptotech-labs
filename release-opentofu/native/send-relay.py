@@ -13,7 +13,12 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 CHUNK = 8 * 1024 * 1024
 AUDIENCE = "jtt-opentofu-pr230-native-transfer"
-RELAY = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
+RELAY = re.compile(r"https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.z1)?\.trycloudflare\.com")
+
+
+def validate_relay(relay):
+    if not RELAY.fullmatch(relay):
+        raise ValueError("Invalid HTTPS Quick Tunnel origin")
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -38,8 +43,9 @@ def oidc(opener):
 
 
 def send(relay, slot, envelope):
-    if not RELAY.fullmatch(relay) or slot not in {"A", "B"} or not envelope.is_file() or envelope.is_symlink():
-        raise ValueError("Invalid relay or encrypted envelope")
+    validate_relay(relay)
+    if slot not in {"A", "B"} or not envelope.is_file() or envelope.is_symlink():
+        raise ValueError("Invalid slot or encrypted envelope")
     size = envelope.stat().st_size
     if not 0 < size <= 240000000:
         raise ValueError("Encrypted envelope exceeds its approved size")
@@ -71,9 +77,12 @@ def send(relay, slot, envelope):
 
 if __name__ == "__main__":
     try:
-        if len(sys.argv) != 4:
-            raise ValueError("usage: send-relay.py SLOT RELAY_URL ENCRYPTED_ENVELOPE")
-        send(sys.argv[2], sys.argv[1], Path(sys.argv[3]))
+        if len(sys.argv) == 3 and sys.argv[1] == "--validate-url":
+            validate_relay(sys.argv[2])
+        elif len(sys.argv) == 4:
+            send(sys.argv[2], sys.argv[1], Path(sys.argv[3]))
+        else:
+            raise ValueError("usage: send-relay.py --validate-url RELAY_URL | SLOT RELAY_URL ENCRYPTED_ENVELOPE")
     except (ValueError, KeyError, OSError) as error:
         # Do not print tokens, response bodies, or request URLs.
         detail = f"HTTP {error.code}" if isinstance(error, HTTPError) else type(error).__name__

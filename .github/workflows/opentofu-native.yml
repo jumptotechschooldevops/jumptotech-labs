@@ -37,7 +37,7 @@ jobs:
           persist-credentials: false
       - name: Validate the pinned public artifact recipient
         run: |
-          [[ "$NATIVE_OCI_RELAY_URL" =~ ^https://[a-z0-9-]+\.trycloudflare\.com$ ]]
+          python3 -B release-opentofu/native/send-relay.py --validate-url "$NATIVE_OCI_RELAY_URL"
           bash release-opentofu/native/tools/transport-cert.sh "$RUNNER_TEMP/opentofu-recipient.pem"
       - id: db
         name: Pin a single public Trivy database layer
