@@ -2,6 +2,8 @@
 # Invoked by the same rootless worker wrapper as TF-064 on a disposable VM.
 set -euo pipefail
 umask 022
+mode=${1:-native}
+[[ $# -le 1 && ( $mode == native || $mode == catalog ) ]]
 base=/var/tmp/tf024
 source "$base/tools/preflight.sh"
 step opentofu-native
@@ -93,3 +95,13 @@ for profile in standard tf014; do
 done
 step opentofu-proof
 python3 "$base/prove.py" "$base" "$r" "$BUILD_INDEX" "$PAIR_ID"
+
+if [[ $mode == catalog ]]; then
+    step opentofu-catalog-export
+    for profile in standard tf014; do
+        manifest=$(tar -xOf "$r/$profile.tar" index.json | jq -er '.manifests[0].digest')
+        tag="jumptotech/lab-opentofu:catalog-$profile"
+        docker tag "$manifest" "$tag"
+        docker save -o "$r/catalog-$profile.tar" "$tag"
+    done
+fi

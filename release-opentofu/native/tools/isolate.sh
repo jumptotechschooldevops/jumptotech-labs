@@ -27,7 +27,28 @@ if ! dockerd --validate "${daemon_args[@]}" >"$HOME/engine.log" 2>&1; then
 fi
 step rootless-start
 # The system unit owns the cgroup. Docker must not delegate to a user manager.
-/usr/bin/rootlesskit --state-dir="$DOCKERD_ROOTLESS_ROOTLESSKIT_STATE_DIR" --net=none --port-driver=none --copy-up=/etc --copy-up=/run --propagation=rslave dockerd "${daemon_args[@]}" >"$HOME/engine.log" 2>&1 &
+worker_mount_namespace=$(readlink /proc/self/ns/mnt)
+/usr/bin/rootlesskit --state-dir="$DOCKERD_ROOTLESS_ROOTLESSKIT_STATE_DIR" --net=none --port-driver=none --copy-up=/etc --copy-up=/run --propagation=rslave \
+ bash -euc '
+  worker_mount_namespace=$1
+  shift
+  # Docker uses /run/docker/plugins. RootlessKit copy-up imports an existing
+  # system /run/docker as a symlink. Replace only that link in the child tmpfs.
+  child_mount_namespace=$(readlink /proc/self/ns/mnt)
+  if [[ $EUID != 0 || -z $child_mount_namespace || $child_mount_namespace == "$worker_mount_namespace" ]]; then
+   printf "%s\n" "rootless plugin directory: invalid child mount namespace" >&2
+   exit 1
+  fi
+  if [[ $(stat -f -c %T /run) != tmpfs ]]; then
+   printf "%s\n" "rootless plugin directory: invalid /run filesystem" >&2
+   exit 1
+  fi
+  if [[ -L /run/docker ]]; then
+   unlink /run/docker
+  fi
+  mkdir -m 0700 /run/docker
+  exec dockerd "$@"
+ ' _ "$worker_mount_namespace" "${daemon_args[@]}" >"$HOME/engine.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
 step rootless-ready
@@ -70,6 +91,6 @@ docker version --format '{{json .Server.Components}}' |
  jq -e 'any(.[]; .Name == "rootlesskit" and .Details.NetworkDriver == "none" and (.Details.PortDriver // "none") == "none")' >/dev/null
 case "$1" in
  probe) bash ./probe.sh ;;
- build) bash ./run.sh ;;
+ build) shift; bash ./run.sh "$@" ;;
  *) exit 64 ;;
 esac

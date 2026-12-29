@@ -2,6 +2,8 @@
 # This entry point prepares an ephemeral GitHub VM, never an operator host.
 set -euo pipefail
 umask 022
+mode=${1:-native}
+[[ $# -le 1 && ( $mode == native || ( $mode == catalog && ${GITHUB_JOB:-} == catalog-runtime ) ) ]]
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted &&
    "${RUNNER_OS:-}" == Linux && "${RUNNER_ARCH:-}" == X64 &&
    "$(uname -sm)" == 'Linux x86_64' && "${SLOT_INDEX:-}" =~ ^[12]$ &&
@@ -57,7 +59,7 @@ sudo -n systemd-run --unit="opentofu-native-$SLOT_INDEX" --quiet --wait --collec
     -p 'ReadWritePaths=/home/tfbuild /var/tmp/tf024/work /run/tf024' \
     -p 'InaccessiblePaths=-/dev/kmsg -/run/containerd -/run/docker.sock -/var/lib/cloud -/root -/home/runner -/run/dbus -/run/systemd/private' \
     -p KillMode=control-group -p RuntimeMaxSec=2100 -p TimeoutStopSec=15 \
-    /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin "BUILD_INDEX=$SLOT_INDEX" "PAIR_ID=$GITHUB_RUN_ID" bash /var/tmp/tf024/isolate.sh build
+    /usr/bin/env -i PATH=/usr/local/bin:/usr/bin:/bin "BUILD_INDEX=$SLOT_INDEX" "PAIR_ID=$GITHUB_RUN_ID" bash /var/tmp/tf024/isolate.sh build "$mode"
 status=$?
 set -e
 if ((status != 0)); then
@@ -74,5 +76,22 @@ receipt=$(sudo -n journalctl --quiet --no-pager -u "opentofu-native-$SLOT_INDEX.
 jq -e --arg sha "$APPROVED_HEAD" --arg run "$GITHUB_RUN_ID" --argjson slot "$SLOT_INDEX" \
     '.candidate==$sha and .run==$run and .slot==$slot and .platform=="linux/amd64" and .vulnerabilities==0' \
     >/dev/null <<< "$receipt"
-printf 'receipt=%s\n' "$receipt" >> "$GITHUB_OUTPUT"
-printf '%s\n' "$receipt"
+if [[ $mode == native ]]; then
+    printf 'receipt=%s\n' "$receipt" >> "$GITHUB_OUTPUT"
+    printf '%s\n' "$receipt"
+else
+    # These images stay on the catalog job's VM. The offline worker has exited.
+    sudo -n systemctl unmask docker.socket docker.service containerd.service
+    sudo -n systemctl start docker.service
+    for profile in standard tf014; do
+        tag="jumptotech/lab-opentofu:catalog-$profile"
+        archive="/var/tmp/tf024/work/_004/catalog-$profile.tar"
+        config=$(jq -er --arg profile "$profile" '.images[$profile].config | select(test("^sha256:[a-f0-9]{64}$"))' <<< "$receipt")
+        manifest=$(jq -er --arg profile "$profile" '.images[$profile].manifest | select(test("^sha256:[a-f0-9]{64}$"))' <<< "$receipt")
+        sudo -n test -s "$archive"
+        ! sudo -n test -L "$archive"
+        sudo -n docker load -i "$archive"
+        actual=$(sudo -n docker image inspect "$tag" --format '{{.Id}} {{.Os}}/{{.Architecture}}')
+        [[ $actual == "$config linux/amd64" || $actual == "$manifest linux/amd64" ]]
+    done
+fi

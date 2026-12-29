@@ -70,23 +70,40 @@ if ! docker version --format '{{.Server.Version}}' >/dev/null 2>&1; then
   exit 1
 fi
 
+if [[ ${SANDBOX_PREBUILT_OPENTOFU:-0} == 1 ]]; then
+  if [[ "$__set_count" != 4 || -z ${TERRAFORM_TF014_SANDBOX_IMAGE:-} ]]; then
+    echo "Prebuilt OpenTofu requires explicit tags for all sandbox images." >&2
+    exit 1
+  fi
+  for profile in standard tf014; do
+    case "$profile" in standard) image=$TERRAFORM_IMAGE ;; tf014) image=$TF014_IMAGE ;; esac
+    actual=$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}} {{index .Config.Labels "io.jtt.iac.runtime"}} {{index .Config.Labels "io.jtt.iac.cli-build"}} {{index .Config.Labels "io.jtt.iac.profile"}}')
+    if [[ "$actual" != "linux/amd64 opentofu-1.13.14 jtt-security-2 $profile" ]]; then
+      echo "Incorrect OpenTofu image for profile $profile: $image" >&2
+      exit 1
+    fi
+  done
+fi
+
 echo "==> Building ${LINUX_IMAGE}"
 docker build \
   --file "${REPO_ROOT}/infrastructure/docker/sandbox-linux.Dockerfile" \
   --tag "${LINUX_IMAGE}" \
   "${REPO_ROOT}"
 
-echo "==> Building ${TERRAFORM_IMAGE}"
-docker build \
-  --file "${REPO_ROOT}/infrastructure/docker/sandbox-terraform.Dockerfile" \
-  --tag "${TERRAFORM_IMAGE}" \
-  "${REPO_ROOT}"
+if [[ ${SANDBOX_PREBUILT_OPENTOFU:-0} != 1 ]]; then
+  echo "==> Building ${TERRAFORM_IMAGE}"
+  docker build \
+    --file "${REPO_ROOT}/infrastructure/docker/sandbox-terraform.Dockerfile" \
+    --tag "${TERRAFORM_IMAGE}" \
+    "${REPO_ROOT}"
 
-echo "==> Building ${TF014_IMAGE}"
-docker build --target tf014 \
-  --file "${REPO_ROOT}/infrastructure/docker/sandbox-terraform.Dockerfile" \
-  --tag "${TF014_IMAGE}" \
-  "${REPO_ROOT}"
+  echo "==> Building ${TF014_IMAGE}"
+  docker build --target tf014 \
+    --file "${REPO_ROOT}/infrastructure/docker/sandbox-terraform.Dockerfile" \
+    --tag "${TF014_IMAGE}" \
+    "${REPO_ROOT}"
+fi
 
 echo "==> Building ${ANSIBLE_IMAGE}"
 docker build \

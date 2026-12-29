@@ -599,6 +599,12 @@ jobs:
       RUNTIME_OWNER_ID: ci-${{ github.run_id }}-catalog
       JTT_TEST_RUN_ID: cicat${{ github.run_id }}
       RUN_INTEGRATION_TESTS: '1'
+      LINUX_SANDBOX_IMAGE: jumptotech/lab-linux:catalog
+      TERRAFORM_SANDBOX_IMAGE: jumptotech/lab-opentofu:catalog-standard
+      TERRAFORM_TF014_SANDBOX_IMAGE: jumptotech/lab-opentofu:catalog-tf014
+      ANSIBLE_SANDBOX_IMAGE: jumptotech/lab-ansible:catalog
+      CICD_SANDBOX_IMAGE: jumptotech/lab-cicd:catalog
+      SANDBOX_PREBUILT_OPENTOFU: '1'
 
     steps:
       - uses: actions/checkout@v7
@@ -611,6 +617,15 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      - name: Build verified OpenTofu images on this runner
+        run: |
+          database=$(bash release-opentofu/native/pin-db.sh)
+          read -r DB_DIGEST DB_BYTES <<< "$database"
+          export DB_DIGEST DB_BYTES
+          export APPROVED_HEAD
+          APPROVED_HEAD=$(git rev-parse HEAD)
+          SLOT_INDEX=1 bash release-opentofu/native/github-worker.sh catalog
 
       - name: Build the sandbox images
         run: npm run sandbox:build

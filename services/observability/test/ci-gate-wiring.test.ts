@@ -254,6 +254,17 @@ describe('every integration suite', () => {
     expect(job).toContain('npm run sandbox:build');
     expect(job).toContain('test/sandbox-image-binaries-integration.test.ts');
   });
+
+  it('runs the catalog sweep with the verified standard and TF-014 OpenTofu images', () => {
+    const job = workflow.slice(workflow.indexOf('\n  catalog-runtime:'), workflow.indexOf('\n  networking-integration:'));
+    expect(job).toContain('TERRAFORM_SANDBOX_IMAGE: jumptotech/lab-opentofu:catalog-standard');
+    expect(job).toContain('TERRAFORM_TF014_SANDBOX_IMAGE: jumptotech/lab-opentofu:catalog-tf014');
+    expect(job).toContain("SANDBOX_PREBUILT_OPENTOFU: '1'");
+    const build = job.indexOf('release-opentofu/native/github-worker.sh catalog');
+    const sweep = job.indexOf('test/catalog-runtime-integration.test.ts');
+    expect(build).toBeGreaterThanOrEqual(0);
+    expect(sweep).toBeGreaterThan(build);
+  });
 });
 
 describe('the workflows', () => {
