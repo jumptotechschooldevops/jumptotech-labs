@@ -14,15 +14,15 @@
     "@jumptotech/lab-orchestrator": "*",
     "@jumptotech/observability": "*",
     "node-pty": "^1.0.0",
-    "tsx": "^4.19.2",
-    "ws": "^8.23.2"
+    "tsx": "^4.23.16",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@jumptotech/api": "*",
     "@jumptotech/sandboxd": "*",
     "@jumptotech/verifier": "*",
     "@types/node": "^22.10.2",
-    "@types/ws": "^8.5.13",
+    "@types/ws": "^8.18.2",
     "typescript": "^5.7.2",
     "vitest": "^5.1.2"
   }
