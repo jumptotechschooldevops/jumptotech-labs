@@ -86,6 +86,13 @@ for labdir in "${labs[@]}"; do
     echo "  FAIL: Verify did not report passed=true ($check_resp)"
     fail_count=$((fail_count + 1))
   fi
+
+  # End the session now, not only in the exit trap — maxActiveSessionsPerStudent
+  # is 1 by design (BETA-P0-009), so leaving a session ACTIVE here would make
+  # every subsequent lab in this sample fail with STUDENT_SESSION_LIMIT_REACHED
+  # for a reason that has nothing to do with that lab's own grading.
+  curl -s -X DELETE "$API_BASE/api/sessions/$sessionId" -H "$HDR" -o /dev/null
+  echo "  session ended: $sessionId"
 done
 
 echo
