@@ -268,6 +268,7 @@ the rest are design drafts and dated passes, newest work first within each
 directory.
 
 - [release-007-readiness-ru.md](cybersecurity-expansion/release-007-readiness-ru.md)
+- [cyber-release-004-faculty-readiness-ru.md](cybersecurity-expansion/cyber-release-004-faculty-readiness-ru.md)
 - [release-005-runtime-ru.md](cybersecurity-expansion/release-005-runtime-ru.md)
 - [release-004-runtime-ru.md](cybersecurity-expansion/release-004-runtime-ru.md)
 - [release-003/report-ru.md](cybersecurity-expansion/release-003/report-ru.md)

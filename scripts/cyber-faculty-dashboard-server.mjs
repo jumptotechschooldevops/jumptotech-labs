@@ -45,9 +45,24 @@ function loadCheckpoint() {
   return JSON.parse(readFileSync(CHECKPOINT, 'utf8'));
 }
 
-function getLabs() {
+// CYBER-RELEASE-004: read-only. Reuses scripts/cyber-faculty-quality-checks.mjs's
+// in-memory findings so the dashboard can show "missing requirement" indicators
+// and prior automated findings next to each lab, without writing anything or
+// duplicating the check logic.
+async function loadQualityFindings() {
+  try {
+    const mod = await import('./cyber-faculty-quality-checks.mjs');
+    const report = mod.checkAllLabs ? mod.checkAllLabs() : null;
+    return new Map((report?.labs || []).map((l) => [l.dir, l]));
+  } catch {
+    return new Map();
+  }
+}
+
+async function getLabs() {
   const acceptance = loadAcceptanceIndex();
   const checkpoint = loadCheckpoint();
+  const quality = await loadQualityFindings();
   const dirs = readdirSync(LABS_DIR, { withFileTypes: true })
     .filter((e) => e.isDirectory() && e.name.startsWith('cyb-'))
     .map((e) => e.name)
@@ -57,6 +72,7 @@ function getLabs() {
     const doc = yaml.load(readFileSync(join(LABS_DIR, dir, 'lab.yaml'), 'utf8'));
     const checkpointEntry = checkpoint.labs?.[dir] || { status: 'not_started' };
     const acceptanceEntry = acceptance.labs?.[dir] || { status: 'Pending Review', reviewer: null, comment: null };
+    const qualityEntry = quality.get(dir) || null;
 
     let expectedSolution = null;
     let solverNote = null;
@@ -89,6 +105,8 @@ function getLabs() {
       reviewer: acceptanceEntry.reviewer,
       comment: acceptanceEntry.comment,
       instructorReviewRequired: doc.grading_mode === 'instructor_review',
+      qualityClassification: qualityEntry?.classification || 'unknown',
+      qualityFindings: qualityEntry?.findings || [],
     };
   });
 }
@@ -119,25 +137,58 @@ const PAGE = `<!doctype html>
   .pill.pending { background: #ca8a0433; color: #ca8a04; }
   .pill.approved { background: #16a34a33; color: #16a34a; }
   .pill.rejected { background: #dc262633; color: #dc2626; }
+  .pill.findings { background: #ea580c33; color: #ea580c; }
+  .pill.clean { background: #6b728033; color: #6b7280; }
   textarea { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 0.85rem; margin: 6px 0; }
   button { padding: 6px 14px; border-radius: 6px; border: 1px solid #8884; cursor: pointer; font-weight: 600; margin-right: 6px; }
   button.approve { background: #16a34a; color: white; border-color: #16a34a; }
   button.reject { background: #dc2626; color: white; border-color: #dc2626; }
   .reviewed-by { font-size: 0.78rem; opacity: 0.7; margin-top: 4px; }
+  .filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .filters input, .filters select { padding: 6px; border-radius: 6px; border: 1px solid #8884; }
+  .progress-track { background: #8882; border-radius: 999px; height: 8px; overflow: hidden; margin-top: 6px; }
+  .progress-fill { background: #16a34a; height: 100%; }
 </style>
 </head>
 <body>
 <h1>Cybersecurity faculty acceptance — CYB-001..060</h1>
 <div class="summary" id="summary">Loading…</div>
+<div id="progressWrap" class="progress-track"><div id="progressFill" class="progress-fill" style="width:0%"></div></div>
+<div class="filters">
+  <input id="searchBox" placeholder="Search by lab number, id or title (e.g. 017, CYB-017)" style="flex:2;">
+  <select id="difficultyFilter"><option value="">All difficulties</option><option>beginner</option><option>intermediate</option><option>advanced</option></select>
+  <select id="statusFilter"><option value="">All faculty statuses</option><option>Pending Review</option><option>Approved</option><option>Rejected</option></select>
+  <label style="display:flex;align-items:center;gap:4px;font-size:0.85rem;"><input type="checkbox" id="missingOnly"> Findings only</label>
+</div>
 <input id="reviewerName" placeholder="Your name (required to Approve/Reject)" style="width:100%;box-sizing:border-box;padding:6px;margin-bottom:12px;">
 <div id="labs">Loading…</div>
 <script>
-async function load() {
-  const labs = await (await fetch('/api/labs')).json();
+let ALL_LABS = [];
+
+function render() {
+  const search = document.getElementById('searchBox').value.trim().toLowerCase();
+  const difficulty = document.getElementById('difficultyFilter').value;
+  const status = document.getElementById('statusFilter').value;
+  const missingOnly = document.getElementById('missingOnly').checked;
+
+  const labs = ALL_LABS.filter((l) => {
+    if (difficulty && l.difficulty !== difficulty) return false;
+    if (status && l.reviewStatus !== status) return false;
+    if (missingOnly && l.qualityClassification === 'READY FOR INSTRUCTOR REVIEW') return false;
+    if (search) {
+      const hay = (l.dir + ' ' + l.id + ' ' + l.title).toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
   const counts = {};
-  for (const l of labs) counts[l.reviewStatus] = (counts[l.reviewStatus]||0)+1;
+  for (const l of ALL_LABS) counts[l.reviewStatus] = (counts[l.reviewStatus]||0)+1;
+  const decided = (counts['Approved']||0) + (counts['Rejected']||0);
+  const pct = ALL_LABS.length ? Math.round((decided / ALL_LABS.length) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
   document.getElementById('summary').textContent =
-    \`Total: \${labs.length} — Approved: \${counts['Approved']||0} — Rejected: \${counts['Rejected']||0} — Pending: \${counts['Pending Review']||0}\`;
+    \`Total: \${ALL_LABS.length} — Approved: \${counts['Approved']||0} — Rejected: \${counts['Rejected']||0} — Pending: \${counts['Pending Review']||0} — Progress: \${pct}% — Showing: \${labs.length}\`;
 
   document.getElementById('labs').innerHTML = labs.map((l) => \`
     <div class="lab" data-dir="\${l.dir}">
@@ -150,8 +201,12 @@ async function load() {
           Faculty: \${l.reviewStatus}
         </span>
         \${l.instructorReviewRequired ? '<span class="pill pending">Instructor sign-off required</span>' : ''}
+        <span class="pill \${l.qualityClassification === 'READY FOR INSTRUCTOR REVIEW' ? 'clean' : 'findings'}">
+          Automated check: \${l.qualityClassification}\${l.qualityFindings.length ? ' (' + l.qualityFindings.length + ')' : ''}
+        </span>
         · difficulty: \${l.difficulty} · grading: \${l.gradingMode}
       </div>
+      \${l.qualityFindings.length ? '<details><summary>Automated findings (read-only, from cyber-faculty-quality-checks.mjs)</summary><ul>' + l.qualityFindings.map(f=>'<li>['+f.severity+'] '+f.message+'</li>').join('') + '</ul></details>' : ''}
       <details><summary>Learning objectives</summary><ul>\${(l.objectives||[]).map(o=>'<li>'+o+'</li>').join('')}</ul></details>
       <details><summary>Story / scenario</summary><pre>\${l.story}</pre></details>
       <details><summary>Student instructions</summary><pre>\${l.instructions}</pre></details>
@@ -183,6 +238,15 @@ async function review(dir, status) {
   load();
 }
 
+async function load() {
+  ALL_LABS = await (await fetch('/api/labs')).json();
+  render();
+}
+
+for (const id of ['searchBox', 'difficultyFilter', 'statusFilter', 'missingOnly']) {
+  document.getElementById(id).addEventListener('input', render);
+}
+
 load();
 </script>
 </body>
@@ -195,11 +259,9 @@ const server = createServer((req, res) => {
     return;
   }
   if (req.method === 'GET' && req.url === '/api/labs') {
-    try {
-      sendJson(res, 200, getLabs());
-    } catch (e) {
-      sendJson(res, 500, { error: String(e) });
-    }
+    getLabs()
+      .then((labs) => sendJson(res, 200, labs))
+      .catch((e) => sendJson(res, 500, { error: String(e) }));
     return;
   }
   if (req.method === 'POST' && req.url === '/api/review') {
