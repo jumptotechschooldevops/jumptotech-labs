@@ -37,7 +37,7 @@ task:
     Read /opt/audit/segmentation-notes.txt. Edit /etc/jumptotech/network-zones.conf in place. A true flag prevents all inter-zone connections in either direction for that zone. False permits connections only if the other side also permits them. Preserve every required path and prevent forbidden traffic. Explain whether the reverse of each flow is possible.
 
     Leave the original source evidence and reference notes unchanged.
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit, submit a separate note covering: the approved paths and prohibitions from segmentation-notes.txt, why each isolation flag you set does or does not allow the reverse direction of a flow, one plausible non-malicious reason the guest zone was left unisolated, your confidence, and the owner to notify. This lab's evidence has no log timestamps or record IDs to cite — do not invent any. Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
