@@ -38,9 +38,9 @@ task:
     **Case requirements and submission**
 
     Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
-    4624 means success and 4625 failure. Types 2, 3 and 10 mean local, network and remote interactive. Include both the failure and the following matching success. Identify the successful remote interactive event following a failure for the same user and host. Record the user, host and elapsed minutes from the failure.
+    4624 means success and 4625 failure. Types 2, 3 and 10 mean local, network and remote interactive. Include both the failure and the following matching success. Identify the successful remote interactive event following a failure for the same user and host. Record the user, host, the record ID of that matching success event and elapsed minutes from the failure.
 
-    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (USER, HOST, MINUTES) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (USER, HOST, MINUTES, SUCCESS_ID — the record ID of the matching success event) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
 
     Interview practice (instructor review) — What further evidence would distinguish a retry from unauthorized access? Cite one row and state one assumption.
 

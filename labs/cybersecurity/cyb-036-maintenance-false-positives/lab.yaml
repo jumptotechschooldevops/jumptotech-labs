@@ -38,7 +38,7 @@ task:
     **Case requirements and submission**
 
     Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
-    Extract alerts outside the change scope by host or time. Record the ID with the wrong host, the ID outside the window on the correct host and the count covered by the change.
+    Extract alerts outside the change scope by host, action or time. Record the ID with the wrong host, the ID outside the window on the correct host and the count covered by the change.
 
     Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (HOST_MISMATCH, LATE, COVERED) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
 

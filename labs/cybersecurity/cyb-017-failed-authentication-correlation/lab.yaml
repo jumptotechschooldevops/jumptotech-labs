@@ -34,7 +34,7 @@ task:
 
     **Case requirements and submission**
 
-    Compare webportal-auth.log and vpn-auth.log under /var/log/jumptotech. Record the shared source, account, affected services in first-observed order joined by a comma, and first failure in each log (HH:MM:SS UTC). A shared gateway may serve independent users. Explain two hypotheses and a way to distinguish them. Neither common intent nor identical passwords follow from these fields.
+    Compare webportal-auth.log and vpn-auth.log under /var/log/jumptotech. Record the shared source, account, affected services in first-observed order joined by a comma with no spaces, and first failure in each log (HH:MM:SS UTC). A shared gateway may serve independent users. Explain two hypotheses and a way to distinguish them. Neither common intent nor identical passwords follow from these fields.
 
     Complete /home/student/analysis/correlation-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
 

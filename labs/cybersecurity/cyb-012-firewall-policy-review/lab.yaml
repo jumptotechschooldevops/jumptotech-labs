@@ -20,14 +20,15 @@ task:
   summary: Predict and repair first-match decisions.
   description: >-
     Before editing /etc/jumptotech/firewall-rules.txt predict first-match results for TCP 443, UDP 25 and
-    TCP 5432 when a catch-all denial precedes the specific rules. Then permit only HTTPS on TCP 443,
-    database TCP 5432 and DNS UDP 53. End with a single default denial. Format each active row as ACTION
-    PROTOCOL PORT using ALLOW or DENY and all for a wildcard. Explain the effect of the original broad
-    allow.
+    TCP 5432 when a catch-all denial precedes the specific rules. This prediction step is not collected or
+    graded automatically — it is preparation for the interview explanation below. Then permit only HTTPS
+    on TCP 443, database TCP 5432 and DNS UDP 53. End with a single default denial. Format each active row
+    as ACTION PROTOCOL PORT using ALLOW or DENY and all for a wildcard.
 
 
-    The automatic grade covers only the stated local configuration. Explain the decision separately for
-    interview feedback.
+    The automatic grade covers only the final contents of /etc/jumptotech/firewall-rules.txt. For interview
+    feedback, explain your first-match predictions and the effect of the original broad allow separately
+    to the instructor — this part is not checked by the automated grader.
 setup:
   seed_scripts:
     - setup/seed.sh

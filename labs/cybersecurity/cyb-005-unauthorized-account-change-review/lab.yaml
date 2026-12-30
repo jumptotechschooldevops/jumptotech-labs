@@ -35,7 +35,7 @@ task:
 
     **Case requirements and submission**
 
-    Compare /opt/audit/baseline-accounts.txt to the live accounts. The list covers the local lab identities and every permitted UID-zero account, not all OS services. Find an unapproved UID-zero account. Preserve it, lock its password and switch its shell to /usr/sbin/nologin. The technical check covers the account, shell and report only. PASSWORD LOCK NOT VERIFIED automatically. Show sudo passwd -S for that name to the instructor and confirm L. Do not read password data. Discuss remaining sessions and other entry paths.
+    Compare /opt/audit/baseline-accounts.txt to the live accounts. The list covers the local lab identities and every permitted UID-zero account, not all OS services. Find an unapproved UID-zero account. Preserve it, lock its password with `sudo usermod -L <name>` and switch its shell to /usr/sbin/nologin with `sudo usermod -s /usr/sbin/nologin <name>`. The technical check covers the account, shell and report only. PASSWORD LOCK NOT VERIFIED automatically. Show sudo passwd -S for that name to the instructor and confirm L. Do not read password data. Discuss remaining sessions and other entry paths.
 
     Complete /home/student/findings/account-review.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
 
