@@ -1,0 +1,15 @@
+# Local-only template for serving instructor-only Cybersecurity materials
+# (JTT-CYBERSECURITY-INSTRUCTOR-PROTECTION-002). Not loaded automatically —
+# copy to docker-compose.override.yml (gitignored) to activate on this
+# machine. Never apply the equivalent of this file to a production stack
+# by baking the source directory into an image; mount it read-only from
+# wherever CYBER_INSTRUCTOR_DIR actually lives on that host instead.
+services:
+  api:
+    environment:
+      CYBER_INSTRUCTOR_DIR: /etc/jtt/instructor-materials/cybersecurity
+    volumes:
+      - type: bind
+        source: ./instructor-protected/cybersecurity
+        target: /etc/jtt/instructor-materials/cybersecurity
+        read_only: true

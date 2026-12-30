@@ -1,0 +1,133 @@
+id: CYB-024
+slug: cyb-024-patch-verification
+title: Patch verification
+track: cybersecurity
+topic: windows-security
+difficulty: intermediate
+level: practice
+duration_minutes: 20
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-023
+story: Simulation at fictional North Quay. Interpret Windows event exports, permission decisions and
+  patch inventories. This Linux sandbox contains synthetic text exports only. No live Windows, Active
+  Directory, SIEM or KQL service is connected.
+objectives:
+  - Reconcile an exposure report against installed builds
+  - Preserve source records supporting the decision
+  - Explain the decision and its limitations in an interview
+  - Separate remediation evidence from obsolete exposure findings
+task:
+  summary: Simulation — Reconcile an exposure report against installed builds.
+  description: |-
+    **Before you start** — Compare installed builds against a minimum security baseline.
+
+    **Workplace role** — You are reviewing an exported Windows case for the endpoint operations team.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Join exposure entries with the appropriate installed-build evidence.
+    3. Check applicability and describe which gaps still need work.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Separate remediation evidence from obsolete exposure findings.
+
+    **Case requirements and submission**
+
+    Work in `/home/student/case`. Inspect `events.txt` with cat or grep. Times are UTC unless marked otherwise.
+    Extract each host below the minimum. Prioritize public exposure among those hosts. Record the priority host, how many builds it trails the minimum and the total outdated host count.
+
+    Copy the selected lines verbatim into `selection.txt` in source order, once each, without added line numbers. Fill `report.txt` using the original fields (HOST, GAP, COUNT) with exact spelling from the export and bare numbers for counts. Edit the existing files in place.
+
+    Interview practice (instructor review) — What evidence would you request before closing a patch ticket? Cite one row and state one assumption.
+
+    Break exposure ties by largest build gap. A gap is not a severity rating. Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/case/events.txt
+      label: Case file present — events.txt
+    - type: file_exists
+      path: /home/student/case/selection.txt
+      label: Case file present — selection.txt
+    - type: file_exists
+      path: /home/student/case/report.txt
+      label: Case file present — report.txt
+requirements:
+  - type: file_content
+    path: /home/student/case/selection.txt
+    equals: |-
+      V1 ledger build=108 minimum=110 exposure=internal
+      V3 portal build=107 minimum=110 exposure=public
+    label: The extract contains the supporting records in source order
+    comparison: record_lines
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: HOST
+    equals: portal
+    label: Verify the report field for host
+    allowed_keys:
+      - HOST
+      - GAP
+      - COUNT
+      - TRANSFER
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: GAP
+    equals: "3"
+    label: Verify the report field for gap
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: COUNT
+    equals: "2"
+    label: Verify the report field for count
+  - type: file_content
+    path: /home/student/case/events.txt
+    equals: |
+      V1 ledger build=108 minimum=110 exposure=internal
+      V2 kiosk build=112 minimum=110 exposure=public
+      V3 portal build=107 minimum=110 exposure=public
+      V4 mail build=110 minimum=110 exposure=public
+    comparison: verbatim
+    label: Original source records retained
+  - type: file_content
+    path: /home/student/case/transfer.txt
+    equals: >
+      Two public hosts have equal exposure and minimum build 210. A runs 207, B runs 205. Break ties by
+      larger gap. Give host and gap. Gap is not business severity.
+    comparison: verbatim
+    label: Independent case retained
+  - type: file_key_value
+    path: /home/student/case/report.txt
+    key: TRANSFER
+    equals: B,5
+    label: Review the transfer response
+hints:
+  - level: 1
+    text: 'Start with the evidence: Join exposure entries with the appropriate installed-build evidence.'
+  - level: 2
+    text: 'Cross-check before you submit: Check applicability and describe which gaps still need work.'
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Assuming the latest scanner result outranks every
+      install record ignores timing and applicability.
+references:
+  - title: NIST Cybersecurity Framework 2.0
+    url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final
+  - title: "NIST SP 800-40 Rev. 4 — Guide to Enterprise Patch Management Planning"
+    url: https://csrc.nist.gov/pubs/sp/800/40/r4/final
+skills:
+  - security.windows-security
+  - security.windows-security.patch-verification
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations

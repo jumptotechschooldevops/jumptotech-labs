@@ -1,0 +1,119 @@
+id: CYB-004
+slug: cyb-004-file-permission-investigation
+title: File Permission Investigation
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 25
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-001
+story: Simulation at fictional JumpToTech Bank. CYB-001 gave you three files to check by name; this one
+  gives you a whole directory tree and no name at all — you have to search for the one file that does
+  not belong, the same reading-the-mode skill at a larger scale. The duty analyst has requested a
+  documented review. Work only on the local synthetic training data.
+objectives:
+  - Repair excess write access while preserving group read access
+  - Demonstrate a minimal permission change that preserves the approved reader group
+task:
+  summary: Repair excess write access while preserving group read access.
+  description: |-
+    **Before you start** — Convert symbolic Unix permission bits to octal and explain owner, group and other.
+
+    **Workplace role** — You are the analyst receiving an access or risk review in the service desk queue.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Inspect current access, content and ownership before changing the named object.
+    3. Verify the intended group access and confirm that the original object is intact.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Demonstrate a minimal permission change that preserves the approved reader group.
+
+    **Case requirements and submission**
+
+    Inspect /srv/webapp. Distinguish write access for others from public read access. For example 644 lets others read but not write. Find the sensitive world-writable configuration. Report the path relative to the app root and original three-digit mode. Preserve the original student-owned regular file and contents. Restrict it to owner read/write and group read only. Explain why the service group needs read access.
+
+    Complete /home/student/analysis/permission-audit.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Technical pass only. For instructor credit, submit a separate note covering: the sensitive file's relative path and original mode, why the service group still needs read access after your fix, one plausible non-malicious explanation for the misconfiguration, your confidence, and the owner to notify. This lab's evidence has no log timestamps or record IDs to cite — do not invent any. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: directory_exists
+      path: /srv/webapp
+      label: The webapp tree is present
+    - type: file_mode
+      path: /srv/webapp/config/database-credentials.conf
+      mode: "666"
+      label: The planted finding starts world-writable (baseline)
+requirements:
+  - type: file_mode
+    path: /srv/webapp/config/database-credentials.conf
+    mode: "640"
+    label: The sensitive file's permission is fixed to 640
+    special_bits: exact
+  - type: file_key_value
+    path: /home/student/analysis/permission-audit.txt
+    key: SENSITIVE_FILE
+    equals: config/database-credentials.conf
+    label: The sensitive file's relative path is recorded correctly
+    allowed_keys:
+      - SENSITIVE_FILE
+      - ORIGINAL_MODE
+  - type: file_key_value
+    path: /home/student/analysis/permission-audit.txt
+    key: ORIGINAL_MODE
+    equals: "666"
+    label: The file's original mode is recorded correctly
+  - type: file_content
+    path: /srv/webapp/config/database-credentials.conf
+    equals: |
+      db_host=db-internal.jumptotech.local
+      db_user=webapp
+      db_password=changeme-2026
+    comparison: verbatim
+    label: Original regular file and full contents retained
+  - type: file_owner
+    path: /srv/webapp/config/database-credentials.conf
+    owner: student
+    label: Original lab custodian retained
+  - type: file_group
+    path: /srv/webapp/config/database-credentials.conf
+    group: student
+    label: Original lab group retained
+hints:
+  - level: 1
+    text: >-
+      Start with the evidence: Inspect current access, content and ownership before changing the named
+      object.
+  - level: 2
+    text: >-
+      Cross-check before you submit: Verify the intended group access and confirm that the original
+      object is intact.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Taking away group read or recreating the file
+      breaks the stated business requirement.
+references:
+  - title: find(1) — Linux manual page
+    url: https://man7.org/linux/man-pages/man1/find.1.html
+  - title: "CWE-732: Incorrect Permission Assignment for Critical Resource"
+    url: https://cwe.mitre.org/data/definitions/732.html
+skills:
+  - security.permissions.harden
+  - linux.files.search
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - general-security-concepts
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - security-principles

@@ -1,0 +1,585 @@
+# The Cybersecurity Analyst learning path — a second, non-flagship path.
+#
+# This is the intended, recommended sequence for a student preparing for an
+# entry-level Cybersecurity Analyst / SOC Analyst Tier 1 role, or studying for
+# CompTIA Security+, ISC2 CC or Microsoft SC-200. It reuses the existing
+# Linux and Networking labs for the command-line and protocol foundations
+# every security analyst needs, then walks through the twelve Cybersecurity
+# track modules in order.
+#
+# This path is not the flagship path (`devops-engineer` is — see
+# catalog-validation.ts's FLAGSHIP_LEARNING_PATH_ID) and does not need to
+# place every catalog lab: it places the labs relevant to this specific
+# career outcome, in the order a beginner should meet them. The Cybersecurity
+# track's labs are also placed in the DevOps Engineer path (as an optional
+# stage), which is a platform-wide rule, not a statement that this is a
+# DevOps specialism.
+#
+# See docs/cybersecurity-expansion/05-cybersecurity-architecture.md.
+
+id: cybersecurity-analyst
+title: Cybersecurity Analyst
+summary: >-
+  From the Linux and networking fundamentals every analyst needs, through risk
+  identification, Linux and network hardening, to identity review, SIEM analysis and incident response —
+  the skills an entry-level Security Analyst or SOC Analyst Tier 1 uses every day.
+audience: >-
+  Beginners preparing for an entry-level Cybersecurity Analyst, SOC Analyst Tier 1,
+  or Security Operations Analyst role, and anyone studying for CompTIA Security+,
+  ISC2 CC, or Microsoft SC-200. Some comfort with a Linux command line is helpful
+  but not assumed — the first stage builds it from scratch.
+outcomes:
+  - Audit access decisions and interpret cloud records in synthetic cases
+  - Escalate incidents and hand over an unresolved shift with evidence
+  - Operate confidently on a Linux server from the command line
+  - Read and reason about IP addressing, protocol layers, and connection state
+  - Identify common security risks in file permissions, accounts, and configuration
+  - Harden SSH, sudo policy, and Linux account management against real findings
+  - Classify and triage network traffic, firewall policy, and DNS evidence
+  - Investigate, correlate, and contain a security incident from log evidence alone
+  - Trace directory access and interpret KQL results using simulated exports
+  - Prioritize a mixed queue of alerts and produce an incident report a Tier 2 analyst can act on
+
+stages:
+  # ---------------------------------------------------------------------------
+  - id: linux-foundations
+    title: Linux Foundations
+    summary: >-
+      The command-line skills every later investigation assumes — files, permissions,
+      accounts, and processes on a real Linux sandbox.
+    why: >-
+      Every security investigation on this path happens from a shell. Before reading
+      a log or fixing a permission for real, you need to be fast and certain with the
+      basics these labs teach.
+    objectives:
+      - Navigate a filesystem and manage files and directories from the shell
+      - Read and set exact file permissions
+      - Create and inspect user and group accounts
+      - Find, inspect, and signal a running process
+    skills:
+      - linux.filesystem
+      - linux.permissions
+      - linux.users-groups
+      - linux.processes
+    labs:
+      - lab: LINUX-001
+        skills: [linux.filesystem]
+        why: Creating, moving, and organizing files from the shell — the baseline for every later lab.
+      - lab: LINUX-002
+        skills: [linux.permissions]
+        why: Reading and setting exact permission bits, the skill every risk lab in this path depends on.
+      - lab: LINUX-003
+        skills: [linux.users-groups]
+        why: Creating accounts and groups, and reasoning about shared access — needed before account-review labs make sense.
+      - lab: LINUX-004
+        skills: [linux.processes]
+        why: Finding a process by name and signaling it — needed before process-investigation labs make sense.
+
+  # ---------------------------------------------------------------------------
+  - id: networking-foundations
+    title: Networking Foundations
+    summary: >-
+      Addressing, protocol layers, listening sockets, and log investigation — the
+      networking vocabulary every network-security and log-analysis lab assumes.
+    why: >-
+      You cannot classify traffic, review a firewall policy, or investigate a DNS log
+      without first knowing what a port, a layer, and a listening socket actually are.
+    objectives:
+      - Read subnets, host ranges, and address classification
+      - Tell a DNS failure apart from a connection refusal apart from a routing failure
+      - List listening sockets and identify which port a service holds
+      - Search and filter a log file for one specific piece of evidence
+    prerequisites:
+      - stage: linux-foundations
+        kind: recommended
+    skills:
+      - networking.ip-addressing
+      - networking.layers
+      - networking.ports
+      - linux.logs
+    labs:
+      - lab: NET-002
+        skills: [networking.ip-addressing]
+        why: CIDR, subnet masks, and public/private classification — the vocabulary every later network-security lab uses.
+      - lab: NET-003
+        skills: [networking.layers]
+        why: Tells an application-layer refusal apart from a network failure — the same reasoning an incident triage lab needs.
+      - lab: NET-004
+        skills: [networking.layers]
+        why: How a packet finds a neighbour at the link layer — required before NET-005, and useful context for later traffic-classification work.
+      - lab: NET-005
+        skills: [networking.layers]
+        why: Why one destination is reachable and another is not — required before the socket-inventory lab below.
+      - lab: NET-006
+        skills: [networking.ports]
+        why: Builds a full socket inventory by protocol, port, bind address, and state.
+      - lab: LINUX-005
+        skills: [networking.ports]
+        why: Managing services — required before LINUX-006, and the operational skill behind "stop the service, not just the symptom."
+      - lab: LINUX-006
+        skills: [networking.ports]
+        why: Reads a host's own interfaces, addresses, and listening ports directly, from the box being investigated.
+      - lab: LINUX-007
+        skills: [linux.logs]
+        why: Searches a log for one specific fact and records it as evidence — the exact pattern every Cybersecurity track log lab repeats.
+
+  # ---------------------------------------------------------------------------
+  - id: security-fundamentals
+    title: Security Fundamentals
+    summary: >-
+      Risk identification, the CIA triad, login-event analysis, permission investigation,
+      and account-change review — the first module of the Cybersecurity track.
+    why: >-
+      Before investigating a real incident, an analyst needs the fundamentals that let
+      them recognise one: what counts as a risk, which triad element an incident breaks,
+      and how to tell a normal account from a rogue one.
+    objectives:
+      - Identify and remediate common permission-based security risks
+      - Classify a real incident against Confidentiality, Integrity, and Availability
+      - Investigate a possible compromise in an authentication log
+      - Search a directory tree for a dangerous permission among many normal ones
+      - Compare a live account list against a trusted baseline
+    prerequisites:
+      - stage: linux-foundations
+        kind: required
+      - stage: networking-foundations
+        kind: required
+    skills:
+      - security.fundamentals
+    labs:
+      - lab: CYB-001
+        skills: [security.fundamentals]
+        why: Repair exposure without destroying original evidence.
+      - lab: CYB-002
+        skills: [security.fundamentals]
+        why: Classify CIA impact and discuss a mixed incident.
+      - lab: CYB-003
+        skills: [security.fundamentals]
+        why: Investigate login failures followed by success and explain the confidence limit.
+      - lab: CYB-004
+        skills: [security.fundamentals]
+        why: Compare file permissions with intended service access.
+      - lab: CYB-005
+        skills: [security.fundamentals]
+        why: Review privileged identities and verify password state separately.
+
+  # ---------------------------------------------------------------------------
+  - id: linux-security
+    title: Linux Security
+    summary: >-
+      SSH hardening, sudo policy, process investigation, and a multi-stage Linux
+      incident capstone — the second module of the Cybersecurity track.
+    why: >-
+      Most SOC Tier 1 findings on Linux hosts are one of these four: a weak auth log
+      pattern, a risky SSH default, an unexpected process, or too much sudo access.
+    objectives:
+      - Distinguish possible spraying from a single-account brute force
+      - Harden an sshd_config against real penetration-test findings
+      - Find and terminate an unexpected process before documenting it
+      - Restrict a sudoers grant to exactly the command a service account needs
+      - Trace an incident from initial access through to removed persistence
+    prerequisites:
+      - stage: security-fundamentals
+        kind: required
+    skills:
+      - security.linux-hardening
+    labs:
+      - lab: CYB-006
+        skills: [security.linux-hardening]
+        why: Analyze a possible spray pattern and compare benign explanations.
+      - lab: CYB-007
+        skills: [security.linux-hardening]
+        why: Evaluate global SSH controls in a limited configuration grammar.
+      - lab: CYB-008
+        skills: [security.linux-hardening]
+        why: Document and stop a synthetic process.
+      - lab: CYB-009
+        skills: [security.linux-hardening]
+        why: Restrict a staged grant and independently validate its syntax.
+      - lab: CYB-010
+        skills: [security.linux-hardening]
+        why: Preserve approved jobs and keys while removing unauthorized changes.
+
+  # ---------------------------------------------------------------------------
+  - id: network-security
+    title: Network Security
+    summary: >-
+      Traffic classification, firewall policy, DNS investigation, segmentation, and
+      a network-incident triage capstone — the third module of the Cybersecurity track.
+    why: >-
+      Network evidence tells a different part of the story than host evidence does —
+      which protocols are in use, which policy actually governs traffic, and which
+      source is probing before it breaches.
+    objectives:
+      - Classify network traffic by service and flag an insecure legacy protocol
+      - Rewrite a firewall policy to deny by default
+      - Recognise a DNS beaconing pattern by its regularity
+      - Apply least-access reasoning to network segmentation
+      - Correlate a port scan with a subsequent filter decision and apply a stated triage rule
+    prerequisites:
+      - stage: networking-foundations
+        kind: required
+      - stage: security-fundamentals
+        kind: required
+    skills:
+      - security.network-defense
+    labs:
+      - lab: CYB-011
+        skills: [security.network-defense]
+        why: Infer likely services from a flow inventory.
+      - lab: CYB-012
+        skills: [security.network-defense]
+        why: Trace permitted and denied traffic through ordered rules.
+      - lab: CYB-013
+        skills: [security.network-defense]
+        why: Compare two periodic query patterns against the approved feed.
+      - lab: CYB-014
+        skills: [security.network-defense]
+        why: Evaluate allowed paths in both directions.
+      - lab: CYB-015
+        skills: [security.network-defense]
+        why: Correlate scan and filter decisions without claiming a completed session.
+
+  # ---------------------------------------------------------------------------
+  - id: soc-operations
+    title: SOC Operations
+    summary: >-
+      Alert prioritization, cross-system correlation, phishing investigation, timeline
+      reconstruction, and a full first-shift capstone — the fourth and final module.
+    why: >-
+      This is the job itself: a queue of alerts that are not equally urgent, evidence
+      spread across systems that only means something once correlated, and a shift
+      that ends with an active threat actually stopped, not just described.
+    objectives:
+      - Prioritize a mixed alert queue by a stated rule rather than by instinct
+      - Correlate authentication events across two systems into one incident
+      - Unmask a phishing email's real sender and link destination, then contain it
+      - Reconstruct an attack timeline from evidence spread across multiple sources
+      - Triage, remediate, and report on a simulated incident end to end
+    prerequisites:
+      - stage: linux-security
+        kind: required
+      - stage: network-security
+        kind: required
+    skills:
+      - security.soc-operations
+    labs:
+      - lab: CYB-016
+        skills: [security.soc-operations]
+        why: Compare observed impact across candidates.
+      - lab: CYB-017
+        skills: [security.soc-operations]
+        why: Correlate failures and evaluate a shared-gateway alternative.
+      - lab: CYB-018
+        skills: [security.soc-operations]
+        why: Assess display name and address evidence and preserve the entire message.
+      - lab: CYB-019
+        skills: [security.soc-operations]
+        why: Bind each stage to an observed timestamp and source.
+      - lab: CYB-020
+        skills: [security.soc-operations]
+        why: Justify priority and evaluate destination-specific outbound policy behavior.
+
+  - id: windows-security
+    title: Windows security fundamentals
+    summary: Interpret Windows event exports, permission decisions and patch inventories.
+    why: Interpret Windows event exports, permission decisions and patch inventories. Use fictional
+      North Quay records in a Linux shell simulation.
+    objectives:
+      - Distinguish an interactive remote session from a network access event
+      - Join a privilege event to the correct logon on one endpoint
+      - Calculate effective access for a simplified Windows folder ACL
+      - Reconcile an exposure report against installed builds
+      - Compare a Windows audit policy export with a control baseline
+    prerequisites:
+      - stage: soc-operations
+        kind: required
+    skills:
+      - security.windows-security
+    labs:
+      - lab: CYB-021
+        skills:
+          - security.windows-security
+        why: Distinguish an interactive remote session from a network access event.
+      - lab: CYB-022
+        skills:
+          - security.windows-security
+        why: Join a privilege event to the correct logon on one endpoint.
+      - lab: CYB-023
+        skills:
+          - security.windows-security
+        why: Calculate effective access for a simplified Windows folder ACL.
+      - lab: CYB-024
+        skills:
+          - security.windows-security
+        why: Reconcile an exposure report against installed builds.
+      - lab: CYB-025
+        skills:
+          - security.windows-security
+        why: Compare a Windows audit policy export with a control baseline.
+
+  - id: directory-access
+    title: Active Directory and IAM
+    summary: Trace nested groups, audit role changes and review identity controls.
+    why: Trace nested groups, audit role changes and review identity controls. Use fictional North
+      Quay records in a Linux shell simulation.
+    objectives:
+      - Trace inherited access through a directory group graph
+      - Reconcile a privileged group addition with change approvals
+      - Apply a stale identity control with documented exemptions
+      - Choose a role that satisfies a work order without surplus permissions
+      - Evaluate a simplified MFA rule and its exception register
+    prerequisites:
+      - stage: windows-security
+        kind: required
+    skills:
+      - security.directory-access
+    labs:
+      - lab: CYB-026
+        skills:
+          - security.directory-access
+        why: Trace inherited access through a directory group graph.
+      - lab: CYB-027
+        skills:
+          - security.directory-access
+        why: Reconcile a privileged group addition with change approvals.
+      - lab: CYB-028
+        skills:
+          - security.directory-access
+        why: Apply a stale identity control with documented exemptions.
+      - lab: CYB-029
+        skills:
+          - security.directory-access
+        why: Choose a role that satisfies a work order without surplus permissions.
+      - lab: CYB-030
+        skills:
+          - security.directory-access
+        why: Evaluate a simplified MFA rule and its exception register.
+
+  - id: siem-analysis
+    title: SIEM and KQL interpretation
+    summary: Reconcile ingestion, apply query operators and correlate security events.
+    why: Reconcile ingestion, apply query operators and correlate security events. Use fictional
+      North Quay records in a Linux shell simulation.
+    objectives:
+      - Separate forwarding delay from missing records
+      - Interpret where and project against a small sign-in export
+      - Compute an alert threshold after grouping by user
+      - Distinguish matching pairs from distinct endpoints
+      - Connect VPN, endpoint and application activity across clock offsets
+    prerequisites:
+      - stage: directory-access
+        kind: required
+    skills:
+      - security.siem-analysis
+    labs:
+      - lab: CYB-031
+        skills:
+          - security.siem-analysis
+        why: Separate forwarding delay from missing records.
+      - lab: CYB-032
+        skills:
+          - security.siem-analysis
+        why: Interpret where and project against a small sign-in export.
+      - lab: CYB-033
+        skills:
+          - security.siem-analysis
+        why: Compute an alert threshold after grouping by user.
+      - lab: CYB-034
+        skills:
+          - security.siem-analysis
+        why: Distinguish matching pairs from distinct endpoints.
+      - lab: CYB-035
+        skills:
+          - security.siem-analysis
+        why: Connect VPN, endpoint and application activity across clock offsets.
+
+  - id: incident-response
+    title: Alert investigation and incident response
+    summary: Scope impact, preserve evidence and plan containment and recovery.
+    why: Scope impact, preserve evidence and plan containment and recovery. Use fictional North
+      Quay records in a Linux shell simulation.
+    objectives:
+      - Validate alert scope against an approved maintenance window
+      - Separate confirmed impact from blocked activity
+      - Identify the first break in a custody trail
+      - Choose a reversible response under a service continuity constraint
+      - Build a recovery decision from patch, telemetry and approval records
+    prerequisites:
+      - stage: siem-analysis
+        kind: required
+    skills:
+      - security.incident-response
+    labs:
+      - lab: CYB-036
+        skills:
+          - security.incident-response
+        why: Validate alert scope against an approved maintenance window.
+      - lab: CYB-037
+        skills:
+          - security.incident-response
+        why: Separate confirmed impact from blocked activity.
+      - lab: CYB-038
+        skills:
+          - security.incident-response
+        why: Identify the first break in a custody trail.
+      - lab: CYB-039
+        skills:
+          - security.incident-response
+        why: Choose a reversible response under a service continuity constraint.
+      - lab: CYB-040
+        skills:
+          - security.incident-response
+        why: Build a recovery decision from patch, telemetry and approval records.
+
+  - id: identity-governance
+    title: Identity governance
+    summary: Reconcile employment, delegated access and session records against approval limits.
+    why: A Tier 1 analyst must decide what the records establish, what remains uncertain and who
+      owns the next action.
+    objectives:
+      - Reconcile role changes with temporary exceptions
+      - Find segregation-of-duties conflicts across two systems
+      - Link a disputed enrollment to subsequent session use
+      - Prioritize an ownerless credential without breaking dependencies
+      - Identify residual access after termination
+    prerequisites:
+      - stage: incident-response
+        kind: required
+    skills:
+      - security.identity-governance
+    labs:
+      - lab: CYB-041
+        skills:
+          - security.identity-governance
+        why: Reconcile role changes with temporary exceptions.
+      - lab: CYB-042
+        skills:
+          - security.identity-governance
+        why: Find segregation-of-duties conflicts across two systems.
+      - lab: CYB-043
+        skills:
+          - security.identity-governance
+        why: Link a disputed enrollment to subsequent session use.
+      - lab: CYB-044
+        skills:
+          - security.identity-governance
+        why: Prioritize an ownerless credential without breaking dependencies.
+      - lab: CYB-045
+        skills:
+          - security.identity-governance
+        why: Identify residual access after termination.
+
+  - id: cloud-audit
+    title: Cloud security investigations
+    summary: Trace fictional cloud activity and distinguish exposure from demonstrated impact.
+    why: A Tier 1 analyst must decide what the records establish, what remains uncertain and who
+      owns the next action.
+    objectives:
+      - Trace a simulated role session to its initiating identity
+      - Evaluate public access controls with access logs
+      - Evaluate the union of attached network permissions
+      - Determine effective rights under a simplified explicit-deny policy
+      - Correlate an unapproved read with transfer telemetry
+    prerequisites:
+      - stage: identity-governance
+        kind: required
+    skills:
+      - security.cloud-audit
+    labs:
+      - lab: CYB-046
+        skills:
+          - security.cloud-audit
+        why: Trace a simulated role session to its initiating identity.
+      - lab: CYB-047
+        skills:
+          - security.cloud-audit
+        why: Evaluate public access controls with access logs.
+      - lab: CYB-048
+        skills:
+          - security.cloud-audit
+        why: Evaluate the union of attached network permissions.
+      - lab: CYB-049
+        skills:
+          - security.cloud-audit
+        why: Determine effective rights under a simplified explicit-deny policy.
+      - lab: CYB-050
+        skills:
+          - security.cloud-audit
+        why: Correlate an unapproved read with transfer telemetry.
+
+  - id: response-decisions
+    title: Incident response decisions
+    summary: Assess scope, evidence quality and notification deadlines before taking action.
+    why: A Tier 1 analyst must decide what the records establish, what remains uncertain and who
+      owns the next action.
+    objectives:
+      - Use business impact and duration to assign severity
+      - Scope mailbox delivery and user interaction without opening links
+      - Follow process ancestry and compare deployment scope
+      - Normalize timestamps and deduplicate event IDs
+      - Calculate escalation deadlines and route unacknowledged cases
+    prerequisites:
+      - stage: cloud-audit
+        kind: required
+    skills:
+      - security.response-decisions
+    labs:
+      - lab: CYB-051
+        skills:
+          - security.response-decisions
+        why: Use business impact and duration to assign severity.
+      - lab: CYB-052
+        skills:
+          - security.response-decisions
+        why: Scope mailbox delivery and user interaction without opening links.
+      - lab: CYB-053
+        skills:
+          - security.response-decisions
+        why: Follow process ancestry and compare deployment scope.
+      - lab: CYB-054
+        skills:
+          - security.response-decisions
+        why: Normalize timestamps and deduplicate event IDs.
+      - lab: CYB-055
+        skills:
+          - security.response-decisions
+        why: Calculate escalation deadlines and route unacknowledged cases.
+
+  - id: soc-practicum
+    title: SOC interview practicum
+    summary: Defend decisions, explain uncertainty and hand off an investigation under time pressure.
+    why: A Tier 1 analyst must decide what the records establish, what remains uncertain and who
+      owns the next action.
+    objectives:
+      - Reconcile negative findings with missing telemetry
+      - Distinguish duplicate ingestion from recurrence
+      - Test attribution using competing session evidence
+      - Distinguish stale inventory from a failed remediation
+      - Prioritize a mixed queue and defend an evidence-based escalation
+    prerequisites:
+      - stage: response-decisions
+        kind: required
+    skills:
+      - security.soc-practicum
+    labs:
+      - lab: CYB-056
+        skills:
+          - security.soc-practicum
+        why: Reconcile negative findings with missing telemetry.
+      - lab: CYB-057
+        skills:
+          - security.soc-practicum
+        why: Distinguish duplicate ingestion from recurrence.
+      - lab: CYB-058
+        skills:
+          - security.soc-practicum
+        why: Test attribution using competing session evidence.
+      - lab: CYB-059
+        skills:
+          - security.soc-practicum
+        why: Distinguish stale inventory from a failed remediation.
+      - lab: CYB-060
+        skills:
+          - security.soc-practicum
+        why: Prioritize a mixed queue and defend an evidence-based escalation.

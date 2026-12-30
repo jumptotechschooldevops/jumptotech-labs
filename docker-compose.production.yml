@@ -139,8 +139,29 @@ services:
       # certificate must name this origin's host, and compose refuses to start
       # either service without it.
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN to the https origin students use - docs/runbooks/production-tls.md}
+      # Cybersecurity instructor-only answer keys (JTT-CYBERSECURITY-INSTRUCTOR-PROTECTION-002).
+      # docker-compose.yml already declares this key (defaulting to empty, which
+      # apps/api/src/cyberMaterials.ts treats as "feature disabled, fail closed")
+      # and compose merges environment maps across files — so this does not need
+      # to repeat that default, only pin the in-container path the volume below
+      # actually mounts to, the same relationship PUBLIC_ORIGIN has to the web
+      # TLS mount above.
+      CYBER_INSTRUCTOR_DIR: /etc/jtt/instructor-materials/cybersecurity
     # Operator access to :4000 is a `docker compose exec`, not a port.
     ports: !reset []
+    volumes:
+      # Real host path for the instructor-only materials, never this repo's own
+      # ./instructor-protected/cybersecurity (that is the dev-only convention in
+      # docker-compose.override.yml.example and is explicitly warned against for
+      # production there). Unset, this mounts an empty placeholder and the API's
+      # own absolute-path check keeps the feature disabled — it does not fail
+      # the whole stack to start.
+      - type: bind
+        source: ${CYBER_INSTRUCTOR_HOST_DIR:-./infrastructure/docker/cyber-instructor-materials-disabled}
+        target: /etc/jtt/instructor-materials/cybersecurity
+        read_only: true
+        bind:
+          create_host_path: false
 
   terminal:
     restart: on-failure:5

@@ -1,0 +1,127 @@
+id: CYB-011
+slug: cyb-011-network-traffic-classification
+title: Network Traffic Classification
+track: cybersecurity
+topic: network-security
+difficulty: beginner
+level: practice
+duration_minutes: 25
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-002
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Classify likely service risk from a traffic inventory
+  - Separate likely cleartext service exposure from certainty about what data crossed the network
+task:
+  summary: Classify likely service risk from a traffic inventory.
+  description: |-
+    **Before you start** — Read source/destination, transport ports and service mappings.
+
+    **Workplace role** — You are the security reviewer checking a network work order against the service owner’s requirements.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Compare each relevant flow with the service inventory and mark uncertain classifications.
+    3. Count only the records matching your classification and cite the source.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Separate likely cleartext service exposure from certainty about what data crossed the network.
+
+    **Case requirements and submission**
+
+    Review /var/log/jumptotech/connections.log. Identify the conventional unencrypted interactive terminal service, its destination port and number of matching flows. Use a local services reference. Explain why a port alone does not identify application contents. On a second sample with ports 22, 80 and 23, distinguish encrypted remote administration from web traffic.
+
+    Complete /home/student/analysis/traffic-classification.txt in place, one KEY=value per line. Use exact identifiers from the evidence. Use ~/analysis/services.txt as your reference. Use lowercase names.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /var/log/jumptotech/connections.log
+      label: The connection log is present
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/traffic-classification.txt
+    key: INSECURE_PROTOCOL_NAME
+    equals: telnet
+    ignore_case: true
+    label: The insecure protocol is identified correctly
+    allowed_keys:
+      - INSECURE_PROTOCOL_NAME
+      - INSECURE_PROTOCOL_PORT
+      - FLOW_COUNT
+  - type: file_key_value
+    path: /home/student/analysis/traffic-classification.txt
+    key: INSECURE_PROTOCOL_PORT
+    equals: "23"
+    label: The insecure protocol's port is identified correctly
+  - type: file_key_value
+    path: /home/student/analysis/traffic-classification.txt
+    key: FLOW_COUNT
+    equals: "4"
+    label: The number of flows on the insecure port is correct
+  - type: file_content
+    path: /var/log/jumptotech/connections.log
+    comparison: verbatim
+    equals: |
+      2026-11-10T09:01:02+00:00 src=10.20.1.11 dst=10.20.2.5 dst_port=22
+      2026-11-10T09:01:05+00:00 src=10.20.1.12 dst=10.20.2.6 dst_port=80
+      2026-11-10T09:01:09+00:00 src=10.20.1.13 dst=10.20.2.7 dst_port=443
+      2026-11-10T09:01:14+00:00 src=10.20.1.14 dst=10.20.2.8 dst_port=443
+      2026-11-10T09:01:20+00:00 src=10.20.1.15 dst=10.20.2.9 dst_port=3389
+      2026-11-10T09:01:25+00:00 src=10.20.1.16 dst=10.20.2.10 dst_port=80
+      2026-11-10T09:01:31+00:00 src=10.20.1.17 dst=10.20.2.11 dst_port=23
+      2026-11-10T09:01:40+00:00 src=10.20.1.17 dst=10.20.2.11 dst_port=23
+      2026-11-10T09:01:48+00:00 src=10.20.1.18 dst=10.20.2.12 dst_port=443
+      2026-11-10T09:02:03+00:00 src=10.20.1.19 dst=10.20.2.13 dst_port=22
+      2026-11-10T09:02:11+00:00 src=10.20.1.20 dst=10.20.2.11 dst_port=23
+      2026-11-10T09:02:22+00:00 src=10.20.1.20 dst=10.20.2.11 dst_port=23
+      2026-11-10T09:02:30+00:00 src=10.20.1.21 dst=10.20.2.14 dst_port=80
+    label: Preserve the complete original connections.log
+  - type: file_content
+    path: /home/student/analysis/services.txt
+    comparison: verbatim
+    equals: |
+      22 ssh encrypted shell
+      23 telnet cleartext terminal
+      80 http plain web
+      443 https encrypted web
+    label: Preserve the complete original services.txt
+hints:
+  - level: 1
+    text: >-
+      Start with the evidence: Compare each relevant flow with the service inventory and mark uncertain
+      classifications.
+  - level: 2
+    text: >-
+      Cross-check before you submit: Count only the records matching your classification and cite the
+      source.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Treating a port number as proof of payload
+      content overstates the evidence.
+references:
+  - title: IANA Service Name and Transport Protocol Port Number Registry
+    url: https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml
+  - title: "CWE-319: Cleartext Transmission of Sensitive Information"
+    url: https://cwe.mitre.org/data/definitions/319.html
+skills:
+  - security.network.traffic-classification
+  - networking.ports.services
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

@@ -1,0 +1,156 @@
+id: CYB-015
+slug: cyb-015-network-security-incident-triage
+title: Network Security Incident Triage
+track: cybersecurity
+topic: network-security
+difficulty: advanced
+level: challenge
+duration_minutes: 40
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-012
+  - CYB-013
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Distinguish a permitted flow from an established session
+  - Assign triage severity and restrained next action from the confirmed facts
+task:
+  summary: Distinguish a permitted flow from an established session.
+  description: |-
+    **Before you start** — Distinguish a firewall rule decision from an application or host event.
+
+    **Workplace role** — You are the security reviewer checking a network work order against the service owner’s requirements.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Correlate scan and allow records for the specified source and boundary.
+    3. Apply the triage matrix and name the missing evidence for session establishment.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Assign triage severity and restrained next action from the confirmed facts.
+
+    **Case requirements and submission**
+
+    Correlate /var/log/jumptotech/connection-scan.log and firewall-allow.log in the same directory. Use /opt/audit/triage-rules.txt to recommend a response without performing it. Record source, permitted port, severity, recommended action and the matching allow time in HH:MM:SS UTC. ALLOW is a filter decision. What service log could establish whether a session actually started?
+
+    Complete /home/student/analysis/triage-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /var/log/jumptotech/connection-scan.log
+      label: The connection scan log is present
+    - type: file_exists
+      path: /var/log/jumptotech/firewall-allow.log
+      label: The firewall allow log is present
+    - type: file_exists
+      path: /opt/audit/triage-rules.txt
+      label: The SOC triage rules are present
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/triage-report.txt
+    key: SOURCE_IP
+    equals: 198.51.100.230
+    label: The scanning source IP is identified correctly
+    allowed_keys:
+      - SOURCE_IP
+      - ALLOWED_PORT
+      - SEVERITY
+      - RECOMMENDED_ACTION
+      - ALLOW_TIME
+  - type: file_key_value
+    path: /home/student/analysis/triage-report.txt
+    key: ALLOWED_PORT
+    equals: "5432"
+    label: The port the attacker was allowed through on is identified correctly
+  - type: file_key_value
+    path: /home/student/analysis/triage-report.txt
+    key: SEVERITY
+    equals: P2
+    ignore_case: true
+    label: The severity assigned matches the stated rule
+  - type: file_key_value
+    path: /home/student/analysis/triage-report.txt
+    key: RECOMMENDED_ACTION
+    equals: block_source_ip
+    ignore_case: true
+    label: The recommended action matches the stated rule for this severity
+  - type: file_key_value
+    path: /home/student/analysis/triage-report.txt
+    key: ALLOW_TIME
+    equals: 03:22:40
+    label: Review the allow time response
+  - type: file_content
+    path: /var/log/jumptotech/connection-scan.log
+    comparison: verbatim
+    equals: |
+      2026-11-18T03:10:00+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=21 result=refused
+      2026-11-18T03:10:05+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=22 result=refused
+      2026-11-18T03:10:10+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=23 result=refused
+      2026-11-18T03:10:15+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=25 result=refused
+      2026-11-18T03:10:20+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=80 result=refused
+      2026-11-18T03:10:25+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=443 result=refused
+      2026-11-18T03:10:30+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=3306 result=refused
+      2026-11-18T03:10:35+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=3389 result=refused
+      2026-11-18T03:10:40+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=5432 result=refused
+      2026-11-18T03:10:45+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=8080 result=refused
+      2026-11-18T03:10:50+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=8443 result=refused
+      2026-11-18T03:10:55+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=9200 result=refused
+    label: Preserve the complete original connection-scan.log
+  - type: file_content
+    path: /var/log/jumptotech/firewall-allow.log
+    comparison: verbatim
+    equals: |
+      2026-11-18T03:22:40+00:00 src=198.51.100.230 dst=10.40.1.9 dst_port=5432 action=ALLOW
+      2026-11-18T03:25:00+00:00 src=10.20.1.11 dst=10.40.1.9 dst_port=443 action=ALLOW
+      2026-11-18T03:28:12+00:00 src=10.20.1.12 dst=10.40.1.9 dst_port=443 action=ALLOW
+    label: Preserve the complete original firewall-allow.log
+  - type: file_content
+    path: /opt/audit/triage-rules.txt
+    comparison: verbatim
+    equals: |
+      P1 scan followed by confirmed application access. Recommend isolate_host.
+      P2 scan with permission but no service evidence. Recommend block_source_ip.
+      P3 isolated refusal. Recommend log_only.
+      Actions require incident lead approval.
+    label: Preserve the complete original triage-rules.txt
+hints:
+  - level: 1
+    text: 'Start with the evidence: Correlate scan and allow records for the specified source and boundary.'
+  - level: 2
+    text: >-
+      Cross-check before you submit: Apply the triage matrix and name the missing evidence for session
+      establishment.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: An allow log alone does not prove a handshake or
+      authenticated session.
+references:
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+  - title: "MITRE ATT&CK — T1046: Network Service Discovery"
+    url: https://attack.mitre.org/techniques/T1046/
+skills:
+  - security.incident.triage
+  - security.incident.correlate
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - incident-response

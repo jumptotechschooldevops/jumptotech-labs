@@ -1,0 +1,2198 @@
+{
+  "schema_version": 2,
+  "track": "cybersecurity",
+  "checkpoint_40": "fb44870a218f9d09b30d67624773ee87e52ac796",
+  "lab_count": 60,
+  "provider": "linux",
+  "simulation": "Local synthetic evidence. No live external services.",
+  "labs": [
+    {
+      "lab_id": "CYB-001",
+      "title": "Identify Security Risks",
+      "difficulty": "beginner",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "LINUX-002"
+      ],
+      "module": "security-fundamentals",
+      "module_number": 1,
+      "grading_method": "sandbox state and report or policy checks",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 15,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "general-security-concepts"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "security-principles"
+          ]
+        }
+      ],
+      "objective": "Repair unsafe access while preserving the original objects",
+      "definition": "labs/cybersecurity/cyb-001-identify-security-risks/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-002",
+      "title": "CIA Triad Investigation",
+      "difficulty": "beginner",
+      "estimated_minutes": 20,
+      "prerequisites": [
+        "CYB-001"
+      ],
+      "module": "security-fundamentals",
+      "module_number": 1,
+      "grading_method": "keyed findings, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 6,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "general-security-concepts"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "security-principles"
+          ]
+        }
+      ],
+      "objective": "Distinguish primary and secondary CIA effects",
+      "definition": "labs/cybersecurity/cyb-002-cia-triad-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-003",
+      "title": "Suspicious Login Event Analysis",
+      "difficulty": "beginner",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-002",
+        "LINUX-007"
+      ],
+      "module": "security-fundamentals",
+      "module_number": 1,
+      "grading_method": "keyed findings, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 6,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Separate login evidence from an account compromise hypothesis",
+      "definition": "labs/cybersecurity/cyb-003-suspicious-login-event-analysis/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-004",
+      "title": "File Permission Investigation",
+      "difficulty": "beginner",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-001"
+      ],
+      "module": "security-fundamentals",
+      "module_number": 1,
+      "grading_method": "sandbox state and report or policy checks",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 6,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "general-security-concepts"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "security-principles"
+          ]
+        }
+      ],
+      "objective": "Repair excess write access while preserving group read access",
+      "definition": "labs/cybersecurity/cyb-004-file-permission-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-005",
+      "title": "Unauthorized Account Change Review",
+      "difficulty": "beginner",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "LINUX-003",
+        "CYB-001"
+      ],
+      "module": "security-fundamentals",
+      "module_number": 1,
+      "grading_method": "sandbox state and report or policy checks, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Observe password lock status without collecting credentials. Review containment limitations.",
+      "automatic_check_count": 4,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "incident-response"
+          ]
+        }
+      ],
+      "objective": "Review a privileged exception and document the limits of shell checks",
+      "definition": "labs/cybersecurity/cyb-005-unauthorized-account-change-review/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "INSTRUCTOR_REVIEW_REQUIRED"
+    },
+    {
+      "lab_id": "CYB-006",
+      "title": "Linux Authentication Log Analysis",
+      "difficulty": "intermediate",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-003"
+      ],
+      "module": "linux-security",
+      "module_number": 2,
+      "grading_method": "keyed findings, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 6,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Investigate multi-account login failures without inferring password reuse",
+      "definition": "labs/cybersecurity/cyb-006-linux-authentication-log-analysis/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-007",
+      "title": "Secure SSH Configuration Review",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-005"
+      ],
+      "module": "linux-security",
+      "module_number": 2,
+      "grading_method": "global SSH settings in a restricted syntax",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": true,
+      "instructor_review_required": false,
+      "instructor_review": "Automatic only for the defined configuration exercise. Interview assessment is separate.",
+      "automatic_check_count": 1,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-architecture"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Evaluate global SSH settings in a bounded training file",
+      "definition": "labs/cybersecurity/cyb-007-secure-ssh-configuration-review/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "FULLY_AUTOMATED"
+    },
+    {
+      "lab_id": "CYB-008",
+      "title": "Unexpected Process Investigation",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "LINUX-004"
+      ],
+      "module": "linux-security",
+      "module_number": 2,
+      "grading_method": "sandbox state and report or policy checks",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 2,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Document a local process before authorized containment",
+      "definition": "labs/cybersecurity/cyb-008-unexpected-process-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-009",
+      "title": "Excessive Privilege Review",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-007"
+      ],
+      "module": "linux-security",
+      "module_number": 2,
+      "grading_method": "closed sudoers grammar and staged file presence, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 3,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-architecture"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "security-principles"
+          ]
+        }
+      ],
+      "objective": "Validate one staged least-privilege service grant",
+      "definition": "labs/cybersecurity/cyb-009-excessive-privilege-review/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-010",
+      "title": "Linux SOC Incident Investigation",
+      "difficulty": "advanced",
+      "estimated_minutes": 45,
+      "prerequisites": [
+        "CYB-006",
+        "CYB-008",
+        "CYB-009"
+      ],
+      "module": "linux-security",
+      "module_number": 2,
+      "grading_method": "sandbox state and report or policy checks, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 8,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "incident-response"
+          ]
+        }
+      ],
+      "objective": "Correlate authentication with unauthorized changes and preserve approved jobs",
+      "definition": "labs/cybersecurity/cyb-010-linux-soc-incident-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-011",
+      "title": "Network Traffic Classification",
+      "difficulty": "beginner",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-002"
+      ],
+      "module": "network-security",
+      "module_number": 3,
+      "grading_method": "keyed findings, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 5,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Classify likely service risk from a traffic inventory",
+      "definition": "labs/cybersecurity/cyb-011-network-traffic-classification/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-012",
+      "title": "Firewall Policy Review",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-011"
+      ],
+      "module": "network-security",
+      "module_number": 3,
+      "grading_method": "active policy lines and final rule",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": true,
+      "instructor_review_required": false,
+      "instructor_review": "Automatic only for the defined configuration exercise. Interview assessment is separate.",
+      "automatic_check_count": 1,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-architecture"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "network-security"
+          ]
+        }
+      ],
+      "objective": "Predict and repair first-match decisions",
+      "definition": "labs/cybersecurity/cyb-012-firewall-policy-review/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "FULLY_AUTOMATED"
+    },
+    {
+      "lab_id": "CYB-013",
+      "title": "DNS Log Investigation",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-011"
+      ],
+      "module": "network-security",
+      "module_number": 3,
+      "grading_method": "keyed findings, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 5,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Compare periodic queries against approved activity",
+      "definition": "labs/cybersecurity/cyb-013-dns-log-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-014",
+      "title": "Network Segmentation Analysis",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-012"
+      ],
+      "module": "network-security",
+      "module_number": 3,
+      "grading_method": "zone configuration, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 4,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-architecture"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "network-security"
+          ]
+        }
+      ],
+      "objective": "Derive zone settings from permitted paths",
+      "definition": "labs/cybersecurity/cyb-014-network-segmentation-analysis/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-015",
+      "title": "Network Security Incident Triage",
+      "difficulty": "advanced",
+      "estimated_minutes": 40,
+      "prerequisites": [
+        "CYB-012",
+        "CYB-013"
+      ],
+      "module": "network-security",
+      "module_number": 3,
+      "grading_method": "keyed findings, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 8,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "incident-response"
+          ]
+        }
+      ],
+      "objective": "Distinguish a permitted flow from an established session",
+      "definition": "labs/cybersecurity/cyb-015-network-security-incident-triage/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-016",
+      "title": "Security Alert Prioritization",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-010",
+        "CYB-015"
+      ],
+      "module": "soc-operations",
+      "module_number": 4,
+      "grading_method": "keyed findings, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 5,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Compare two competing alerts using observed impact",
+      "definition": "labs/cybersecurity/cyb-016-security-alert-prioritization/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-017",
+      "title": "Failed Authentication Correlation",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-006"
+      ],
+      "module": "soc-operations",
+      "module_number": 4,
+      "grading_method": "keyed findings, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Correlate authentication failures without assuming common intent",
+      "definition": "labs/cybersecurity/cyb-017-failed-authentication-correlation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-018",
+      "title": "Phishing Email Investigation",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-016"
+      ],
+      "module": "soc-operations",
+      "module_number": 4,
+      "grading_method": "sandbox state and report or policy checks",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 5,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Compare actual mailbox addresses with branding and link destinations",
+      "definition": "labs/cybersecurity/cyb-018-phishing-email-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-019",
+      "title": "Incident Timeline Reconstruction",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-017"
+      ],
+      "module": "soc-operations",
+      "module_number": 4,
+      "grading_method": "keyed findings, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 12,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "incident-response"
+          ]
+        }
+      ],
+      "objective": "Reconstruct a timeline with timestamps and source references",
+      "definition": "labs/cybersecurity/cyb-019-incident-timeline-reconstruction/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-020",
+      "title": "SOC Analyst First Shift Challenge",
+      "difficulty": "advanced",
+      "estimated_minutes": 50,
+      "prerequisites": [
+        "CYB-016",
+        "CYB-018",
+        "CYB-019"
+      ],
+      "module": "soc-operations",
+      "module_number": 4,
+      "grading_method": "initial observation, process absence, simulated packet decisions and report, exact source preservation",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "incident-response"
+          ]
+        }
+      ],
+      "objective": "Prioritize impact and test a simulated outbound containment policy",
+      "definition": "labs/cybersecurity/cyb-020-soc-analyst-first-shift-challenge/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-021",
+      "title": "Remote logon review",
+      "difficulty": "intermediate",
+      "estimated_minutes": 20,
+      "prerequisites": [
+        "CYB-020"
+      ],
+      "module": "windows-security",
+      "module_number": 5,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 8,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Distinguish an interactive remote session from a network access event",
+      "definition": "labs/cybersecurity/cyb-021-remote-logon-review/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-022",
+      "title": "Privileged session correlation",
+      "difficulty": "intermediate",
+      "estimated_minutes": 20,
+      "prerequisites": [
+        "CYB-021"
+      ],
+      "module": "windows-security",
+      "module_number": 5,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Join a privilege event to the correct logon on one endpoint",
+      "definition": "labs/cybersecurity/cyb-022-privileged-session-correlation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-023",
+      "title": "Folder permission audit",
+      "difficulty": "intermediate",
+      "estimated_minutes": 20,
+      "prerequisites": [
+        "CYB-022"
+      ],
+      "module": "windows-security",
+      "module_number": 5,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Calculate effective access for a simplified Windows folder ACL",
+      "definition": "labs/cybersecurity/cyb-023-folder-permission-audit/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-024",
+      "title": "Patch verification",
+      "difficulty": "intermediate",
+      "estimated_minutes": 20,
+      "prerequisites": [
+        "CYB-023"
+      ],
+      "module": "windows-security",
+      "module_number": 5,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Reconcile an exposure report against installed builds",
+      "definition": "labs/cybersecurity/cyb-024-patch-verification/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-025",
+      "title": "Audit coverage gap",
+      "difficulty": "intermediate",
+      "estimated_minutes": 20,
+      "prerequisites": [
+        "CYB-024"
+      ],
+      "module": "windows-security",
+      "module_number": 5,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Compare a Windows audit policy export with a control baseline",
+      "definition": "labs/cybersecurity/cyb-025-audit-coverage-gap/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-026",
+      "title": "Nested group access",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-025"
+      ],
+      "module": "directory-access",
+      "module_number": 6,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Trace inherited access through a directory group graph",
+      "definition": "labs/cybersecurity/cyb-026-nested-group-access/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-027",
+      "title": "Directory change authorization",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-026"
+      ],
+      "module": "directory-access",
+      "module_number": 6,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Reconcile a privileged group addition with change approvals",
+      "definition": "labs/cybersecurity/cyb-027-directory-change-authorization/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-028",
+      "title": "Dormant directory accounts",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-027"
+      ],
+      "module": "directory-access",
+      "module_number": 6,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Apply a stale identity control with documented exemptions",
+      "definition": "labs/cybersecurity/cyb-028-dormant-directory-accounts/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-029",
+      "title": "Least privilege role selection",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-028"
+      ],
+      "module": "directory-access",
+      "module_number": 6,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Choose a role that satisfies a work order without surplus permissions",
+      "definition": "labs/cybersecurity/cyb-029-least-privilege-role-selection/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-030",
+      "title": "Conditional access exceptions",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-029"
+      ],
+      "module": "directory-access",
+      "module_number": 6,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Evaluate a simplified MFA rule and its exception register",
+      "definition": "labs/cybersecurity/cyb-030-conditional-access-exceptions/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-031",
+      "title": "SIEM ingestion health",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-030"
+      ],
+      "module": "siem-analysis",
+      "module_number": 7,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Separate forwarding delay from missing records",
+      "definition": "labs/cybersecurity/cyb-031-siem-ingestion-health/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-032",
+      "title": "KQL event filtering",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-031"
+      ],
+      "module": "siem-analysis",
+      "module_number": 7,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Interpret where and project against a small sign-in export",
+      "definition": "labs/cybersecurity/cyb-032-kql-event-filtering/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-033",
+      "title": "KQL grouped counts",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-032"
+      ],
+      "module": "siem-analysis",
+      "module_number": 7,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Compute an alert threshold after grouping by user",
+      "definition": "labs/cybersecurity/cyb-033-kql-grouped-counts/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-034",
+      "title": "KQL join interpretation",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-033"
+      ],
+      "module": "siem-analysis",
+      "module_number": 7,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Distinguish join pairs from unique users",
+      "definition": "labs/cybersecurity/cyb-034-kql-join-interpretation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-035",
+      "title": "Three source time correlation",
+      "difficulty": "advanced",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-034"
+      ],
+      "module": "siem-analysis",
+      "module_number": 7,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Connect VPN, endpoint and application activity across clock offsets",
+      "definition": "labs/cybersecurity/cyb-035-three-source-time-correlation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-036",
+      "title": "Maintenance false positives",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-035"
+      ],
+      "module": "incident-response",
+      "module_number": 8,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Validate alert scope against an approved maintenance window",
+      "definition": "labs/cybersecurity/cyb-036-maintenance-false-positives/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-037",
+      "title": "Incident scope and ownership",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-036"
+      ],
+      "module": "incident-response",
+      "module_number": 8,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Separate confirmed impact from blocked activity",
+      "definition": "labs/cybersecurity/cyb-037-incident-scope-and-ownership/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-038",
+      "title": "Evidence custody review",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-037"
+      ],
+      "module": "incident-response",
+      "module_number": 8,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Identify the first break in a custody trail",
+      "definition": "labs/cybersecurity/cyb-038-evidence-custody-review/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-039",
+      "title": "Containment decision",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-038"
+      ],
+      "module": "incident-response",
+      "module_number": 8,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Choose a reversible response under a service continuity constraint",
+      "definition": "labs/cybersecurity/cyb-039-containment-decision/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-040",
+      "title": "Recovery handoff challenge",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-039"
+      ],
+      "module": "incident-response",
+      "module_number": 8,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 10,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Build a recovery decision from patch, telemetry and approval records",
+      "definition": "labs/cybersecurity/cyb-040-recovery-handoff-challenge/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-041",
+      "title": "Identity Access Review",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-040"
+      ],
+      "module": "identity-governance",
+      "module_number": 9,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "access-controls"
+          ]
+        }
+      ],
+      "objective": "Reconcile role changes with temporary exceptions",
+      "definition": "labs/cybersecurity/cyb-041-identity-access-review/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-042",
+      "title": "Excessive Permission Investigation",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-041"
+      ],
+      "module": "identity-governance",
+      "module_number": 9,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "access-controls"
+          ]
+        }
+      ],
+      "objective": "Find segregation-of-duties conflicts across two systems",
+      "definition": "labs/cybersecurity/cyb-042-excessive-permission-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-043",
+      "title": "MFA and Identity Security",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-042"
+      ],
+      "module": "identity-governance",
+      "module_number": 9,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "access-controls"
+          ]
+        }
+      ],
+      "objective": "Link a disputed enrollment to subsequent session use",
+      "definition": "labs/cybersecurity/cyb-043-mfa-and-identity-security/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-044",
+      "title": "Service Account Governance",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-043"
+      ],
+      "module": "identity-governance",
+      "module_number": 9,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "access-controls"
+          ]
+        }
+      ],
+      "objective": "Prioritize an ownerless credential without breaking dependencies",
+      "definition": "labs/cybersecurity/cyb-044-service-account-governance/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-045",
+      "title": "Employee Offboarding Investigation",
+      "difficulty": "intermediate",
+      "estimated_minutes": 25,
+      "prerequisites": [
+        "CYB-044"
+      ],
+      "module": "identity-governance",
+      "module_number": 9,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "ISC2-CC",
+          "relevant": true,
+          "domains": [
+            "access-controls"
+          ]
+        }
+      ],
+      "objective": "Identify residual access after termination",
+      "definition": "labs/cybersecurity/cyb-045-employee-offboarding-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-046",
+      "title": "AWS CloudTrail Log Analysis",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-045"
+      ],
+      "module": "cloud-audit",
+      "module_number": 10,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Trace a simulated role session to its initiating identity",
+      "definition": "labs/cybersecurity/cyb-046-aws-cloudtrail-log-analysis/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-047",
+      "title": "Cloud Storage Exposure Review",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-046"
+      ],
+      "module": "cloud-audit",
+      "module_number": 10,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Evaluate public access controls with access logs",
+      "definition": "labs/cybersecurity/cyb-047-cloud-storage-exposure-review/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-048",
+      "title": "Cloud Security Group Review",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-047"
+      ],
+      "module": "cloud-audit",
+      "module_number": 10,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Evaluate the union of attached network permissions",
+      "definition": "labs/cybersecurity/cyb-048-cloud-security-group-review/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-049",
+      "title": "IAM Policy Risk Assessment",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-048"
+      ],
+      "module": "cloud-audit",
+      "module_number": 10,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Determine effective rights under a simplified explicit-deny policy",
+      "definition": "labs/cybersecurity/cyb-049-iam-policy-risk-assessment/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-050",
+      "title": "Cloud Security Incident Investigation",
+      "difficulty": "intermediate",
+      "estimated_minutes": 30,
+      "prerequisites": [
+        "CYB-049"
+      ],
+      "module": "cloud-audit",
+      "module_number": 10,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "threat-detection"
+          ]
+        }
+      ],
+      "objective": "Correlate an unapproved read with transfer telemetry",
+      "definition": "labs/cybersecurity/cyb-050-cloud-security-incident-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-051",
+      "title": "Incident Severity Classification",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-050"
+      ],
+      "module": "response-decisions",
+      "module_number": 11,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Use business impact and duration to assign severity",
+      "definition": "labs/cybersecurity/cyb-051-incident-severity-classification/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-052",
+      "title": "Phishing Investigation",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-051"
+      ],
+      "module": "response-decisions",
+      "module_number": 11,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Scope mailbox delivery and user interaction without opening links",
+      "definition": "labs/cybersecurity/cyb-052-phishing-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-053",
+      "title": "Endpoint Alert Investigation",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-052"
+      ],
+      "module": "response-decisions",
+      "module_number": 11,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Follow process ancestry and compare deployment scope",
+      "definition": "labs/cybersecurity/cyb-053-endpoint-alert-investigation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-054",
+      "title": "Incident Timeline Reconstruction: Response Decisions",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-053"
+      ],
+      "module": "response-decisions",
+      "module_number": 11,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Normalize timestamps and deduplicate event IDs",
+      "definition": "labs/cybersecurity/cyb-054-incident-timeline-reconstruction/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-055",
+      "title": "Incident Response and Escalation",
+      "difficulty": "advanced",
+      "estimated_minutes": 35,
+      "prerequisites": [
+        "CYB-054"
+      ],
+      "module": "response-decisions",
+      "module_number": 11,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Required evidence note, alternative explanation, confidence, action and owner. Apply the instructor rubric and independent transfer check.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Calculate escalation deadlines and route unacknowledged cases",
+      "definition": "labs/cybersecurity/cyb-055-incident-response-and-escalation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-056",
+      "title": "SOC Analyst Interview Challenge",
+      "difficulty": "advanced",
+      "estimated_minutes": 40,
+      "prerequisites": [
+        "CYB-055"
+      ],
+      "module": "soc-practicum",
+      "module_number": 12,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Require an evidence note, live defense, alternative explanation, confidence, next action, owner and independent transfer. Technical checks alone cannot earn final credit.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Reconcile negative findings with missing telemetry",
+      "definition": "labs/cybersecurity/cyb-056-soc-analyst-interview-challenge/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-057",
+      "title": "SIEM Investigation Challenge",
+      "difficulty": "advanced",
+      "estimated_minutes": 40,
+      "prerequisites": [
+        "CYB-056"
+      ],
+      "module": "soc-practicum",
+      "module_number": 12,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Require an evidence note, live defense, alternative explanation, confidence, next action, owner and independent transfer. Technical checks alone cannot earn final credit.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Distinguish duplicate ingestion from recurrence",
+      "definition": "labs/cybersecurity/cyb-057-siem-investigation-challenge/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-058",
+      "title": "Identity Incident Challenge",
+      "difficulty": "advanced",
+      "estimated_minutes": 40,
+      "prerequisites": [
+        "CYB-057"
+      ],
+      "module": "soc-practicum",
+      "module_number": 12,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Require an evidence note, live defense, alternative explanation, confidence, next action, owner and independent transfer. Technical checks alone cannot earn final credit.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Test attribution using competing session evidence",
+      "definition": "labs/cybersecurity/cyb-058-identity-incident-challenge/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-059",
+      "title": "Cloud Security Interview Challenge",
+      "difficulty": "advanced",
+      "estimated_minutes": 40,
+      "prerequisites": [
+        "CYB-058"
+      ],
+      "module": "soc-practicum",
+      "module_number": 12,
+      "grading_method": "ordered extract, intact sources, closed worksheet and independent transfer case",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Require an evidence note, live defense, alternative explanation, confidence, next action, owner and independent transfer. Technical checks alone cannot earn final credit.",
+      "automatic_check_count": 7,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Distinguish stale inventory from a failed remediation",
+      "definition": "labs/cybersecurity/cyb-059-cloud-security-interview-challenge/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "HYBRID"
+    },
+    {
+      "lab_id": "CYB-060",
+      "title": "Final SOC Analyst Shift Simulation",
+      "difficulty": "advanced",
+      "estimated_minutes": 55,
+      "prerequisites": [
+        "CYB-059"
+      ],
+      "module": "soc-practicum",
+      "module_number": 12,
+      "grading_method": "structured incident and handover fields, source integrity and narrative structure",
+      "automatic_grading_eligible": true,
+      "automatic_final_credit": false,
+      "instructor_review_required": true,
+      "instructor_review": "Both narratives, source references, oral defense and 100-point shift rubric.",
+      "automatic_check_count": 19,
+      "certification_mapping": [
+        {
+          "certification": "Security+",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        },
+        {
+          "certification": "SC-200",
+          "relevant": true,
+          "domains": [
+            "security-operations"
+          ]
+        }
+      ],
+      "objective": "Prioritize a mixed queue and defend an evidence-based escalation",
+      "definition": "labs/cybersecurity/cyb-060-final-soc-analyst-shift-simulation/lab.yaml",
+      "availability": "review-only",
+      "grading_classification": "INSTRUCTOR_REVIEW_REQUIRED"
+    }
+  ],
+  "source_revision": "CYBER-EXPANSION-004A local engineering checkpoint. Resolve this inventory against its containing commit. checkpoint_40 identifies the pre-remediation baseline.",
+  "competency_rule": "Automatic completion is technical only. Never infer interview, product or professional competence from a passed attempt."
+}

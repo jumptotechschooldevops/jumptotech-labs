@@ -1,0 +1,132 @@
+id: CYB-006
+slug: cyb-006-linux-authentication-log-analysis
+title: Linux Authentication Log Analysis
+track: cybersecurity
+topic: linux-security
+difficulty: intermediate
+level: practice
+duration_minutes: 35
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-003
+story: Simulation at fictional JumpToTech Bank. CYB-003 looked for one source hammering one account;
+  this lab asks you to spot the opposite shape — one source trying several different accounts a couple
+  of times each, called spraying rather than a brute force. The duty analyst has requested a documented
+  review. Work only on the local synthetic training data.
+objectives:
+  - Investigate multi-account login failures without inferring password reuse
+  - Demonstrate why a multi-account pattern warrants investigation without asserting password reuse
+task:
+  summary: Investigate multi-account login failures without inferring password reuse.
+  description: |-
+    **Before you start** — Filter SSH events and count both event rows and distinct accounts.
+
+    **Workplace role** — You are handling a Linux security work order during a supervised operations shift.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Build a table of failure events by source and distinct account.
+    3. Record the matching range and state what cannot be inferred about passwords.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Demonstrate why a multi-account pattern warrants investigation without asserting password reuse.
+
+    **Case requirements and submission**
+
+    Review /var/log/jumptotech/sshd-auth.log. Identify the address with a multi-account pattern. Record failure count, distinct account count and UTC times of its first and last failures (HH:MM:SS). Discuss spraying as one hypothesis and give an alternative such as stale automation. Logs cannot establish whether passwords were shared.
+
+    Complete /home/student/analysis/spray-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /var/log/jumptotech/sshd-auth.log
+      label: The SSH authentication log is present
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/spray-report.txt
+    key: SOURCE_IP
+    equals: 198.51.100.200
+    label: Review source ip
+    allowed_keys:
+      - SOURCE_IP
+      - FAILED_ATTEMPTS
+      - ACCOUNTS_TARGETED
+      - FIRST_FAILURE
+      - LAST_FAILURE
+  - type: file_key_value
+    path: /home/student/analysis/spray-report.txt
+    key: FAILED_ATTEMPTS
+    equals: "10"
+    label: Review failed attempts
+  - type: file_key_value
+    path: /home/student/analysis/spray-report.txt
+    key: ACCOUNTS_TARGETED
+    equals: "5"
+    label: Review accounts targeted
+  - type: file_key_value
+    path: /home/student/analysis/spray-report.txt
+    key: FIRST_FAILURE
+    equals: 08:20:01
+    label: Review the first failure response
+  - type: file_key_value
+    path: /home/student/analysis/spray-report.txt
+    key: LAST_FAILURE
+    equals: 08:24:14
+    label: Review the last failure response
+  - type: file_content
+    path: /var/log/jumptotech/sshd-auth.log
+    comparison: verbatim
+    equals: |
+      2026-10-01T07:58:11+00:00 bastion SUCCESS user=tnguyen source=198.51.100.9
+      2026-10-01T08:00:02+00:00 bastion SUCCESS user=asmith source=198.51.100.5
+      2026-10-01T08:10:15+00:00 bastion FAILED user=dlee source=198.51.100.5 reason=bad_password
+      2026-10-01T08:10:33+00:00 bastion FAILED user=dlee source=198.51.100.5 reason=bad_password
+      2026-10-01T08:10:51+00:00 bastion SUCCESS user=dlee source=198.51.100.5
+      2026-10-01T08:20:01+00:00 bastion FAILED user=admin source=198.51.100.200 reason=bad_password
+      2026-10-01T08:20:02+00:00 bastion FAILED user=admin source=198.51.100.200 reason=bad_password
+      2026-10-01T08:21:04+00:00 bastion FAILED user=root source=198.51.100.200 reason=bad_password
+      2026-10-01T08:21:05+00:00 bastion FAILED user=root source=198.51.100.200 reason=bad_password
+      2026-10-01T08:22:07+00:00 bastion FAILED user=backup source=198.51.100.200 reason=bad_password
+      2026-10-01T08:22:08+00:00 bastion FAILED user=backup source=198.51.100.200 reason=bad_password
+      2026-10-01T08:23:10+00:00 bastion FAILED user=deploy source=198.51.100.200 reason=bad_password
+      2026-10-01T08:23:11+00:00 bastion FAILED user=deploy source=198.51.100.200 reason=bad_password
+      2026-10-01T08:24:13+00:00 bastion FAILED user=test source=198.51.100.200 reason=bad_password
+      2026-10-01T08:24:14+00:00 bastion FAILED user=test source=198.51.100.200 reason=bad_password
+      2026-10-01T09:30:00+00:00 bastion SUCCESS user=tnguyen source=198.51.100.9
+    label: Preserve the complete original sshd-auth.log
+hints:
+  - level: 1
+    text: 'Start with the evidence: Build a table of failure events by source and distinct account.'
+  - level: 2
+    text: >-
+      Cross-check before you submit: Record the matching range and state what cannot be inferred about
+      passwords.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Counting unique users in place of failure events
+      changes the finding.
+references:
+  - title: "MITRE ATT&CK — T1110.003: Password Spraying"
+    url: https://attack.mitre.org/techniques/T1110/003/
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+skills:
+  - security.logs.authentication
+  - security.incident.pattern-recognition
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

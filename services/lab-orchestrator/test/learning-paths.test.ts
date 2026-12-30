@@ -7,7 +7,7 @@
  * The validator is then checked rule by rule against small inline paths.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { stringify } from 'yaml';
@@ -43,6 +43,30 @@ describe('the shipped learning paths', () => {
     expect(devops).toBeDefined();
   });
 
+  it('keeps the assignment inventory aligned with all 60 analyst labs', async () => {
+    const file = path.resolve(LABS_DIR, '../docs/cybersecurity-expansion/assignment-inventory.json');
+    const inventory = JSON.parse(await readFile(file, 'utf8'));
+    const analyst = catalog.get('cybersecurity-analyst')!;
+    const labs = registry.all().filter(l => l.track === 'cybersecurity').sort((a, b) => a.id.localeCompare(b.id));
+    expect(labs).toHaveLength(60);
+    expect(inventory.labs).toHaveLength(labs.length);
+    for (const [i, lab] of labs.entries()) {
+      expect(lab.id).toBe('CYB-' + String(i + 1).padStart(3, '0'));
+      expect(analyst.labs.has(lab.id)).toBe(true);
+      expect(lab.hints.length).toBeGreaterThanOrEqual(3);
+      expect(inventory.labs[i]).toMatchObject({
+        lab_id: lab.id, title: lab.title, difficulty: lab.difficulty,
+        estimated_minutes: lab.duration_minutes, prerequisites: lab.prerequisites,
+        module: lab.topic, certification_mapping: lab.certification,
+        automatic_check_count: lab.requirements.length, automatic_grading_eligible: true,
+        automatic_final_credit: ['CYB-007', 'CYB-012'].includes(lab.id),
+        instructor_review_required: !['CYB-007', 'CYB-012'].includes(lab.id),
+        grading_classification: ['CYB-007', 'CYB-012'].includes(lab.id) ? 'FULLY_AUTOMATED' :
+          lab.id === 'CYB-005' || lab.id === 'CYB-060' ? 'INSTRUCTOR_REVIEW_REQUIRED' : 'HYBRID',
+      });
+    }
+  });
+
   it('arrange the DevOps Engineer path in the intended stage order', () => {
     expect(devops.stages.map((stage) => stage.id)).toEqual([
       'foundations',
@@ -60,6 +84,7 @@ describe('the shipped learning paths', () => {
       'helm-gitops',
       'observability',
       'devsecops',
+      'cybersecurity',
       'production-engineer',
     ]);
     expect(devops.stages.map((stage) => stage.position)).toEqual(devops.stages.map((_, index) => index + 1));
@@ -413,4 +438,15 @@ describe('LearningPathCatalog', () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+});
+
+it('allows a 60-lab stage and rejects a 61st placement', () => {
+  const doc = demoPath();
+  const stage = doc.stages[0]!;
+  stage.labs = Array.from({ length: 60 }, (_, i) => ({
+    lab: 'AA-' + String(i + 1).padStart(3, '0'), skills: ['demo.one'], why: 'Practice.',
+  }));
+  expect(parseLearningPath(stringify(doc)).stages[0]!.labs).toHaveLength(60);
+  stage.labs.push({ lab: 'AA-061', skills: ['demo.one'], why: 'Overflow.' });
+  expect(() => parseLearningPath(stringify(doc))).toThrow(LearningPathDefinitionError);
 });

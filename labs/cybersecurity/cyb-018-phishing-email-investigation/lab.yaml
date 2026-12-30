@@ -1,0 +1,132 @@
+id: CYB-018
+slug: cyb-018-phishing-email-investigation
+title: Phishing Email Investigation
+track: cybersecurity
+topic: soc-operations
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-016
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Compare actual mailbox addresses with branding and link destinations
+  - Demonstrate safe, evidence-preserving message triage
+task:
+  summary: Compare actual mailbox addresses with branding and link destinations.
+  description: |-
+    **Before you start** — Distinguish display names, envelope domains and link destinations.
+
+    **Workplace role** — You are on the SOC intake desk and must leave a finding the next analyst can verify.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Review the provided message as text, and trace actual addresses and destination strings.
+    3. Preserve the full message in the authorized location and record affected mailboxes.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Demonstrate safe, evidence-preserving message triage.
+
+    **Case requirements and submission**
+
+    Examine ~/inbox/reported-email.txt offline. Compare display name, From and Reply-To addresses and the actual destination. Record sender domain, link destination domain and whether the two mailboxes match (same or different). Different addresses can be legitimate for a ticket system. Explain which contextual clues warrant escalation. Move the entire unmodified message into ~/quarantine with the same filename. Do not visit links.
+
+    Complete /home/student/analysis/phishing-analysis.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/inbox/reported-email.txt
+      label: The reported email is present in the inbox
+    - type: file_exists
+      path: /opt/cyb-observed
+      label: Seed observation recorded
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/phishing-analysis.txt
+    key: SENDER_DOMAIN
+    equals: secure-jtt-verify.example
+    ignore_case: true
+    label: The actual sending domain is identified correctly
+    allowed_keys:
+      - SENDER_DOMAIN
+      - LINK_DESTINATION_DOMAIN
+      - MAILBOXES
+  - type: file_key_value
+    path: /home/student/analysis/phishing-analysis.txt
+    key: LINK_DESTINATION_DOMAIN
+    equals: account-verify.evil-phish.example
+    ignore_case: true
+    label: The actual link destination domain is identified correctly
+  - type: path_absent
+    path: /home/student/inbox/reported-email.txt
+    label: The email has been removed from the inbox
+    baseline: /opt/cyb-observed
+  - type: file_content
+    path: /home/student/quarantine/reported-email.txt
+    equals: |
+      From: "JumpToTech Bank IT Support" <it-support@secure-jtt-verify.example>
+      Reply-To: it-support@secure-jtt-verify.example
+      To: employee@jumptotech.com
+      Subject: URGENT: Your account access will be suspended in 24 hours
+      Date: Fri, 20 Nov 2026 09:12:03 +0000
+
+      Dear Valued Employee,
+
+      Our security system has detected unusual activity on your JumpToTech Bank
+      account. To avoid immediate suspension of your access, you must verify your
+      identity within 24 hours.
+
+      Verify your account here (https://account-verify.evil-phish.example/login)
+
+      Failure to act within the stated time will result in permanent loss of
+      access and may require a visit to IT in person to restore your account.
+
+      Thank you for your prompt attention to this matter.
+
+      JumpToTech Bank IT Support Team
+    comparison: verbatim
+    label: Complete unchanged message in quarantine
+  - type: file_key_value
+    path: /home/student/analysis/phishing-analysis.txt
+    key: MAILBOXES
+    equals: same
+    label: Review the mailboxes response
+hints:
+  - level: 1
+    text: >-
+      Start with the evidence: Review the provided message as text, and trace actual addresses and
+      destination strings.
+  - level: 2
+    text: >-
+      Cross-check before you submit: Preserve the full message in the authorized location and record
+      affected mailboxes.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Brand recognition or a visible link label can
+      obscure the actual sender and destination.
+references:
+  - title: CISA — Recognizing and Avoiding Email Scams
+    url: https://www.cisa.gov/topics/cyber-threats-and-advisories
+  - title: "MITRE ATT&CK — T1566.002: Phishing: Spearphishing Link"
+    url: https://attack.mitre.org/techniques/T1566/002/
+skills:
+  - security.phishing.analyze
+  - security.incident.contain
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

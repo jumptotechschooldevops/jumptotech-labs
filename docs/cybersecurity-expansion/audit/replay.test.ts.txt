@@ -1,0 +1,5 @@
+// Relocated — instructor-only material. Moved out of the repository's
+// public tree by JTT-CYBERSECURITY-INSTRUCTOR-PROTECTION-002. Full content
+// preserved at instructor-protected/cybersecurity/audit/replay.test.ts.txt
+// and in prior git history (not rewritten). See
+// docs/cybersecurity-expansion/32-restricted-access-inventory.md.

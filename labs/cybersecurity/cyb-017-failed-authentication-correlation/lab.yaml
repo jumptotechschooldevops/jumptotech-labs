@@ -1,0 +1,132 @@
+id: CYB-017
+slug: cyb-017-failed-authentication-correlation
+title: Failed Authentication Correlation
+track: cybersecurity
+topic: soc-operations
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-006
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Correlate authentication failures without assuming common intent
+  - Connect related evidence across systems without assuming a common actor or intent
+task:
+  summary: Correlate authentication failures without assuming common intent.
+  description: |-
+    **Before you start** — Correlate time, account and source across two authentication logs.
+
+    **Workplace role** — You are on the SOC intake desk and must leave a finding the next analyst can verify.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Create a per-system timeline and focus on shared event attributes.
+    3. Record each service's earliest relevant failure and explain the attribution limits.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Connect related evidence across systems without assuming a common actor or intent.
+
+    **Case requirements and submission**
+
+    Compare webportal-auth.log and vpn-auth.log under /var/log/jumptotech. Record the shared source, account, affected services in first-observed order joined by a comma with no spaces, and first failure in each log (HH:MM:SS UTC). A shared gateway may serve independent users. Explain two hypotheses and a way to distinguish them. Neither common intent nor identical passwords follow from these fields.
+
+    Complete /home/student/analysis/correlation-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /var/log/jumptotech/webportal-auth.log
+      label: The web portal authentication log is present
+    - type: file_exists
+      path: /var/log/jumptotech/vpn-auth.log
+      label: The VPN authentication log is present
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/correlation-report.txt
+    key: SHARED_SOURCE_IP
+    equals: 203.0.113.140
+    label: Review shared source ip
+    allowed_keys:
+      - SHARED_SOURCE_IP
+      - SHARED_ACCOUNT
+      - AFFECTED_SYSTEMS
+      - WEB_FIRST
+      - VPN_FIRST
+  - type: file_key_value
+    path: /home/student/analysis/correlation-report.txt
+    key: SHARED_ACCOUNT
+    equals: rpatel
+    ignore_case: true
+    label: Review shared account
+  - type: file_key_value
+    path: /home/student/analysis/correlation-report.txt
+    key: AFFECTED_SYSTEMS
+    equals: webportal,vpn
+    ignore_case: true
+    label: Review affected systems
+  - type: file_key_value
+    path: /home/student/analysis/correlation-report.txt
+    key: WEB_FIRST
+    equals: 13:05:10
+    label: Review the web first response
+  - type: file_key_value
+    path: /home/student/analysis/correlation-report.txt
+    key: VPN_FIRST
+    equals: 13:22:08
+    label: Review the vpn first response
+  - type: file_content
+    path: /var/log/jumptotech/webportal-auth.log
+    comparison: verbatim
+    equals: |
+      2026-11-20T13:01:02+00:00 webportal SUCCESS user=customer442 source=192.0.2.80
+      2026-11-20T13:05:10+00:00 webportal FAILED user=rpatel source=203.0.113.140 reason=bad_password
+      2026-11-20T13:05:22+00:00 webportal FAILED user=rpatel source=203.0.113.140 reason=bad_password
+      2026-11-20T13:10:00+00:00 webportal SUCCESS user=customer910 source=192.0.2.91
+    label: Preserve the complete original webportal-auth.log
+  - type: file_content
+    path: /var/log/jumptotech/vpn-auth.log
+    comparison: verbatim
+    equals: |
+      2026-11-20T13:02:45+00:00 vpn SUCCESS user=dlee source=10.5.0.14
+      2026-11-20T13:22:08+00:00 vpn FAILED user=rpatel source=203.0.113.140 reason=bad_password
+      2026-11-20T13:22:19+00:00 vpn FAILED user=rpatel source=203.0.113.140 reason=bad_password
+      2026-11-20T13:40:00+00:00 vpn SUCCESS user=tnguyen source=10.5.0.22
+    label: Preserve the complete original vpn-auth.log
+hints:
+  - level: 1
+    text: 'Start with the evidence: Create a per-system timeline and focus on shared event attributes.'
+  - level: 2
+    text: >-
+      Cross-check before you submit: Record each service's earliest relevant failure and explain the
+      attribution limits.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: A shared public address can represent unrelated
+      users behind an egress gateway.
+references:
+  - title: "MITRE ATT&CK — T1110.004: Credential Stuffing"
+    url: https://attack.mitre.org/techniques/T1110/004/
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+skills:
+  - security.incident.correlate
+  - security.logs.authentication
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

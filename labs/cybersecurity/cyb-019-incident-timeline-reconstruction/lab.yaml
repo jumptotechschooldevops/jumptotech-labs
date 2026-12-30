@@ -1,0 +1,180 @@
+id: CYB-019
+slug: cyb-019-incident-timeline-reconstruction
+title: Incident Timeline Reconstruction
+track: cybersecurity
+topic: soc-operations
+difficulty: advanced
+level: challenge
+duration_minutes: 35
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-017
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Reconstruct a timeline with timestamps and source references
+  - Produce a traceable first-pass incident timeline
+task:
+  summary: Reconstruct a timeline with timestamps and source references.
+  description: |-
+    **Before you start** — Read clock timestamps and identify records from different evidence sources.
+
+    **Workplace role** — You are on the SOC intake desk and must leave a finding the next analyst can verify.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Build a chronological event table linking each stage to a source record.
+    3. Distinguish earlier observations from any inferred relationship between them.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Produce a traceable first-pass incident timeline.
+
+    **Case requirements and submission**
+
+    Read all four files under ~/evidence. Order observations by UTC timestamp. Use each label once from persistence, exfiltration, initial_access and privilege_escalation. For every STAGE_n field supply its label and for the matching EVIDENCE_n give HH:MM:SS@filename. Explain why the labels are working hypotheses rather than proof of intent.
+
+    Complete /home/student/analysis/incident-timeline.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/evidence/auth-log-excerpt.txt
+      label: The authentication evidence is present
+    - type: file_exists
+      path: /home/student/evidence/process-log-excerpt.txt
+      label: The process evidence is present
+    - type: file_exists
+      path: /home/student/evidence/file-integrity-excerpt.txt
+      label: The file-integrity evidence is present
+    - type: file_exists
+      path: /home/student/evidence/network-transfer-excerpt.txt
+      label: The network-transfer evidence is present
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: STAGE_1
+    equals: initial_access
+    label: Stage 1 is correct
+    allowed_keys:
+      - STAGE_1
+      - STAGE_2
+      - STAGE_3
+      - STAGE_4
+      - EVIDENCE_1
+      - EVIDENCE_2
+      - EVIDENCE_3
+      - EVIDENCE_4
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: STAGE_2
+    equals: privilege_escalation
+    label: Stage 2 is correct
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: STAGE_3
+    equals: persistence
+    label: Stage 3 is correct
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: STAGE_4
+    equals: exfiltration
+    label: Stage 4 is correct
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: EVIDENCE_1
+    equals: 14:02:17@auth-log-excerpt.txt
+    label: Review the evidence 1 response
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: EVIDENCE_2
+    equals: 14:09:44@process-log-excerpt.txt
+    label: Review the evidence 2 response
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: EVIDENCE_3
+    equals: 14:21:02@file-integrity-excerpt.txt
+    label: Review the evidence 3 response
+  - type: file_key_value
+    path: /home/student/analysis/incident-timeline.txt
+    key: EVIDENCE_4
+    equals: 15:47:30@network-transfer-excerpt.txt
+    label: Review the evidence 4 response
+  - type: file_content
+    path: /home/student/evidence/auth-log-excerpt.txt
+    comparison: verbatim
+    equals: |
+      Authentication log excerpt — build-host-02
+
+      2026-11-24T14:02:17+00:00 SUCCESS user=svc-deploy source=203.0.113.91
+        (first successful login for this account from this source in 90 days)
+    label: Preserve the complete original auth-log-excerpt.txt
+  - type: file_content
+    path: /home/student/evidence/process-log-excerpt.txt
+    comparison: verbatim
+    equals: |
+      Process audit excerpt — build-host-02
+
+      2026-11-24T14:09:44+00:00 svc-deploy (uid 1004) executed: sudo -i
+        Result: elevated to root shell. svc-deploy has no documented reason to
+        need an interactive root shell as part of its normal job.
+    label: Preserve the complete original process-log-excerpt.txt
+  - type: file_content
+    path: /home/student/evidence/file-integrity-excerpt.txt
+    comparison: verbatim
+    equals: |
+      File integrity monitor excerpt — build-host-02
+
+      2026-11-24T14:21:02+00:00 CREATED /etc/cron.d/jumptotech-maintenance
+        New scheduled job created by root shell session started at 14:09:44.
+        Survives a reboot — this is how the access was kept rather than lost
+        the next time the host restarted.
+    label: Preserve the complete original file-integrity-excerpt.txt
+  - type: file_content
+    path: /home/student/evidence/network-transfer-excerpt.txt
+    comparison: verbatim
+    equals: |
+      Network transfer log excerpt — build-host-02
+
+      2026-11-24T15:47:30+00:00 OUTBOUND transfer=1.8GB dst=203.0.113.91 port=443
+        protocol=https duration=340s
+        Largest single outbound transfer from this host in the last 30 days.
+    label: Preserve the complete original network-transfer-excerpt.txt
+hints:
+  - level: 1
+    text: 'Start with the evidence: Build a chronological event table linking each stage to a source record.'
+  - level: 2
+    text: >-
+      Cross-check before you submit: Distinguish earlier observations from any inferred relationship
+      between them.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Sorting by document order instead of event time
+      can reverse stages.
+references:
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+  - title: MITRE ATT&CK Matrix for Enterprise
+    url: https://attack.mitre.org/matrices/enterprise/
+skills:
+  - security.incident.timeline
+  - security.incident.investigate
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - incident-response

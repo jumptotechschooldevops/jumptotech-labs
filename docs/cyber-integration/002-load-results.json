@@ -1,0 +1,292 @@
+{
+  "base": "33b6c8f658ae96e9ae472384c89f74138962fa50",
+  "run": "post-fix D",
+  "lab": "CYB-002",
+  "units": "ms = phase duration, p95 = nearest rank client latency in milliseconds, peak = concurrent client operations",
+  "waves": [
+    {
+      "students": 5,
+      "simultaneous_containers": 5,
+      "simultaneous_terminals": 5,
+      "remaining_containers": 0,
+      "phases": {
+        "start": {
+          "ok": 5,
+          "peak": 5,
+          "p95": 86,
+          "ms": 86,
+          "errors": []
+        },
+        "launch": {
+          "ok": 5,
+          "peak": 5,
+          "p95": 965,
+          "ms": 965,
+          "errors": []
+        },
+        "isolation": {
+          "ok": 5,
+          "peak": 5,
+          "p95": 21,
+          "ms": 21,
+          "errors": []
+        },
+        "baseline": {
+          "ok": 5,
+          "peak": 5,
+          "p95": 133,
+          "ms": 134,
+          "errors": []
+        },
+        "terminal": {
+          "ok": 5,
+          "peak": 5,
+          "p95": 108,
+          "ms": 109,
+          "errors": []
+        },
+        "verify": {
+          "ok": 5,
+          "peak": 5,
+          "p95": 150,
+          "ms": 150,
+          "errors": []
+        },
+        "submit": {
+          "ok": 5,
+          "peak": 5,
+          "p95": 12,
+          "ms": 12,
+          "errors": []
+        },
+        "grade": {
+          "ok": 5,
+          "peak": 5,
+          "p95": 16,
+          "ms": 16,
+          "errors": []
+        },
+        "readback": {
+          "ok": 5,
+          "peak": 5,
+          "p95": 6,
+          "ms": 6,
+          "errors": []
+        }
+      }
+    },
+    {
+      "students": 10,
+      "simultaneous_containers": 10,
+      "simultaneous_terminals": 10,
+      "remaining_containers": 0,
+      "phases": {
+        "start": {
+          "ok": 10,
+          "peak": 10,
+          "p95": 35,
+          "ms": 35,
+          "errors": []
+        },
+        "launch": {
+          "ok": 10,
+          "peak": 10,
+          "p95": 1249,
+          "ms": 1249,
+          "errors": []
+        },
+        "isolation": {
+          "ok": 10,
+          "peak": 10,
+          "p95": 34,
+          "ms": 34,
+          "errors": []
+        },
+        "baseline": {
+          "ok": 10,
+          "peak": 10,
+          "p95": 249,
+          "ms": 249,
+          "errors": []
+        },
+        "terminal": {
+          "ok": 10,
+          "peak": 10,
+          "p95": 186,
+          "ms": 187,
+          "errors": []
+        },
+        "verify": {
+          "ok": 10,
+          "peak": 10,
+          "p95": 223,
+          "ms": 223,
+          "errors": []
+        },
+        "submit": {
+          "ok": 10,
+          "peak": 10,
+          "p95": 25,
+          "ms": 25,
+          "errors": []
+        },
+        "grade": {
+          "ok": 10,
+          "peak": 10,
+          "p95": 35,
+          "ms": 36,
+          "errors": []
+        },
+        "readback": {
+          "ok": 10,
+          "peak": 10,
+          "p95": 9,
+          "ms": 9,
+          "errors": []
+        }
+      }
+    },
+    {
+      "students": 20,
+      "simultaneous_containers": 20,
+      "simultaneous_terminals": 20,
+      "remaining_containers": 0,
+      "phases": {
+        "start": {
+          "ok": 20,
+          "peak": 20,
+          "p95": 50,
+          "ms": 52,
+          "errors": []
+        },
+        "launch": {
+          "ok": 20,
+          "peak": 20,
+          "p95": 2587,
+          "ms": 2588,
+          "errors": []
+        },
+        "isolation": {
+          "ok": 20,
+          "peak": 20,
+          "p95": 48,
+          "ms": 49,
+          "errors": []
+        },
+        "baseline": {
+          "ok": 20,
+          "peak": 20,
+          "p95": 429,
+          "ms": 431,
+          "errors": []
+        },
+        "terminal": {
+          "ok": 20,
+          "peak": 20,
+          "p95": 350,
+          "ms": 359,
+          "errors": []
+        },
+        "verify": {
+          "ok": 20,
+          "peak": 20,
+          "p95": 559,
+          "ms": 560,
+          "errors": []
+        },
+        "submit": {
+          "ok": 20,
+          "peak": 20,
+          "p95": 56,
+          "ms": 58,
+          "errors": []
+        },
+        "grade": {
+          "ok": 20,
+          "peak": 20,
+          "p95": 69,
+          "ms": 73,
+          "errors": []
+        },
+        "readback": {
+          "ok": 20,
+          "peak": 20,
+          "p95": 25,
+          "ms": 26,
+          "errors": []
+        }
+      }
+    },
+    {
+      "students": 30,
+      "simultaneous_containers": 30,
+      "simultaneous_terminals": 30,
+      "remaining_containers": 0,
+      "phases": {
+        "start": {
+          "ok": 30,
+          "peak": 30,
+          "p95": 155,
+          "ms": 157,
+          "errors": []
+        },
+        "launch": {
+          "ok": 30,
+          "peak": 30,
+          "p95": 5534,
+          "ms": 5540,
+          "errors": []
+        },
+        "isolation": {
+          "ok": 30,
+          "peak": 30,
+          "p95": 105,
+          "ms": 107,
+          "errors": []
+        },
+        "baseline": {
+          "ok": 30,
+          "peak": 30,
+          "p95": 940,
+          "ms": 944,
+          "errors": []
+        },
+        "terminal": {
+          "ok": 30,
+          "peak": 30,
+          "p95": 589,
+          "ms": 595,
+          "errors": []
+        },
+        "verify": {
+          "ok": 30,
+          "peak": 30,
+          "p95": 1638,
+          "ms": 1666,
+          "errors": []
+        },
+        "submit": {
+          "ok": 30,
+          "peak": 30,
+          "p95": 218,
+          "ms": 221,
+          "errors": []
+        },
+        "grade": {
+          "ok": 30,
+          "peak": 30,
+          "p95": 259,
+          "ms": 263,
+          "errors": []
+        },
+        "readback": {
+          "ok": 30,
+          "peak": 30,
+          "p95": 54,
+          "ms": 56,
+          "errors": []
+        }
+      }
+    }
+  ]
+}

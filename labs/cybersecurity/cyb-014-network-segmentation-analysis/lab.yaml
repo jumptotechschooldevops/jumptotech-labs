@@ -1,0 +1,113 @@
+id: CYB-014
+slug: cyb-014-network-segmentation-analysis
+title: Network Segmentation Analysis
+track: cybersecurity
+topic: network-security
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-012
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Derive zone settings from permitted paths
+  - Derive isolation settings from approved connectivity while protecting the restricted zone
+task:
+  summary: Derive zone settings from permitted paths.
+  description: |-
+    **Before you start** — Translate a zone-to-zone access rule into a simple reachability matrix.
+
+    **Workplace role** — You are the security reviewer checking a network work order against the service owner’s requirements.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Write down required connections between the named zones and explicit prohibitions.
+    3. Check settings against one allowed path and one blocked path.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Derive isolation settings from approved connectivity while protecting the restricted zone.
+
+    **Case requirements and submission**
+
+    Read /opt/audit/segmentation-notes.txt. Edit /etc/jumptotech/network-zones.conf in place. A true flag prevents all inter-zone connections in either direction for that zone. False permits connections only if the other side also permits them. Preserve every required path and prevent forbidden traffic. Explain whether the reverse of each flow is possible.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit, submit a separate note covering: the approved paths and prohibitions from segmentation-notes.txt, why each isolation flag you set does or does not allow the reverse direction of a flow, one plausible non-malicious reason the guest zone was left unisolated, your confidence, and the owner to notify. This lab's evidence has no log timestamps or record IDs to cite — do not invent any. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/audit/segmentation-notes.txt
+      label: The segmentation notes are present
+    - type: file_contains
+      path: /etc/jumptotech/network-zones.conf
+      contains:
+        - guest.isolated=false
+        - isolated=false
+      label: The guest zone starts unisolated (baseline)
+requirements:
+  - type: file_key_value
+    path: /etc/jumptotech/network-zones.conf
+    key: guest.isolated
+    equals: "true"
+    separator: =
+    label: The guest zone is isolated from other internal zones
+    allowed_keys:
+      - guest.isolated
+      - staff.isolated
+      - finance.isolated
+  - type: file_key_value
+    path: /etc/jumptotech/network-zones.conf
+    key: staff.isolated
+    equals: "false"
+    separator: =
+    label: The staff zone remains able to reach finance
+  - type: file_key_value
+    path: /etc/jumptotech/network-zones.conf
+    key: finance.isolated
+    equals: "false"
+    separator: =
+    label: The finance zone's own isolation setting is left as-is
+  - type: file_content
+    path: /opt/audit/segmentation-notes.txt
+    comparison: verbatim
+    equals: |
+      Approved paths (symmetric)
+      staff <-> finance permitted
+      guest <-> staff forbidden
+      finance <-> guest forbidden
+    label: Preserve the complete original segmentation-notes.txt
+hints:
+  - level: 1
+    text: >-
+      Start with the evidence: Write down required connections between the named zones and explicit
+      prohibitions.
+  - level: 2
+    text: 'Cross-check before you submit: Check settings against one allowed path and one blocked path.'
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Marking every zone isolated can block a required
+      business path.
+references:
+  - title: NIST SP 800-41 Rev. 1 — Guidelines on Firewalls and Firewall Policy
+    url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  - title: CISA — Network Segmentation Guidance
+    url: https://www.cisa.gov/topics/cyber-threats-and-advisories
+skills:
+  - security.network.segmentation
+  - security.network.least-access
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-architecture
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - network-security

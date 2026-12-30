@@ -1,0 +1,141 @@
+id: CYB-058
+slug: cyb-058-identity-incident-challenge
+title: Identity Incident Challenge
+track: cybersecurity
+topic: soc-practicum
+difficulty: advanced
+level: challenge
+duration_minutes: 40
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-057
+story: Simulation at fictional North Quay Cooperative. A manager disputes a document export
+  attributed to a shared workstation. All evidence is synthetic and local to a Linux sandbox. No
+  live cloud, directory or SIEM is connected.
+objectives:
+  - Test attribution using competing session evidence
+  - Select supporting records without altering their contents
+  - Explain one alternative interpretation and how to test it
+  - Make a bounded identity attribution that accounts for alternatives
+task:
+  summary: Simulation — Test attribution using competing session evidence.
+  description: |-
+    **Before you start** — Identify stable session keys and interpret competing attribution evidence.
+
+    **Workplace role** — You are the SOC analyst on duty and must explain your decision at shift handover.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Compare the candidate session trail against alternate evidence for the same account.
+    3. Record which facts support each attribution and what would resolve it.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Make a bounded identity attribution that accounts for alternatives.
+
+    **Case requirements and submission**
+
+    Work in /home/student/desk. Times are UTC. Inspect records.txt. Extract the exporter login, the export and the lock that weakens the alternative explanation. Record the attributed account, export session and competing session. Distinguish account attribution from the identity of the person at the keyboard.
+
+    Copy only the requested rows verbatim to selection.txt in original file order. Fill decision.txt in place using ACCOUNT, SESSION, ALTERNATIVE as the report keys. Use exact labels from the export, one KEY=value per line and bare numeric counts. Both files are automatically checked.
+
+    Interview practice (instructor discussion) — How would you report attribution without accusing an employee?
+
+    Read transfer.txt for a separate case. Put its requested values in TRANSFER in question order, comma-separated without spaces. Use exact labels. Record extracts accept LF or CRLF, with one optional final newline. Preserve both source files. Use only the provided case-sensitive keys.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/desk/records.txt
+      label: Case workspace includes records.txt
+    - type: file_exists
+      path: /home/student/desk/selection.txt
+      label: Case workspace includes selection.txt
+    - type: file_exists
+      path: /home/student/desk/decision.txt
+      label: Case workspace includes decision.txt
+requirements:
+  - type: file_content
+    path: /home/student/desk/selection.txt
+    equals: |-
+      L2 desk4 tao session=t2
+      A1 export desk4 session=t2 document=budget
+      K1 lock desk4 session=m1 before=A1
+    label: Supporting records are complete and in source order
+    comparison: record_lines
+  - type: file_key_value
+    path: /home/student/desk/decision.txt
+    key: ACCOUNT
+    equals: tao
+    label: Review the account field
+    allowed_keys:
+      - ACCOUNT
+      - SESSION
+      - ALTERNATIVE
+      - TRANSFER
+  - type: file_key_value
+    path: /home/student/desk/decision.txt
+    key: SESSION
+    equals: t2
+    label: Review the session field
+  - type: file_key_value
+    path: /home/student/desk/decision.txt
+    key: ALTERNATIVE
+    equals: m1
+    label: Review the alternative field
+  - type: file_content
+    path: /home/student/desk/records.txt
+    equals: |
+      L1 desk4 mia session=m1
+      L2 desk4 tao session=t2
+      A1 export desk4 session=t2 document=budget
+      A2 view desk4 session=m1 document=budget
+      K1 lock desk4 session=m1 before=A1
+      K2 logout desk4 session=t2 after=A1
+    comparison: verbatim
+    label: Original source records retained
+  - type: file_content
+    path: /home/student/desk/transfer.txt
+    equals: >
+      Shared host. op session v1 locked. jo session v2 exported. Give session and account, without
+      attributing intent.
+    comparison: verbatim
+    label: Independent case retained
+  - type: file_key_value
+    path: /home/student/desk/decision.txt
+    key: TRANSFER
+    equals: v2,jo
+    label: Review the transfer response
+hints:
+  - level: 1
+    text: >-
+      Start with the evidence: Compare the candidate session trail against alternate evidence for the
+      same account.
+  - level: 2
+    text: >-
+      Cross-check before you submit: Record which facts support each attribution and what would resolve
+      it.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Assigning human attribution from one account
+      string ignores concurrency or reuse.
+references:
+  - title: NIST Cybersecurity Framework 2.0
+    url: https://csrc.nist.gov/pubs/cswp/29/the-nist-cybersecurity-framework-csf-20/final
+skills:
+  - security.soc-practicum
+  - security.soc-practicum.identity-incident-challenge
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - security-operations
