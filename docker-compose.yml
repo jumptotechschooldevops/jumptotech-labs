@@ -366,6 +366,10 @@ services:
       DOCKER_SANDBOX_READY_TIMEOUT_SECONDS: ${DOCKER_SANDBOX_READY_TIMEOUT_SECONDS:-180}
       DOCKER_SANDBOX_RESTART_ATTEMPTS: ${DOCKER_SANDBOX_RESTART_ATTEMPTS:-5}
       DOCKER_SANDBOX_REGISTRY_MIRROR: ${DOCKER_SANDBOX_REGISTRY_MIRROR:-}
+      # Instructor-only answer keys (JTT-CYBERSECURITY-INSTRUCTOR-PROTECTION-002).
+      # Must be absolute; unset disables GET /api/admin/cyber-materials/:id
+      # entirely (apps/api/src/cyberMaterials.ts has no repository fallback).
+      CYBER_INSTRUCTOR_DIR: ${CYBER_INSTRUCTOR_DIR:-}
     ports:
       # Operator-only: students reach the API through the web proxy on :3000.
       - "127.0.0.1:${API_PORT:-4000}:4000"

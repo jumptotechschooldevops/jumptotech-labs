@@ -1,0 +1,34 @@
+Baseline: 1a5202f96fc1f64fdc3f5aa56e720be5824e8ffc
+
+backup-contract
+195 passed, 0 failed
+
+grading-all60
+ Test Files  2 passed | 3 skipped (5)
+      Tests  18 passed | 11 skipped (29)
+
+verifier-cyber
+ Test Files  1 passed (1)
+      Tests  88 passed (88)
+
+five-simulated
+ Test Files  3 passed (3)
+      Tests  62 passed (62)
+
+migrations
+ Test Files  1 passed | 1 skipped (2)
+      Tests  9 passed | 1 skipped (10)
+214 labs registered from 214 lab.yaml files; learning paths: cybersecurity-analyst, devops-engineer; 0 errors, 0 warnings
+jtt-cyber-r002 PASS: one read-only catalog mount, host-path autocreation disabled
+jtt-cyber-r002-all60 PASS: one read-only catalog mount, host-path autocreation disabled
+
+TypeScript: exit 0
+Total: 24 tests in 6 files
+permission denied while trying to connect to the Docker daemon socket at unix:///Users/aisalkyn/.docker/run/docker.sock: Get "http://%2FUsers%2Faisalkyn%2F.docker%2Frun%2Fdocker.sock/v1.51/version": dial unix /Users/aisalkyn/.docker/run/docker.sock: connect: operation not permitted
+loopback bind: EPERM
+running bootstrap script ... 2026-12-27 02:17:29.602 CST [56976] FATAL:  could not create shared memory segment: Operation not permitted
+Chromium blocked: browserType.launch: Target page, context or browser has been closed SIGABRT
+WebKit blocked: browserType.launch: Executable doesn't exist at /Users/aisalkyn/Library/Caches/ms-playwright/webkit-2359/pw_run.sh
+Firefox blocked: browserType.launch: Executable doesn't exist at /Users/aisalkyn/Library/Caches/ms-playwright/firefox-1543/firefox/Nightly.app/Contents/MacOS/firefox
+[e2e-stack] ERROR: the Docker daemon is not responding
+[e2e-stack] ERROR: the Docker daemon is not responding

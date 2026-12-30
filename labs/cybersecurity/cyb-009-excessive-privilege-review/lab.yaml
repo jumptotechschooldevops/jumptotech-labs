@@ -1,0 +1,113 @@
+id: CYB-009
+slug: cyb-009-excessive-privilege-review
+title: Excessive Privilege Review
+track: cybersecurity
+topic: linux-security
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-007
+story: Simulation at fictional JumpToTech Bank. CYB-007 hardened who can log in; this lab hardens what an
+  account that is already logged in is allowed to do once it is there — a service account with far more
+  sudo power than its actual job needs. The duty analyst has requested a documented review. Work only on
+  the local synthetic training data.
+objectives:
+  - Validate one staged least-privilege service grant
+  - Show that the proposed grant permits the required action with no surplus authority
+task:
+  summary: Validate one staged least-privilege service grant.
+  description: |-
+    **Before you start** — Explain least privilege and distinguish a staged rule from an activated policy.
+
+    **Workplace role** — You are handling a Linux security work order during a supervised operations shift.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Translate the work order into one approved maintenance action.
+    3. Review role, target and argument scope in the staged policy.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Show that the proposed grant permits the required action with no surplus authority.
+
+    **Case requirements and submission**
+
+    Read /opt/audit/access-review-notes.txt. Restrict the staged copy /opt/audit/sudoers.d/webapp to the single approved operation without a password. The expected single line follows the sudoers grammar `user host=(runas_user) NOPASSWD: /full/path/to/command` — here: `webapp ALL=(root) NOPASSWD: /usr/bin/systemctl restart webapp.service`. Use host ALL and explicit Runas root or root:root. Do not grant other identities, add includes or use command wildcards. The checker accepts a closed one-rule grammar. Run sudo visudo -cf on the copy and show its exit status separately. This file does not implement a live grant.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/audit/access-review-notes.txt
+      label: The access review notes are present
+    - type: file_contains
+      path: /opt/audit/sudoers.d/webapp
+      contains:
+        - "webapp ALL=(ALL) NOPASSWD: ALL"
+      label: The sudoers grant starts overly broad (baseline)
+requirements:
+  - type: file_contains
+    path: /opt/audit/sudoers.d/webapp
+    contains:
+      - "webapp ALL=(root) NOPASSWD: /usr/bin/systemctl restart webapp.service"
+    label: The single rule parses in the approved root-only grammar
+    teaching_policy: restart_grant
+  - type: command_exit_code
+    command: test
+    args:
+      - -f
+      - /opt/audit/sudoers.d/webapp
+    label: Staged file exists (presence only, not a syntax test)
+  - type: file_content
+    path: /opt/audit/access-review-notes.txt
+    comparison: verbatim
+    equals: |
+      JumpToTech Bank — Access Review — webapp service account
+
+      Finding: the webapp account's sudoers entry grants NOPASSWD: ALL — it can
+      run any command as any user with no password, including root shells,
+      package installation and account management. Nothing in webapp's actual job
+      requires any of that.
+
+      What webapp actually does: at the end of a deploy, it runs
+      "systemctl restart webapp.service" to pick up new code. That is the entire
+      need.
+
+      Remediation: restrict /opt/audit/sudoers.d/webapp so webapp may run, with no
+      password, only "/usr/bin/systemctl restart webapp.service" — nothing else.
+    label: Preserve the complete original access-review-notes.txt
+hints:
+  - level: 1
+    text: 'Start with the evidence: Translate the work order into one approved maintenance action.'
+  - level: 2
+    text: 'Cross-check before you submit: Review role, target and argument scope in the staged policy.'
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Treating file presence as proof of syntax or
+      scope misses the security objective.
+references:
+  - title: sudoers(5) — Linux manual page
+    url: https://man7.org/linux/man-pages/man5/sudoers.5.html
+  - title: "CIS Critical Security Controls — Control 4: Secure Configuration"
+    url: https://www.cisecurity.org/controls/secure-configuration-of-enterprise-assets-and-software
+  - title: "CWE-250: Execution with Unnecessary Privileges"
+    url: https://cwe.mitre.org/data/definitions/250.html
+skills:
+  - security.privilege.least-privilege
+  - linux.sudo.policy
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-architecture
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - security-principles

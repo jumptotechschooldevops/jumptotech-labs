@@ -1,0 +1,77 @@
+id: CYB-012
+slug: cyb-012-firewall-policy-review
+title: Firewall Policy Review
+track: cybersecurity
+topic: network-security
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+grading_mode: automatic
+environment:
+  provider: linux
+prerequisites:
+  - CYB-011
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Predict and repair first-match decisions
+  - Check supporting evidence and explain the limits of the result
+task:
+  summary: Predict and repair first-match decisions.
+  description: >-
+    Before editing /etc/jumptotech/firewall-rules.txt predict first-match results for TCP 443, UDP 25 and
+    TCP 5432 when a catch-all denial precedes the specific rules. This prediction step is not collected or
+    graded automatically — it is preparation for the interview explanation below. Then permit only HTTPS
+    on TCP 443, database TCP 5432 and DNS UDP 53. End with a single default denial. Format each active row
+    as ACTION PROTOCOL PORT using ALLOW or DENY and all for a wildcard.
+
+
+    The automatic grade covers only the final contents of /etc/jumptotech/firewall-rules.txt. For interview
+    feedback, explain your first-match predictions and the effect of the original broad allow separately
+    to the instructor — this part is not checked by the automated grader.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /etc/jumptotech/firewall-rules.txt
+      label: The firewall rule file is present
+    - type: file_contains
+      path: /etc/jumptotech/firewall-rules.txt
+      contains:
+        - ALLOW all all
+      label: The rule file starts with an overly broad allow-all rule (baseline)
+requirements:
+  - type: file_contains
+    path: /etc/jumptotech/firewall-rules.txt
+    contains:
+      - ALLOW tcp 443
+      - ALLOW tcp 5432
+      - ALLOW udp 53
+      - DENY all all
+    exact_lines_final: true
+    label: The policy allows only the three required ports and denies everything else
+hints:
+  - level: 1
+    text: Trace each sample from the first rule.
+  - level: 2
+    text: Look for earlier rules that shadow a later match.
+  - level: 3
+    text: Test a permitted and an unrelated port against the final policy.
+references:
+  - title: NIST SP 800-41 Rev. 1 — Guidelines on Firewalls and Firewall Policy
+    url: https://csrc.nist.gov/pubs/sp/800/41/r1/final
+  - title: "CIS Critical Security Controls — Control 4: Secure Configuration"
+    url: https://www.cisecurity.org/controls/secure-configuration-of-enterprise-assets-and-software
+skills:
+  - security.network.firewall-policy
+  - security.network.default-deny
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-architecture
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - network-security

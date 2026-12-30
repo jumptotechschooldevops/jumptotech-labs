@@ -1,0 +1,134 @@
+id: CYB-003
+slug: cyb-003-suspicious-login-event-analysis
+title: Suspicious Login Event Analysis
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 30
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-002
+  - LINUX-007
+story: Simulation at fictional JumpToTech Bank. LINUX-007 taught you to search a log for one known fact;
+  this lab asks you to find a pattern you were not told to look for first — a burst of failures followed
+  by a success — in a log whose lines are not printed in time order. The duty analyst has requested a
+  documented review. Work only on the local synthetic training data.
+objectives:
+  - Separate login evidence from an account compromise hypothesis
+  - Distinguish a failure-then-success lead from confirmed unauthorized access
+task:
+  summary: Separate login evidence from an account compromise hypothesis.
+  description: |-
+    **Before you start** — Sort timestamps and group authentication events by account and source.
+
+    **Workplace role** — You are the analyst receiving an access or risk review in the service desk queue.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Group the records, then build a UTC sequence within each group.
+    3. Record the burst and label any inference separately from the observed events.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Distinguish a failure-then-success lead from confirmed unauthorized access.
+
+    **Case requirements and submission**
+
+    Readiness check — complete LINUX-007 first. Sort timestamps before comparing events. For example 10:04 precedes 10:10 even if printed later. In /var/log/jumptotech/auth-events.log identify repeated failures followed by success for the same account and address. Record source IP, failure count, account and first failure and success times in HH:MM:SS UTC. Treat the account and source labels as investigation leads. A successful sign-in does not prove unauthorized access. Name a corroborating source.
+
+    Complete /home/student/analysis/incident.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /var/log/jumptotech/auth-events.log
+      label: The authentication log is present
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/incident.txt
+    key: SOURCE_IP
+    equals: 203.0.113.77
+    label: Review source ip
+    allowed_keys:
+      - SOURCE_IP
+      - FAILED_ATTEMPTS
+      - OBSERVED_ACCOUNT
+      - FIRST_FAILURE
+      - SUCCESS_TIME
+  - type: file_key_value
+    path: /home/student/analysis/incident.txt
+    key: FAILED_ATTEMPTS
+    equals: "9"
+    label: Review failed attempts
+  - type: file_key_value
+    path: /home/student/analysis/incident.txt
+    key: OBSERVED_ACCOUNT
+    equals: mgarcia
+    ignore_case: true
+    label: Review observed account
+  - type: file_key_value
+    path: /home/student/analysis/incident.txt
+    key: FIRST_FAILURE
+    equals: 03:11:07
+    label: Review the first failure response
+  - type: file_key_value
+    path: /home/student/analysis/incident.txt
+    key: SUCCESS_TIME
+    equals: 03:19:58
+    label: Review the success time response
+  - type: file_content
+    path: /var/log/jumptotech/auth-events.log
+    comparison: verbatim
+    equals: |
+      2026-09-02T08:01:03+00:00 admin-portal SUCCESS user=asmith source=198.51.100.5
+      2026-09-02T08:14:51+00:00 admin-portal SUCCESS user=tnguyen source=198.51.100.9
+      2026-09-02T09:02:17+00:00 admin-portal SUCCESS user=asmith source=198.51.100.5
+      2026-09-02T09:40:02+00:00 admin-portal FAILED user=jsmith source=198.51.100.20 reason=bad_password
+      2026-09-02T09:40:19+00:00 admin-portal FAILED user=jsmith source=198.51.100.20 reason=bad_password
+      2026-09-02T03:11:07+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:12:14+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:13:21+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:14:28+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:15:35+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:16:42+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:17:49+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:18:56+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:19:03+00:00 admin-portal FAILED user=mgarcia source=203.0.113.77 reason=bad_password
+      2026-09-02T03:19:58+00:00 admin-portal SUCCESS user=mgarcia source=203.0.113.77
+      2026-09-02T10:05:44+00:00 admin-portal SUCCESS user=tnguyen source=198.51.100.9
+    label: Preserve the complete original auth-events.log
+hints:
+  - level: 1
+    text: 'Start with the evidence: Group the records, then build a UTC sequence within each group.'
+  - level: 2
+    text: >-
+      Cross-check before you submit: Record the burst and label any inference separately from the
+      observed events.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Counting all failures across users or reading in
+      print order distorts the sequence.
+references:
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+  - title: grep(1) — Linux manual page
+    url: https://man7.org/linux/man-pages/man1/grep.1.html
+skills:
+  - security.logs.authentication
+  - security.incident.identify-source
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

@@ -75,6 +75,32 @@ export const OFFICIAL_DOC_HOSTS: Record<string, readonly string[]> = {
   docker: ['docs.docker.com', 'docker.com', 'www.docker.com', 'github.com/docker'],
   aws: ['docs.aws.amazon.com', 'aws.amazon.com'],
   /*
+   * Cybersecurity's primary sources are standards and advisory bodies rather
+   * than a single vendor: NIST defines incident-handling practice, MITRE
+   * maintains ATT&CK (adversary technique taxonomy) and CWE (weakness
+   * taxonomy), CISA and CIS publish defensive guidance, IANA assigns the port
+   * numbers a traffic-classification lab reads, and FIRST maintains CVSS. The
+   * OpenSSH and Linux manual pages (shared with the `linux` track's own
+   * allowance of man7.org) are the authority for sshd_config, chmod, ps and
+   * kill — this track asks nothing of a tool that is not documented there.
+   */
+  cybersecurity: [
+    'csrc.nist.gov',
+    'attack.mitre.org',
+    'cwe.mitre.org',
+    'www.cisa.gov',
+    'cisa.gov',
+    'www.cisecurity.org',
+    'cisecurity.org',
+    'www.iana.org',
+    'iana.org',
+    'www.first.org',
+    'first.org',
+    'man7.org',
+    'www.man7.org',
+    'man.openbsd.org',
+  ],
+  /*
    * Networking is the one track whose primary sources are standards bodies
    * rather than a vendor: addressing, DHCP, NAT and DNS behaviour is *defined*
    * by the IETF and the numbers are *assigned* by IANA, so an RFC is the
@@ -473,6 +499,19 @@ const labDefinitionSchema = z
     topic: z.string().regex(/^[a-z0-9][a-z0-9-]{0,31}$/, 'topic must be kebab-case'),
     difficulty: z.enum(['beginner', 'intermediate', 'advanced']),
     level: z.enum(['practice', 'challenge', 'assessment']).default('practice'),
+    /**
+     * How a completed submission reaches a final grade.
+     *
+     * `automatic` (the default) means the verifier's own pass/fail is the
+     * grade — no lab that shipped before this field existed changes
+     * behaviour. `instructor_review` means the verifier result is evidence
+     * only; a human must confirm before the assignment counts as graded.
+     * `hybrid` means the verifier gates completion (a failing submission is
+     * still rejected automatically) but a passing one still needs instructor
+     * sign-off before the grade is final — for labs where the technical
+     * check alone is not sufficient evidence of mastery.
+     */
+    grading_mode: z.enum(['automatic', 'instructor_review', 'hybrid']).default('automatic'),
     duration_minutes: z.number().int().positive().max(600),
     /** Sort position within the track. Ties fall back to lab id. */
     order: z.number().int().min(0).max(9999).default(0),
@@ -916,6 +955,13 @@ export function parseLabDefinition(yamlText: string, sourcePath = '<inline>'): L
 
   const def: LabDefinition = {
     ...result.data,
+    // Checklist labels are public. Keep the expected output only in the verifier input.
+    requirements: result.data.requirements.map((check, index) => {
+      if (check.type !== 'terraform_output_equals' || typeof check.value !== 'string' ||
+          !check.value || !check.label?.includes(check.value)) return check;
+      const label = `Verify output ${check.name} (check ${index + 1})`;
+      return { ...check, label: label.includes(check.value) ? '✓' : label };
+    }),
     environment: {
       provider: providerId,
       isolation: declaredIsolation ?? providerIsolation,

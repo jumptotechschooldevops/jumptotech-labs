@@ -1,0 +1,116 @@
+id: CYB-005
+slug: cyb-005-unauthorized-account-change-review
+title: Unauthorized Account Change Review
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 30
+grading_mode: instructor_review
+environment:
+  provider: linux
+prerequisites:
+  - LINUX-003
+  - CYB-001
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Review a privileged exception and document the limits of shell checks
+  - Explain what each check demonstrates and what still requires an instructor witness
+task:
+  summary: Review a privileged exception and document the limits of shell checks.
+  description: |-
+    **Before you start** — Read account records and distinguish login shell from password authentication state.
+
+    **Workplace role** — You are the analyst receiving an access or risk review in the service desk queue.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Compare the account inventory with the approved baseline and preserve the record.
+    3. Document the separate shell and password checks requested in the work order.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Explain what each check demonstrates and what still requires an instructor witness.
+
+    **Case requirements and submission**
+
+    Compare /opt/audit/baseline-accounts.txt to the live accounts. The list covers the local lab identities and every permitted UID-zero account, not all OS services. Find an unapproved UID-zero account. Preserve it, lock its password with `sudo usermod -L <name>` and switch its shell to /usr/sbin/nologin with `sudo usermod -s /usr/sbin/nologin <name>`. The technical check covers the account, shell and report only. PASSWORD LOCK NOT VERIFIED automatically. Show sudo passwd -S for that name to the instructor and confirm L. Do not read password data. Discuss remaining sessions and other entry paths.
+
+    Complete /home/student/findings/account-review.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/audit/baseline-accounts.txt
+      label: The approved account baseline is present
+    - type: file_contains
+      path: /etc/passwd
+      contains:
+        - "sync-agent:x:0:"
+      label: The rogue account exists on the host with UID 0 (baseline state)
+requirements:
+  - type: user_exists
+    name: sync-agent
+    label: The rogue account still exists (preserved for review)
+  - type: command_output
+    command: getent
+    args:
+      - passwd
+      - sync-agent
+    passwd_shell: true
+    contains: /usr/sbin/nologin
+    label: Noninteractive shell only. Password lock is unverified and needs instructor review.
+  - type: file_key_value
+    path: /home/student/findings/account-review.txt
+    key: ROGUE_ACCOUNT
+    equals: sync-agent
+    ignore_case: true
+    label: The rogue account is correctly identified
+    allowed_keys:
+      - ROGUE_ACCOUNT
+  - type: file_content
+    path: /opt/audit/baseline-accounts.txt
+    comparison: verbatim
+    equals: |
+      root
+      student
+      svc-backup
+      svc-monitor
+    label: Preserve the complete original baseline-accounts.txt
+hints:
+  - level: 1
+    text: >-
+      Start with the evidence: Compare the account inventory with the approved baseline and preserve the
+      record.
+  - level: 2
+    text: >-
+      Cross-check before you submit: Document the separate shell and password checks requested in the
+      work order.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: A noninteractive shell alone is not evidence of a
+      password lock.
+references:
+  - title: "CIS Critical Security Controls — Control 5: Account Management"
+    url: https://www.cisecurity.org/controls/account-management
+  - title: usermod(8) — Linux manual page
+    url: https://man7.org/linux/man-pages/man8/usermod.8.html
+  - title: "CWE-250: Execution with Unnecessary Privileges"
+    url: https://cwe.mitre.org/data/definitions/250.html
+skills:
+  - security.accounts.audit
+  - security.incident.contain
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - incident-response

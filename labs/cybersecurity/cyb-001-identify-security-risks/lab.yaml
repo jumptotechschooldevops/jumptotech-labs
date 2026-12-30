@@ -1,0 +1,181 @@
+id: CYB-001
+slug: cyb-001-identify-security-risks
+title: Identify Security Risks
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 25
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - LINUX-002
+story: >-
+  Simulation at fictional JumpToTech Bank. This is the first lab in the Cybersecurity track, and every
+  later lab repeats the same worksheet pattern this one introduces — you will be asked to write short
+  answers into a plain-text file, one `KEY=value` per line, using the exact wording the evidence gives
+  you, not a rephrasing and not extra punctuation. The automated check reads that file directly, the
+  same way it reads every file and permission you touch; it does not read anything you typed in the
+  terminal, only the state you leave behind. LINUX-002 taught you to read and set permission bits; this
+  lab is the first time you use that skill to decide whether a permission is actually a risk. The duty
+  analyst has requested a documented review. Work only on the local synthetic training data.
+objectives:
+  - Repair unsafe access while preserving the original objects
+  - Explain how each repair removes one concrete exposure while preserving an approved use
+task:
+  summary: Repair unsafe access while preserving the original objects.
+  description: |-
+    **Before you start** — Read Unix mode bits and identify the file owner and group.
+
+    **Workplace role** — You are the analyst receiving an access or risk review in the service desk queue.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Compare the access on each listed object with the work order.
+    3. Verify access and confirm that content, owner and group are unchanged.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Explain how each repair removes one concrete exposure while preserving an approved use.
+
+    **Case requirements and submission**
+
+    Inspect /opt/finance-app recursively. Record the relative basenames of the world-writable file, setuid script and exposed configuration. Preserve each original file, its student ownership and content. Restrict the two private files to owner read/write. Remove special bits on the script and grant owner read/write/execute, group read/execute and others no access (750). Linux ignores setuid on interpreted scripts. The stray bit is a policy defect, not proof of elevated execution.
+
+    Complete /home/student/findings/risk-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/finance-app/release-notes.txt
+      label: release-notes.txt is present
+    - type: file_exists
+      path: /opt/finance-app/scripts/backup.sh
+      label: backup.sh is present
+    - type: file_exists
+      path: /opt/finance-app/config/app.env
+      label: app.env is present
+    - type: file_mode
+      path: /opt/finance-app/release-notes.txt
+      mode: "666"
+      label: release-notes.txt starts world-writable (baseline)
+requirements:
+  - type: file_mode
+    path: /opt/finance-app/release-notes.txt
+    mode: "600"
+    label: The world-writable file's permission is corrected
+    special_bits: exact
+  - type: file_mode
+    path: /opt/finance-app/scripts/backup.sh
+    mode: "750"
+    special_bits: exact
+    label: The unexpected SUID bit is removed from the backup script
+  - type: file_mode
+    path: /opt/finance-app/config/app.env
+    mode: "600"
+    label: The exposed credential file is no longer world-readable
+    special_bits: exact
+  - type: file_key_value
+    path: /home/student/findings/risk-report.txt
+    key: WORLD_WRITABLE_FILE
+    equals: release-notes.txt
+    label: The world-writable file is identified correctly
+    allowed_keys:
+      - WORLD_WRITABLE_FILE
+      - SUID_SCRIPT
+      - EXPOSED_CREDENTIAL_FILE
+  - type: file_key_value
+    path: /home/student/findings/risk-report.txt
+    key: SUID_SCRIPT
+    equals: backup.sh
+    label: The unexpected SUID script is identified correctly
+  - type: file_key_value
+    path: /home/student/findings/risk-report.txt
+    key: EXPOSED_CREDENTIAL_FILE
+    equals: app.env
+    label: The exposed credential file is identified correctly
+  - type: file_content
+    path: /opt/finance-app/release-notes.txt
+    equals: |
+      JumpToTech finance-app — release notes
+
+      v2.4.0 — fixed a rounding error in the settlement report.
+      v2.4.1 — rotated the database connection pool size.
+    comparison: verbatim
+    label: Original regular file and full contents retained
+  - type: file_owner
+    path: /opt/finance-app/release-notes.txt
+    owner: student
+    label: Original lab custodian retained
+  - type: file_group
+    path: /opt/finance-app/release-notes.txt
+    group: student
+    label: Original lab group retained
+  - type: file_content
+    path: /opt/finance-app/scripts/backup.sh
+    equals: |
+      #!/bin/bash
+      # Nightly backup of the finance-app database dump directory.
+      tar -czf /var/backups/finance-app-$(date +%F).tar.gz /opt/finance-app/data 2>/dev/null || true
+    comparison: verbatim
+    label: Original regular file and full contents retained
+  - type: file_owner
+    path: /opt/finance-app/scripts/backup.sh
+    owner: student
+    label: Original lab custodian retained
+  - type: file_group
+    path: /opt/finance-app/scripts/backup.sh
+    group: student
+    label: Original lab group retained
+  - type: file_content
+    path: /opt/finance-app/config/app.env
+    equals: |
+      DATABASE_HOST=db-internal.jumptotech.local
+      DATABASE_USER=finance_app
+      DATABASE_PASSWORD=Spr1ng2026!
+      API_SIGNING_KEY=sk_live_9f2c7a1b4e6d8c3a
+    comparison: verbatim
+    label: Original regular file and full contents retained
+  - type: file_owner
+    path: /opt/finance-app/config/app.env
+    owner: student
+    label: Original lab custodian retained
+  - type: file_group
+    path: /opt/finance-app/config/app.env
+    group: student
+    label: Original lab group retained
+hints:
+  - level: 1
+    text: 'Start with the evidence: Compare the access on each listed object with the work order.'
+  - level: 2
+    text: >-
+      Cross-check before you submit: Verify access and confirm that content, owner and group are
+      unchanged.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Changing all permissions to the same value
+      ignores the distinct purpose of each object.
+references:
+  - title: chmod(1) — Linux manual page
+    url: https://man7.org/linux/man-pages/man1/chmod.1.html
+  - title: "CWE-732: Incorrect Permission Assignment for Critical Resource"
+    url: https://cwe.mitre.org/data/definitions/732.html
+  - title: "CWE-798: Use of Hard-coded Credentials"
+    url: https://cwe.mitre.org/data/definitions/798.html
+skills:
+  - security.risk.identify
+  - security.permissions.harden
+  - linux.files.permissions
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - general-security-concepts
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - security-principles

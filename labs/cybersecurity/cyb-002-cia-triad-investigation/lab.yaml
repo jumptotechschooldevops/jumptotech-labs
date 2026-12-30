@@ -1,0 +1,150 @@
+id: CYB-002
+slug: cyb-002-cia-triad-investigation
+title: CIA Triad Investigation
+track: cybersecurity
+topic: security-fundamentals
+difficulty: beginner
+level: practice
+duration_minutes: 20
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-001
+story: Simulation at fictional JumpToTech Bank. CYB-001 asked you to find and fix security risks; this
+  lab asks a different question about an incident that already happened — not "what is wrong" but "what
+  did it actually cost." The duty analyst has requested a documented review. Work only on the local
+  synthetic training data.
+objectives:
+  - Distinguish primary and secondary CIA effects
+  - Justify primary CIA impact by what failed first in each report
+task:
+  summary: Distinguish primary and secondary CIA effects.
+  description: |-
+    **Before you start** — Describe confidentiality, integrity and availability in your own words.
+
+    **Workplace role** — You are the analyst receiving an access or risk review in the service desk queue.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Build an incident-by-incident table of directly observed effects.
+    3. Choose a primary CIA impact for each and explain a possible secondary effect.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Justify primary CIA impact by what failed first in each report.
+
+    **Case requirements and submission**
+
+    Read ~/incidents in case-number order. Classify the main impact as confidentiality, integrity or availability. Explain the distinction to your instructor. For a second incident, a public report was altered and then unavailable for ten minutes. What additional business facts would determine the dominant impact?
+
+    Complete /home/student/analysis/cia-classification.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/incidents/incident-1.txt
+      label: incident-1.txt is present
+    - type: file_exists
+      path: /home/student/incidents/incident-2.txt
+      label: incident-2.txt is present
+    - type: file_exists
+      path: /home/student/incidents/incident-3.txt
+      label: incident-3.txt is present
+requirements:
+  - type: file_key_value
+    path: /home/student/analysis/cia-classification.txt
+    key: INCIDENT_1
+    equals: availability
+    ignore_case: true
+    label: Incident 1 is classified correctly
+    allowed_keys:
+      - INCIDENT_1
+      - INCIDENT_2
+      - INCIDENT_3
+  - type: file_key_value
+    path: /home/student/analysis/cia-classification.txt
+    key: INCIDENT_2
+    equals: confidentiality
+    ignore_case: true
+    label: Incident 2 is classified correctly
+  - type: file_key_value
+    path: /home/student/analysis/cia-classification.txt
+    key: INCIDENT_3
+    equals: integrity
+    ignore_case: true
+    label: Incident 3 is classified correctly
+  - type: file_content
+    path: /home/student/incidents/incident-1.txt
+    comparison: verbatim
+    equals: |
+      Incident report — INC-2026-0441 (closed)
+
+      Summary: At 02:14 on a Saturday, ransomware encrypted every file on the
+      payment-processing server, including the application binaries and the local
+      transaction queue. No data was copied off the server and no file content was
+      altered beyond the encryption itself — forensics confirmed the attacker never
+      opened a network connection outbound. The service was completely unreachable
+      for six hours while the team restored from the previous night's backup.
+      Customers could not submit payments during the outage. No record was changed
+      and nothing was disclosed; the server simply could not be used.
+    label: Preserve the complete original incident-1.txt
+  - type: file_content
+    path: /home/student/incidents/incident-2.txt
+    comparison: verbatim
+    equals: |
+      Incident report — INC-2026-0458 (closed)
+
+      Summary: An employee with legitimate read access to the customer database
+      exported a full copy to a USB drive and later posted it to a public forum.
+      The database service itself was never interrupted — it stayed online and
+      answered every query normally throughout. No row in the database was changed.
+      The problem was entirely that data meant to be seen only by authorised staff
+      became visible to the public.
+    label: Preserve the complete original incident-2.txt
+  - type: file_content
+    path: /home/student/incidents/incident-3.txt
+    comparison: verbatim
+    equals: |
+      Incident report — INC-2026-0472 (closed)
+
+      Summary: A wire transfer instruction was intercepted while in transit between
+      JumpToTech Bank and a receiving bank. The attacker did not read or copy any
+      other data, and the transfer system itself never went down — it kept
+      processing other transfers without interruption. What happened is that the
+      amount field in this one instruction was silently altered from $4,200 to
+      $42,000 before it reached the receiving bank, and the change was only caught
+      because the receiving bank's own reconciliation flagged a mismatch.
+    label: Preserve the complete original incident-3.txt
+hints:
+  - level: 1
+    text: 'Start with the evidence: Build an incident-by-incident table of directly observed effects.'
+  - level: 2
+    text: >-
+      Cross-check before you submit: Choose a primary CIA impact for each and explain a possible
+      secondary effect.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Classifying by headline can count a possible
+      downstream effect as the primary harm.
+references:
+  - title: NIST SP 800-12 — An Introduction to Information Security
+    url: https://csrc.nist.gov/pubs/sp/800/12/r1/final
+  - title: "NIST Computer Security Resource Center — Glossary: CIA Triad"
+    url: https://csrc.nist.gov/glossary
+skills:
+  - security.fundamentals.cia-triad
+  - security.risk.identify
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - general-security-concepts
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - security-principles

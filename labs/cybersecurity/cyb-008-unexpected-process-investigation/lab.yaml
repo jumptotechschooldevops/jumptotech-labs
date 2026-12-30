@@ -1,0 +1,95 @@
+id: CYB-008
+slug: cyb-008-unexpected-process-investigation
+title: Unexpected Process Investigation
+track: cybersecurity
+topic: linux-security
+difficulty: intermediate
+level: practice
+duration_minutes: 25
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - LINUX-004
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Document a local process before authorized containment
+  - Justify a narrowly scoped containment decision using process evidence
+task:
+  summary: Document a local process before authorized containment.
+  description: |-
+    **Before you start** — Use process inventory fields to distinguish identity, command and executable path.
+
+    **Workplace role** — You are handling a Linux security work order during a supervised operations shift.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Capture identifying evidence for the listed process before any authorized action.
+    3. Verify the selected process state afterward and record your confidence.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Justify a narrowly scoped containment decision using process evidence.
+
+    **Case requirements and submission**
+
+    Inspect running processes. Identify the unapproved idle stand-in by its executable path and arguments. Record its owner, current UTC observation time and rationale in your notes before stopping it. Stop only that process. A hidden path alone is insufficient evidence. Automatic checks cover its reported path and final absence following setup, not who acted or the order of your observations.
+
+    Complete /home/student/findings/process-review.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: process_running
+      pattern: /tmp/.hidden/xmrig
+      label: The unexpected process is running (baseline)
+    - type: file_exists
+      path: /opt/cyb-observed
+      label: Seed observation recorded
+requirements:
+  - type: process_not_running
+    pattern: /tmp/.hidden/xmrig
+    label: The unexpected process has been terminated
+    baseline: /opt/cyb-observed
+  - type: file_key_value
+    path: /home/student/findings/process-review.txt
+    key: MALICIOUS_PROCESS_PATH
+    equals: /tmp/.hidden/xmrig
+    label: The malicious process path was recorded before it was killed
+    allowed_keys:
+      - MALICIOUS_PROCESS_PATH
+hints:
+  - level: 1
+    text: >-
+      Start with the evidence: Capture identifying evidence for the listed process before any authorized
+      action.
+  - level: 2
+    text: >-
+      Cross-check before you submit: Verify the selected process state afterward and record your
+      confidence.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Matching a short process name can capture
+      unrelated legitimate work.
+references:
+  - title: "MITRE ATT&CK — T1496: Resource Hijacking"
+    url: https://attack.mitre.org/techniques/T1496/
+  - title: ps(1) — Linux manual page
+    url: https://man7.org/linux/man-pages/man1/ps.1.html
+  - title: signal(7) — Linux manual page
+    url: https://man7.org/linux/man-pages/man7/signal.7.html
+skills:
+  - security.process.investigate
+  - linux.processes.signal
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - threat-detection

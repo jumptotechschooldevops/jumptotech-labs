@@ -1,0 +1,133 @@
+{
+  "baseline": "a4a2ccfb9ea01ede97e7a4253f745ab61738deed",
+  "synthetic": true,
+  "browser": "Google Chrome via Playwright",
+  "students": 5,
+  "concurrent_labs": 1,
+  "grade_history_tables_compared": 5,
+  "student_material_denials": 20,
+  "student_static_denials": 50,
+  "catalog_projections": 60,
+  "per_lab": [
+    {
+      "lab": "CYB-001",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 5,
+      "manual_approvals": 5,
+      "automatic": 0,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    },
+    {
+      "lab": "CYB-002",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 5,
+      "manual_approvals": 5,
+      "automatic": 0,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    },
+    {
+      "lab": "CYB-003",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 5,
+      "manual_approvals": 5,
+      "automatic": 0,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    },
+    {
+      "lab": "CYB-004",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 5,
+      "manual_approvals": 5,
+      "automatic": 0,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    },
+    {
+      "lab": "CYB-005",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 5,
+      "manual_approvals": 5,
+      "automatic": 0,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    },
+    {
+      "lab": "CYB-006",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 5,
+      "manual_approvals": 5,
+      "automatic": 0,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    },
+    {
+      "lab": "CYB-007",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 0,
+      "manual_approvals": 0,
+      "automatic": 5,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    },
+    {
+      "lab": "CYB-008",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 5,
+      "manual_approvals": 5,
+      "automatic": 0,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    },
+    {
+      "lab": "CYB-009",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 5,
+      "manual_approvals": 5,
+      "automatic": 0,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    },
+    {
+      "lab": "CYB-010",
+      "browser_sessions": 5,
+      "initial_rejected": 5,
+      "corrected_passed": 5,
+      "submitted": 5,
+      "instructor_feedback": 5,
+      "manual_approvals": 5,
+      "automatic": 0,
+      "progress_after_restart": 5,
+      "cleanup_spot_check": true
+    }
+  ]
+}

@@ -1663,9 +1663,20 @@ const sandboxRequirementSchemas = {
       path: sandboxPath,
       contains: z.array(z.string().min(1).max(120)).max(10).default([]),
       absent: z.array(z.string().min(1).max(120)).max(10).default([]),
+      // Exactly these active lines, with the final entry fixed in last place.
+      exact_lines_final: z.literal(true).optional(),
+      section_citations: z.object({
+        heading: z.string().min(1).max(120),
+        ids: z.array(z.string().regex(/^[A-Z][0-9]{1,4}$/)).min(1).max(20),
+      }).strict().optional(),
+      section_keys: z.array(z.string().min(1).max(128)).min(1).max(20).optional(),
+      teaching_policy: z.enum(['ssh_global', 'restart_grant', 'outbound']).optional(),
       ...common,
     })
     .strict()
+    .refine((v) => !v.section_citations || (v.section_keys && v.contains.includes(v.section_citations.heading)), {
+      message: 'citations require a declared report heading and section keys',
+    })
     .refine((v) => v.contains.length > 0 || v.absent.length > 0, {
       message: 'must specify contains, absent, or both',
     }),
@@ -1689,6 +1700,7 @@ const sandboxRequirementSchemas = {
       type: z.literal('file_content'),
       path: sandboxPath,
       equals: z.string().max(4096).optional(),
+      comparison: z.enum(['verbatim', 'record_lines']).optional(),
       contains: z.string().min(1).max(1024).optional(),
       ...common,
     })
@@ -1729,6 +1741,7 @@ const sandboxRequirementSchemas = {
           message: 'must be a bare key: no separators, comment marks, newlines or surrounding spaces',
         }),
       equals: literalText,
+      allowed_keys: z.array(z.string().min(1).max(128)).min(1).max(20).optional(),
       /** What separates key from value. */
       separator: z.enum(['=', ':']).default('='),
       /** Compare the value case-insensitively (the key is always exact). */
@@ -2923,7 +2936,7 @@ const sandboxRequirementSchemas = {
    * Used by labs whose point is that something was *moved* rather than copied,
    * and by clean-up steps in troubleshooting labs.
    */
-  path_absent: z.object({ type: z.literal('path_absent'), path: sandboxPath, ...common }).strict(),
+  path_absent: z.object({ type: z.literal('path_absent'), path: sandboxPath, baseline: sandboxPath.optional(), ...common }).strict(),
 
   /** The file must NOT contain this text — e.g. a fault that had to be removed. */
   file_content_absent: z
@@ -2955,7 +2968,7 @@ const sandboxRequirementSchemas = {
     .strict(),
 
   process_not_running: z
-    .object({ type: z.literal('process_not_running'), pattern: processPattern, ...common })
+    .object({ type: z.literal('process_not_running'), pattern: processPattern, baseline: sandboxPath.optional(), ...common })
     .strict(),
 
   /**
@@ -3192,6 +3205,7 @@ const sandboxRequirementSchemas = {
       type: z.literal('command_output'),
       command: z.enum(VERIFIER_COMMANDS),
       args: z.array(commandArgument).max(12).default([]),
+      passwd_shell: z.boolean().optional(),
       contains: literalText,
       as_user: asUser,
       ...common,

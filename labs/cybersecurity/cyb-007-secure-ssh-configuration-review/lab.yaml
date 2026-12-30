@@ -1,0 +1,94 @@
+id: CYB-007
+slug: cyb-007-secure-ssh-configuration-review
+title: Secure SSH Configuration Review
+track: cybersecurity
+topic: linux-security
+difficulty: intermediate
+level: practice
+duration_minutes: 30
+grading_mode: automatic
+environment:
+  provider: linux
+prerequisites:
+  - CYB-005
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Evaluate global SSH settings in a bounded training file
+  - Verify each required global control once within the simulation's supported configuration grammar
+task:
+  summary: Evaluate global SSH settings in a bounded training file.
+  description: |-
+    **Before you start** — Recognize active versus commented lines in a simplified SSH configuration.
+
+    **Workplace role** — You are handling a Linux security work order during a supervised operations shift.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Separate global directives from conditional blocks in the staged file.
+    3. Review the effective global values and look for competing active settings.
+    4. Use the lab check for the requested local state. Keep your explanation for feedback.
+
+    **Expected learning outcome** — Verify each required global control once within the simulation's supported configuration grammar.
+
+    **Case requirements and submission**
+
+    Read /opt/audit/pentest-findings.txt and edit /etc/ssh/sshd_config. Disable the four reported capabilities. Preserve unrelated settings, one active entry per directive. This exercise checks a single global scope without includes or Match blocks. Commented lines are inactive. Disabling password authentication alone cannot establish that only keys work.
+
+    The automatic grade covers only the stated local configuration. Explain the decision separately for interview feedback.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /opt/audit/pentest-findings.txt
+      label: The pentest findings report is present
+    - type: file_contains
+      path: /etc/ssh/sshd_config
+      contains:
+        - PermitRootLogin yes
+      label: PermitRootLogin starts insecure (baseline)
+requirements:
+  - type: file_contains
+    path: /etc/ssh/sshd_config
+    contains:
+      - PermitRootLogin no
+      - PasswordAuthentication no
+      - PermitEmptyPasswords no
+      - X11Forwarding no
+      - Port 22
+      - Protocol 2
+      - ChallengeResponseAuthentication no
+      - UsePAM yes
+      - Subsystem sftp /usr/lib/openssh/sftp-server
+    label: Requested controls and original settings are active once in global scope
+    teaching_policy: ssh_global
+hints:
+  - level: 1
+    text: 'Start with the evidence: Separate global directives from conditional blocks in the staged file.'
+  - level: 2
+    text: >-
+      Cross-check before you submit: Review the effective global values and look for competing active
+      settings.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: An apparently correct value inside a conditional
+      block does not satisfy a global requirement.
+references:
+  - title: sshd_config(5) — OpenSSH manual page
+    url: https://man.openbsd.org/sshd_config.5
+  - title: CIS Benchmarks — SSH Server hardening
+    url: https://www.cisecurity.org/cis-benchmarks
+skills:
+  - security.ssh.harden
+  - linux.configuration.edit
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-architecture
+  - certification: SC-200
+    relevant: true
+    domains:
+      - security-operations

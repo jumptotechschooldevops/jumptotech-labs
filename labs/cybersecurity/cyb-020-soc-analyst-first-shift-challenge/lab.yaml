@@ -1,0 +1,164 @@
+id: CYB-020
+slug: cyb-020-soc-analyst-first-shift-challenge
+title: SOC Analyst First Shift Challenge
+track: cybersecurity
+topic: soc-operations
+difficulty: advanced
+level: challenge
+duration_minutes: 50
+grading_mode: hybrid
+environment:
+  provider: linux
+prerequisites:
+  - CYB-016
+  - CYB-018
+  - CYB-019
+story: Simulation at fictional JumpToTech Bank. The duty analyst has requested a documented review. Work
+  only on the local synthetic training data.
+objectives:
+  - Prioritize impact and test a simulated outbound containment policy
+  - Defend the selected case and verify targeted containment with an operations check
+task:
+  summary: Prioritize impact and test a simulated outbound containment policy.
+  description: |-
+    **Before you start** — Apply first-match evaluation and explain service continuity during containment.
+
+    **Workplace role** — You are on the SOC intake desk and must leave a finding the next analyst can verify.
+
+    **Suggested workflow**
+
+    1. Read the case requirements below and identify the permitted scope and the evidence to preserve.
+    2. Prioritize the candidate alert with the incident rule and capture evidence for the flagged process.
+    3. Evaluate the staged outbound policy against both restricted and required traffic.
+    4. Use the lab check for technical feedback. Follow the submission instructions below for instructor review.
+
+    **Expected learning outcome** — Defend the selected case and verify targeted containment with an operations check.
+
+    **Case requirements and submission**
+
+    Read ~/alerts/shift-queue.txt and /opt/audit/prioritization-rule.txt. As Tier 1 you are authorized only to stop the confirmed synthetic process and edit the staged outbound policy in /etc/jumptotech/firewall-rules.txt. Escalate any real isolation decision. Preserve legitimate services, but deny TCP 443 to the observed destination before overlapping grants. Rows mean ACTION PROTOCOL DESTINATION PORT. Use * for address or port wildcard, all for any protocol. First match wins. Retain default denial. Report alert ID, exact process path and blocked destination. Explain who to page, confidence and residual risk. No actual packets are transmitted.
+
+    Complete /home/student/findings/shift-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+
+    Leave the original source evidence and reference notes unchanged.
+    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+setup:
+  seed_scripts:
+    - setup/seed.sh
+  verify:
+    - type: file_exists
+      path: /home/student/alerts/shift-queue.txt
+      label: The shift alert queue is present
+    - type: file_exists
+      path: /opt/audit/prioritization-rule.txt
+      label: The prioritization rule is present
+    - type: process_running
+      pattern: /tmp/.svc/collector
+      label: The malicious process is running (baseline)
+    - type: file_contains
+      path: /etc/jumptotech/firewall-rules.txt
+      contains:
+        - DENY all * *
+      label: The firewall policy ends with a default deny (baseline)
+    - type: file_exists
+      path: /opt/cyb-observed
+      label: Seed observation recorded
+requirements:
+  - type: process_not_running
+    pattern: /tmp/.svc/collector
+    label: The malicious process has been terminated
+    baseline: /opt/cyb-observed
+  - type: file_contains
+    path: /etc/jumptotech/firewall-rules.txt
+    contains:
+      - ALLOW tcp * 443
+      - ALLOW tcp * 22
+      - ALLOW udp * 53
+      - DENY tcp 203.0.113.212 443
+      - DENY all * *
+    label: First-match outbound decisions preserve required services and isolate the destination
+    teaching_policy: outbound
+  - type: file_key_value
+    path: /home/student/findings/shift-report.txt
+    key: REAL_ALERT_ID
+    equals: ALERT-B
+    label: The real alert is identified correctly
+    allowed_keys:
+      - REAL_ALERT_ID
+      - MALICIOUS_PROCESS_PATH
+      - BLOCKED_IP
+  - type: file_key_value
+    path: /home/student/findings/shift-report.txt
+    key: MALICIOUS_PROCESS_PATH
+    equals: /tmp/.svc/collector
+    label: The malicious process path is recorded correctly
+  - type: file_key_value
+    path: /home/student/findings/shift-report.txt
+    key: BLOCKED_IP
+    equals: 203.0.113.212
+    label: The blocked IP is recorded correctly
+  - type: file_content
+    path: /home/student/alerts/shift-queue.txt
+    comparison: verbatim
+    equals: |
+      ALERT-A
+      Asset: payments-api (criticality: critical)
+      Trigger: port scan detected, no successful connection
+      Status: unconfirmed; routine
+
+      ALERT-B
+      Asset: build-host-02 (criticality: medium)
+      Trigger: unknown process /tmp/.svc/collector running and sending data
+        outbound TCP 443 to 203.0.113.212 every 30 seconds
+      Status: CONFIRMED — process is active right now; data is actively leaving
+        the network
+
+      ALERT-C
+      Asset: internal-wiki (criticality: low)
+      Trigger: one failed login, followed by a successful login from the same
+        workstation minutes later
+      Status: unconfirmed; likely the user mistyped their own password; routine
+    label: Preserve the complete original shift-queue.txt
+  - type: file_content
+    path: /opt/audit/prioritization-rule.txt
+    comparison: verbatim
+    equals: |
+      Rank confirmed ongoing harm first, then confirmed historical impact, then unconfirmed activity. Break ties by asset criticality (critical, high, medium, low), then alert ID ascending. Volume alone never establishes impact.
+    label: Preserve the complete original prioritization-rule.txt
+hints:
+  - level: 1
+    text: >-
+      Start with the evidence: Prioritize the candidate alert with the incident rule and capture
+      evidence for the flagged process.
+  - level: 2
+    text: >-
+      Cross-check before you submit: Evaluate the staged outbound policy against both restricted and
+      required traffic.
+  - level: 3
+    text: >-
+      Test your reasoning against this common pitfall: Broad blocking of an approved service or
+      shadowing a specific deny defeats the objective.
+references:
+  - title: NIST SP 800-61 Rev. 2 — Computer Security Incident Handling Guide
+    url: https://csrc.nist.gov/pubs/sp/800/61/r2/final
+  - title: MITRE ATT&CK Matrix for Enterprise
+    url: https://attack.mitre.org/matrices/enterprise/
+  - title: ps(1) — Linux manual page
+    url: https://man7.org/linux/man-pages/man1/ps.1.html
+skills:
+  - security.soc.alert-triage
+  - security.incident.contain
+  - security.process.investigate
+certification:
+  - certification: Security+
+    relevant: true
+    domains:
+      - security-operations
+  - certification: SC-200
+    relevant: true
+    domains:
+      - security-operations
+  - certification: ISC2-CC
+    relevant: true
+    domains:
+      - incident-response

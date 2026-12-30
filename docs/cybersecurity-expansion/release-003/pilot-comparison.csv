@@ -1,0 +1,11 @@
+id,manifest_bytes,requirements,seed_bytes,receipt,pilot_mode,candidate_mode
+CYB-001,different,same,same,different,hybrid,hybrid
+CYB-002,different,same,same,different,hybrid,hybrid
+CYB-003,different,same,same,different,hybrid,hybrid
+CYB-004,different,same,same,different,hybrid,hybrid
+CYB-005,different,same,same,different,instructor_review,instructor_review
+CYB-006,different,same,same,different,hybrid,hybrid
+CYB-007,different,same,same,same,automatic,automatic
+CYB-008,different,same,same,different,hybrid,hybrid
+CYB-009,different,same,same,different,hybrid,hybrid
+CYB-010,different,same,same,different,hybrid,hybrid
