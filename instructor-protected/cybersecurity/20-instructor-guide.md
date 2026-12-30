@@ -1,6 +1,6 @@
 # Instructor teaching guide
 
-Use the module sequence in the [student roadmap](19-student-roadmap.md). Demonstrate a read-only inspection in a sample case. Let students work alone until their first failed check. Offer one hint at a time. Ask for a fresh explanation after a correct resubmission. Use only synthetic material and never ask for credentials.
+Use the module sequence in the [student roadmap](../../docs/cybersecurity-expansion/19-student-roadmap.md). Demonstrate a read-only inspection in a sample case. Let students work alone until their first failed check. Offer one hint at a time. Ask for a fresh explanation after a correct resubmission. Use only synthetic material and never ask for credentials.
 
 A platform pass records technical completion. For 005 observe password lock separately. For 056–059 ask the interview question and require a defensible decision, one cited record and one limitation. Ask for a revised defense when any of the three is missing. Use the [shift rubric](21-shift-rubric.md) for 060. Keep manual scores in the course record. The platform does not collect or grade the conversation. Have students copy both capstone reports into the instructor's approved submission channel before ending the sandbox.
 
@@ -69,7 +69,7 @@ A platform pass records technical completion. For 005 observe password lock sepa
 
 ## Record two separate outcomes
 
-Use the [classification matrix](18-curriculum-matrix.md). FULLY_AUTOMATED
+Use the [classification matrix](../../docs/cybersecurity-expansion/18-curriculum-matrix.md). FULLY_AUTOMATED
 covers only the constrained configuration target. HYBRID requires both
 a technical pass and a reviewed evidence note. INSTRUCTOR_REVIEW_REQUIRED
 also requires a witnessed control (005) or a live defense (056–060).

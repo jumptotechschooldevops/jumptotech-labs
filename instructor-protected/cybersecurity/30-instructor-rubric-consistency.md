@@ -47,7 +47,7 @@ the instructor's own calibration record, not for the student's grade.
 1. Pick three already-completed submissions for the same lab (use
    synthetic/test accounts, never real student data for this exercise if
    none exist yet — see
-   [31-beginner-pilot-curriculum.md](31-beginner-pilot-curriculum.md) for
+   [31-beginner-pilot-curriculum.md](../../docs/cybersecurity-expansion/31-beginner-pilot-curriculum.md) for
    where to get them).
 2. Two instructors independently score all three against the band table
    above, without discussing first.

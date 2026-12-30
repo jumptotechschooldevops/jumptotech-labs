@@ -2,7 +2,7 @@
 
 **INSTRUCTOR-ONLY.** This file contains answers and assessment material. Do
 not share it, link it, or paste it into the student channel. Students receive
-[01-first-assignment.md](01-first-assignment.md) only.
+[01-first-assignment.md](../../docs/cybersecurity-expansion/01-first-assignment.md) only.
 
 ## Assignment at a glance
 
