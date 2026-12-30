@@ -43,9 +43,18 @@ task:
 
     Inspect /opt/finance-app recursively. Record the relative basenames of the world-writable file, setuid script and exposed configuration. Preserve each original file, its student ownership and content. Restrict the two private files to owner read/write. Remove special bits on the script and grant owner read/write/execute, group read/execute and others no access (750). Linux ignores setuid on interpreted scripts. The stray bit is a policy defect, not proof of elevated execution.
 
-    Complete /home/student/findings/risk-report.txt in place, one KEY=value per line. Use exact identifiers from the evidence.
+    Complete /home/student/findings/risk-report.txt in place, one KEY=value per line, using the exact relative basenames of the three affected files under /opt/finance-app as your identifiers (no log timestamps exist in this lab — there is nothing else to cite).
 
-    Technical pass only. For instructor credit submit a separate note with record IDs and times, observed facts, inference, a plausible alternative, confidence, authorized next action and owner. Preserve your note outside the sandbox before ending it.
+    Technical pass only. For instructor credit, submit a separate note using this structure (fill in your own findings from this case — do not copy the example wording):
+
+    - **Observed facts**: which three objects had unexpected permissions, and the baseline mode each started at (from the evidence above, not guessed).
+    - **Inference**: why each one is a real risk (unintended write access, an unexpected elevated-execution bit, a world-readable credential file) — not just "it was wrong."
+    - **Plausible alternative explanation**: one non-malicious reason the misconfiguration could have existed (e.g. a deploy script that over-permissioned a file by habit).
+    - **Confidence**: low / medium / high, and the one piece of evidence that justifies it.
+    - **Authorized next action**: the exact mode you set on each file and why it still allows the approved use.
+    - **Owner**: who should be notified of this finding.
+
+    Preserve your note outside the sandbox before ending it.
 setup:
   seed_scripts:
     - setup/seed.sh
@@ -136,8 +145,8 @@ requirements:
     equals: |
       DATABASE_HOST=db-internal.jumptotech.local
       DATABASE_USER=finance_app
-      DATABASE_PASSWORD=Spr1ng2026!
-      API_SIGNING_KEY=sk_live_9f2c7a1b4e6d8c3a
+      DATABASE_PASSWORD=TRAINING-FICTIONAL-PASSWORD-0001
+      API_SIGNING_KEY=FICTIONAL_TRAINING_KEY_NOT_REAL_0000
     comparison: verbatim
     label: Original regular file and full contents retained
   - type: file_owner

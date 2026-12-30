@@ -30,8 +30,8 @@ chmod 4755 /opt/finance-app/scripts/backup.sh
 cat > /opt/finance-app/config/app.env <<'EOF'
 DATABASE_HOST=db-internal.jumptotech.local
 DATABASE_USER=finance_app
-DATABASE_PASSWORD=Spr1ng2026!
-API_SIGNING_KEY=sk_live_9f2c7a1b4e6d8c3a
+DATABASE_PASSWORD=TRAINING-FICTIONAL-PASSWORD-0001
+API_SIGNING_KEY=FICTIONAL_TRAINING_KEY_NOT_REAL_0000
 EOF
 chown student:student /opt/finance-app/config/app.env
 chmod 644 /opt/finance-app/config/app.env
