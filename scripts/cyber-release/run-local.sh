@@ -214,12 +214,31 @@ database_tests() (
   docker exec -u postgres "$pg" createdb -U jumptotech "$contract_db" || exit
   export RUN_DB_TESTS=1
   export TEST_DATABASE_URL="postgresql://jumptotech:$password@127.0.0.1:$db/$contract_db"
+  # The previous assignment-management subsystem (assignments.ts,
+  # assignmentExams.ts, certification-expiry) was deliberately excluded from
+  # this clean CYB diff (3abb189d) and its 4 test files never existed here.
+  # Real-database coverage against this pilot's postgres now comes from the
+  # persistence-integration suites that actually read TEST_DATABASE_URL:
+  # student progress/grading (progress-persistence), authentication
+  # (auth-persistence), access permissions (access-persistence) and session
+  # events (session-events-persistence). "Grading results" for CYB labs live
+  # in the same track-agnostic lab_progress/lab_attempts tables this covers.
   npm test --workspace @jumptotech/api -- --no-file-parallelism \
     --reporter=default --reporter=json --outputFile.json="$evidence_dir/database.json" \
-    test/assignments-integration.test.ts test/cyber-review-integration.test.ts \
-    test/assignments-exams-integration.test.ts test/certification-expiry-integration.test.ts \
-    test/progress-persistence-integration.test.ts &&
-    check_vitest_counts "$evidence_dir/database.json" 0
+    test/progress-persistence-integration.test.ts test/auth-persistence-integration.test.ts \
+    test/access-persistence-integration.test.ts test/session-events-persistence-integration.test.ts &&
+    check_vitest_counts "$evidence_dir/database.json" 37 &&
+  # Instructor-review material gating (cyberMaterials.ts) and the
+  # cybersecurity verifier grading grammars don't touch Postgres, but are the
+  # applicable existing instructor-review and cybersecurity-grading coverage
+  # for this release; run them in the same phase rather than skip them.
+  npm test --workspace @jumptotech/api -- --no-file-parallelism \
+    --reporter=default --reporter=json --outputFile.json="$evidence_dir/instructor-review.json" \
+    test/cyber-materials.test.ts test/cyber-materials-relocation.test.ts &&
+    check_vitest_counts "$evidence_dir/instructor-review.json" 14 &&
+  npx vitest run --root "$pilot/services/verifier" test/cybersecurity.test.ts \
+    --reporter=default --reporter=json --outputFile.json="$evidence_dir/cyber-grading.json" &&
+    check_vitest_counts "$evidence_dir/cyber-grading.json" 92
 )
 
 backup_restore() (
@@ -237,11 +256,30 @@ backup_restore() (
       < scripts/db-restore-drill/fingerprint.sql
   }
   fingerprint "$JTT_DB_NAME" >"$evidence_dir/source-fingerprint.txt" || exit
+  # assignment_books never existed on this branch (the assignment-management
+  # subsystem is deliberately excluded, see database_tests above); the
+  # real, current tables a CYB lab's progress and grading land in are
+  # lab_progress and lab_attempts, and access permissions in
+  # access_entitlements. All three must be non-empty before trusting the
+  # backup proves anything.
   grep -Eq '^table lab_progress [1-9][0-9]* ' "$evidence_dir/source-fingerprint.txt" &&
-    grep -Eq '^table assignment_books [1-9][0-9]* ' "$evidence_dir/source-fingerprint.txt" ||
-    { echo "Pilot database does not yet contain the required synthetic progress and grades."; exit 1; }
-  archive=$(bash scripts/db-backup.sh --label cyber-r004) &&
-    bash scripts/db-restore.sh --verify-only "$archive" &&
+    grep -Eq '^table lab_attempts [1-9][0-9]* ' "$evidence_dir/source-fingerprint.txt" &&
+    grep -Eq '^table access_entitlements [1-9][0-9]* ' "$evidence_dir/source-fingerprint.txt" ||
+    { echo "Pilot database does not yet contain the required synthetic progress, grades and access rows."; exit 1; }
+  archive=$(bash scripts/db-backup.sh --label cyber-r004) || exit
+  # Negative control: a copy missing its last 64 bytes must be refused before
+  # the real archive is ever trusted or restored from.
+  truncated="$evidence_dir/truncated.dump"
+  head -c $(( $(wc -c <"$archive") - 64 )) "$archive" >"$truncated"
+  if bash scripts/db-restore.sh --verify-only --allow-missing-checksum "$truncated" \
+      >"$evidence_dir/truncated-verify.log" 2>&1; then
+    echo "A truncated backup archive was accepted by --verify-only; recovery coverage cannot be trusted." >&2
+    exit 1
+  fi
+  grep -q 'truncated or corrupt' "$evidence_dir/truncated-verify.log" ||
+    { echo "--verify-only refused the truncated archive for the wrong reason:"; cat "$evidence_dir/truncated-verify.log"; exit 1; }
+  rm -f "$truncated"
+  bash scripts/db-restore.sh --verify-only "$archive" &&
     bash scripts/db-restore.sh --into "$restored_db" "$archive" &&
     fingerprint "$restored_db" >"$evidence_dir/restored-fingerprint.txt" &&
     diff -u "$evidence_dir/source-fingerprint.txt" "$evidence_dir/restored-fingerprint.txt"
